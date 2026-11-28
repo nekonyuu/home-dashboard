@@ -1,0 +1,60 @@
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
+
+import { useEquipment } from "../api/hooks";
+import { ApplianceIcon } from "../components/home";
+import { IconAppliances, IconChart, IconServer, IconTablet } from "../components/icons";
+import { useSystemState } from "../components/StatusBanner";
+import { PageHeader, Status } from "../components/ui";
+import { homeAppliances } from "../lib/home";
+
+function Entry({ to, icon, label, hint, aside }: { to: string; icon: ReactNode; label: string; hint?: string; aside?: ReactNode }) {
+  return (
+    <li>
+      <Link to={to} className="more-link">
+        <span className="more-icon">{icon}</span>
+        <span className="more-text">
+          <span className="primary">{label}</span>
+          {hint && <span className="secondary">{hint}</span>}
+        </span>
+        {aside}
+      </Link>
+    </li>
+  );
+}
+
+/** Onglet « Plus » du mobile : les pages hors des quatre onglets principaux. */
+export function More() {
+  const appliances = homeAppliances(useEquipment().data);
+  const { problem } = useSystemState();
+  return (
+    <>
+      <PageHeader title="Plus" />
+      <div className="stack">
+        {appliances.length > 0 && (
+          <section className="card">
+            <ul className="more-list">
+              <Entry to="/appareils" icon={<IconAppliances />} label="Appareils" hint="Électroménager LG ThinQ" />
+              {appliances.map((a) => (
+                <Entry key={a.id} to={`/appareils/${a.id}`} icon={<ApplianceIcon kind={a.kind} />} label={a.label} />
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className="card">
+          <ul className="more-list">
+            <Entry to="/historique" icon={<IconChart />} label="Historique" hint="Toutes les mesures, sur la période de votre choix" />
+            <Entry
+              to="/systeme"
+              icon={<IconServer />}
+              label="Système"
+              hint="Collecte et équipements"
+              aside={problem ? <Status tone={problem.tone}>À vérifier</Status> : <Status tone="good">OK</Status>}
+            />
+            <Entry to="/tablette" icon={<IconTablet />} label="Mode tablette" hint="Tuiles plein écran pour un écran mural" />
+          </ul>
+        </section>
+      </div>
+    </>
+  );
+}

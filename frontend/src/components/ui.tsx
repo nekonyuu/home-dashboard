@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { ApiError } from "../api/client";
 import type { Latest, Series } from "../api/types";
-import { formatAge, formatValue } from "../lib/format";
+import { formatAge, formatNumberOnly, formatValue } from "../lib/format";
 import { Sparkline } from "./charts";
 import { IconAlert, IconCheck, IconClock, IconOff } from "./icons";
 
@@ -22,7 +22,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 export function ValueText({ value }: { value: Latest | undefined }) {
   if (!value) return <>—</>;
   if (typeof value.value === "number" && !value.display && value.unit) {
-    const text = formatValue(value.value, null, null);
+    // précision selon l'unité : 20,1 °C plutôt que 20,07
+    const text = formatNumberOnly(value.value, value.unit);
     return (
       <>
         {text}
@@ -163,5 +164,74 @@ export function Card({
       </div>
       {children}
     </section>
+  );
+}
+
+/**
+ * Chiffre clé : libellé, valeur et unité séparées, ligne de contexte. `inset` : posé dans une carte (fond doux),
+ * sinon carte autonome.
+ */
+export function Kpi({
+  label,
+  value,
+  unit,
+  meta,
+  icon,
+  inset,
+  loading,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+  unit?: string | null;
+  meta?: ReactNode;
+  icon?: ReactNode;
+  inset?: boolean;
+  loading?: boolean;
+}) {
+  return (
+    <div className={inset ? "kpi inset" : "card kpi"}>
+      <div className="kpi-label">
+        {icon}
+        {label}
+      </div>
+      {loading ? (
+        <div className="skeleton" style={{ height: 30, width: "55%", marginTop: 6 }} />
+      ) : (
+        <div className="kpi-value">
+          {value}
+          {unit && value !== "—" && <span className="unit">{unit}</span>}
+        </div>
+      )}
+      {meta && <div className="kpi-meta">{meta}</div>}
+    </div>
+  );
+}
+
+/** Détails techniques repliés par défaut (installateur, diagnostic) : l'essentiel reste au-dessus. */
+export function TechDetails({
+  hint,
+  rows,
+  children,
+}: {
+  hint?: string;
+  rows: [string, ReactNode][];
+  children?: ReactNode;
+}) {
+  return (
+    <details className="card tech">
+      <summary>
+        <span className="tech-title">Détails techniques</span>
+        {hint && <span className="tech-hint">{hint}</span>}
+      </summary>
+      <dl className="tech-list">
+        {rows.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {children}
+    </details>
   );
 }

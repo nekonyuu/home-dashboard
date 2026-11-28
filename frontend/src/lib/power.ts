@@ -47,3 +47,32 @@ export function peakKw(series: Series): number | null {
   const values = series.points.map((p) => p.avg).filter((v): v is number => v !== null);
   return values.length ? Math.max(...values) : null;
 }
+
+/** Série de puissance du chauffage seul (sans l'eau chaude). */
+export function heatingPower(series: Series[]): Series[] {
+  return series.filter((s) => s.metric === "power_heating");
+}
+
+export interface DayEnergy {
+  /** kWh répartis ; ``null`` si la journée n'a aucun intervalle réparti. */
+  kwh: number | null;
+  /** Intervalles sans répartition (watts nul) : non comptés, jamais estimés. */
+  skipped: number;
+}
+
+/** Énergie d'une série de la journée = somme puissance moyenne × durée des intervalles répartis. */
+export function dayEnergy(data: PowerDay | undefined, key = "heating"): DayEnergy {
+  const s = data?.series.find((x) => x.key === key);
+  if (!s) return { kwh: null, skipped: 0 };
+  let wh = 0;
+  let counted = 0;
+  let skipped = 0;
+  for (const i of s.intervals) {
+    if (i.watts === null) skipped += 1;
+    else {
+      wh += (i.watts * (i.end - i.start)) / 3600;
+      counted += 1;
+    }
+  }
+  return { kwh: counted ? wh / 1000 : null, skipped };
+}

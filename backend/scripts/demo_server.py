@@ -4,7 +4,8 @@
 - Fournisseur remplacé par la fixture anonymisée (tests/fixtures) : libellés, enums
   et dernières valeurs réalistes.
 - 7 jours d'historique SYNTHÉTIQUE (courbes plausibles) et un trou volontaire, pour
-  voir les graphiques et les zones hachurées. Ces données n'ont rien de réel.
+  voir les graphiques et les zones hachurées ; température extérieure et consommations
+  journalières sur ~75 jours (comparaison mois/mois, degrés-jours). Ces données n'ont rien de réel.
 
 Usage (depuis backend/) :
     uv run python scripts/demo_server.py [--port 8000]
@@ -19,7 +20,9 @@ import random
 import sys
 import tempfile
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import uvicorn
 
@@ -29,15 +32,26 @@ sys.path.insert(0, str(BACKEND))
 import app.main as main_module  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.domain.model import Gap, GapCause  # noqa: E402
-from app.domain.values import EquipmentId, Instant, Measurement, MeasurementValue, MetricKey, PollOutcome  # noqa: E402
+from app.domain.values import (  # noqa: E402
+    EnergyDay,
+    EquipmentId,
+    Instant,
+    Measurement,
+    MeasurementValue,
+    MetricKey,
+    PollOutcome,
+    Tariff,
+)
 from app.main import create_app  # noqa: E402
 from tests import magellan_fixture, thinq_fixture  # noqa: E402
 
 DAY = 86400
+PARIS = ZoneInfo("Europe/Paris")
+
+HISTORY_DAYS = 75  # température extérieure et consommations : assez pour comparer deux mois
 
 # (équipement, métrique, base, amplitude jour/nuit, bruit, unité)
 CURVES = [
-    ("heat_pump", "outdoor_temperature", 9.0, 4.5, 0.4, "°C"),
     ("room_1", "room_temperature", 20.4, 0.6, 0.1, "°C"),
     ("generator", "flow_temperature", 31.0, 4.0, 0.8, "°C"),
     ("generator", "return_temperature", 28.5, 3.0, 0.6, "°C"),
@@ -57,6 +71,14 @@ def synthetic(now: int, gap: tuple[int, int]) -> list[Measurement]:
                 v = base + (-amp if key == "outdoor_temperature" else amp) * -phase + rnd.gauss(0, noise)
                 out.append(_m(eq, key, t, round(v, 2), unit))
             t += rnd.randint(900, 2700)
+    # extérieur sur HISTORY_DAYS : automne qui se refroidit (base plus douce dans le passé)
+    t = now - HISTORY_DAYS * DAY
+    while t < now - 3600:
+        if not (gap[0] <= t < gap[1]):
+            phase = math.sin((t % DAY) / DAY * 2 * math.pi - math.pi / 2)
+            v = outdoor_base(now, t) - 4.5 * phase + rnd.gauss(0, 0.4)
+            out.append(_m("heat_pump", "outdoor_temperature", t, round(v, 2), "°C"))
+        t += rnd.randint(900, 2700)
     # ECS : chauffe nocturne (heures creuses) puis lente décroissance
     t = start
     temp = 50.0
@@ -87,8 +109,36 @@ def synthetic(now: int, gap: tuple[int, int]) -> list[Measurement]:
         if not (gap[0] <= t < gap[1]):
             out.append(_m("heat_pump", "energy_heating_cumulative", t, round(heat), "Wh"))
         t += 600
-    for eq, key, value in (("dhw", "dhw_setpoint", 55.0), ("room_1", "room_setpoint", 19.0), ("circuit_1", "flow_setpoint", 20.0)):
+    for eq, key, value in (
+        ("dhw", "dhw_setpoint", 55.0),
+        ("room_1", "room_setpoint", 19.0),
+        ("circuit_1", "flow_setpoint", 20.0),
+    ):
         out.append(_m(eq, key, start, value, "°C"))
+    return out
+
+
+def outdoor_base(now: int, t: int) -> float:
+    """Température extérieure moyenne SYNTHÉTIQUE d'un instant : ~9 °C aujourd'hui, ~14 °C il y a 75 jours."""
+    return 9.0 + (now - t) / DAY * 0.07 + 1.5 * math.sin((now - t) / DAY / 5)
+
+
+def energy_synthetic(now: int) -> list[EnergyDay]:
+    """Consommations journalières SYNTHÉTIQUES (catégorie 1 = chauffage, 2 = eau chaude), liées au froid.
+
+    Le dernier jour publié est la veille, comme le cloud Atlantic."""
+    rnd = random.Random(11)
+    out: list[EnergyDay] = []
+    for k in range(1, HISTORY_DAYS + 1):
+        t = now - k * DAY
+        day = datetime.fromtimestamp(t, PARIS).date()
+        heating = max(0.0, (18 - outdoor_base(now, t)) * 1.6 + rnd.gauss(0, 0.8))
+        dhw = max(0.5, rnd.gauss(2.1, 0.3))
+        for category, kwh in ((1, heating), (2, dhw)):
+            off_peak = kwh * rnd.uniform(0.82, 0.92)
+            peak = kwh - off_peak
+            out.append(EnergyDay(day, category, Tariff.OFF_PEAK, round(off_peak, 2), round(off_peak * 0.1696, 2)))
+            out.append(EnergyDay(day, category, Tariff.PEAK, round(peak, 2), round(peak * 0.2146, 2)))
     return out
 
 
@@ -132,6 +182,7 @@ async def seed(app) -> None:
     repo = c.collect._measurements  # démo uniquement
     await repo.append(synthetic(now, gap))
     await repo.append(home_synthetic(now))
+    await c.catch_up._energy.upsert(energy_synthetic(now))  # démo uniquement
     await c.collect._gaps.add(Gap(Instant(gap[0]), Instant(gap[1]), GapCause.PROVIDER_ERROR))
     await c.collect._poll_log.add(PollOutcome.success(Instant(now), 120, 0))
 

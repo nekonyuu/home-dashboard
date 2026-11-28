@@ -15,7 +15,8 @@ détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS 
 - Outils gérés par **mise** (`mise.toml` : Python 3.12, Node 22, uv) : `mise install` à la racine.
 - Backend : `cd backend && uv sync` ; tout via `uv run ...` ; lockfile `uv.lock` commité.
 - Frontend : `cd frontend && npm ci` ; `npm run dev` (proxy `/api` vers `API_URL`, défaut `127.0.0.1:8000`).
-- Démo sans cloud ni identifiants (base temporaire, fixture + historique **synthétique**) :
+- Démo sans cloud ni identifiants (base temporaire, fixture + historique **synthétique** : 7 jours de courbes, 75 jours
+  de température extérieure et de consommations) :
   `cd backend && uv run python scripts/demo_server.py --port 8765` puis `cd frontend && API_URL=http://127.0.0.1:8765 npm run dev`.
 - **Avant tout commit, lint et tests verts** :
   - `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q` (inclut les contrats import-linter)
@@ -76,11 +77,20 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
 
 ## Frontend (`frontend/src`)
 - Vite + React + TypeScript, TanStack Query (rafraîchissement 60 s), uPlot (courbes), SVG maison (colonnes énergie).
-- Navigation centrée sur la maison : `/` = **Maison** (`pages/Overview`) avec la PAC en deux cartes (Chauffage, Chauffe-eau),
-  les appareils LG, puis l'état du système. Barre latérale par ensembles : Maison · Pompe à chaleur (`/chauffage` = `Heating`,
-  `/ecs` = `Dhw`) · Électroménager (`/appareils/:id` = `Appliance`, liste `/appareils` = `Home`) · Vues (`History`, `Energy`
-  avec bascule par usage / par tarif, mémorisée). Mobile : onglets Maison, Chauffage, ECS, Appareils, Historique, Énergie ;
-  puces défilantes pour passer d'un appareil à l'autre. `/maison` redirige vers `/`.
+- Navigation centrée sur la maison et la PAC (confort, eau chaude, consommation) ; le technique est replié.
+  Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
+  Énergie (`/energie`, toujours visible, état vide explicite) · Appareils (`/appareils` = `Home`, puces vers
+  `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
+  Mobile : onglets Maison, Chauffage, Eau chaude, Énergie, Plus (`/plus` = `More` : appareils, historique, système, tablette).
+  `/maison` redirige vers `/`.
+  - Maison : pastille « Tout fonctionne » (ou lien vers Système) via `useSystemState` (partagé avec le bandeau d'alerte),
+    cartes Confort et Eau chaude, carte Consommation (`components/ConsumptionCard`), « En ce moment » : seuls les
+    appareils à signaler (`isNoteworthy`) ont une carte.
+  - Chauffage / Eau chaude : 4 chiffres clés (`Kpi`), graphiques avec bandes de fond (heures creuses, chauffes :
+    `lib/bands.ts`), bloc `TechDetails` replié (eau du circuit, pression, V40… ; graphiques chargés à l'ouverture).
+  - Énergie : onglets Vue d'ensemble (mois en cours vs même période du mois précédent, kWh/DJU, mois par mois) et Analyse
+    (puissance, HC/HP, nuage kWh/DJU). Calculs dans `lib/energy.ts` : comparaison absente si le mois précédent est
+    incomplet ; DJU base 18 °C depuis la moyenne journalière extérieure, jour couvert à moins de 80 % exclu.
   `/tablette` (`pages/Tablet`) : mode tuiles plein écran pour tablette murale (sans barre latérale ni onglets, gros chiffres, tuiles cliquables vers le détail) ; énergie = dernier jour publié (`lib/tablet.ts`).
   Un appareil hors ligne s'affiche en gris, jamais en rouge ; le bandeau d'état ne concerne que l'installation Atlantic.
 - Règles de design (skill dataviz) :

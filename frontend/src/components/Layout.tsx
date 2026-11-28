@@ -1,12 +1,22 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { NavLink, Outlet, useMatch } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 
-import { useEnergy, useEquipment, useHealth } from "../api/hooks";
+import { useHealth } from "../api/hooks";
 import { formatAge } from "../lib/format";
-import { homeAppliances } from "../lib/home";
-import { isoDay } from "../lib/range";
-import { ApplianceIcon } from "./home";
-import { IconAppliances, IconAuto, IconBolt, IconChart, IconDrop, IconFlame, IconHome, IconMoon, IconSun, IconTablet } from "./icons";
+import {
+  IconAppliances,
+  IconAuto,
+  IconBolt,
+  IconChart,
+  IconDrop,
+  IconFlame,
+  IconHome,
+  IconMoon,
+  IconMore,
+  IconServer,
+  IconSun,
+  IconTablet,
+} from "./icons";
 import { StatusBanner } from "./StatusBanner";
 import { Status } from "./ui";
 
@@ -48,55 +58,22 @@ interface NavItem {
   label: string;
   short: string;
   icon: ReactNode;
+  end?: boolean;
 }
 
-/** Navigation centrée sur la maison : l'accueil, puis ses éléments (pompe à chaleur, électroménager), puis les vues transverses. */
-function useNav() {
-  const now = Date.now();
-  // la page Énergie n'apparaît que si le fournisseur déclare des consommations
-  const energy = useEnergy(isoDay(now - 31 * 86_400_000), isoDay(now));
-  const equipment = useEquipment();
-  const appliances = homeAppliances(equipment.data);
-  const home: NavItem = { to: "/", label: "Maison", short: "Maison", icon: <IconHome /> };
-  const heatPump: NavItem[] = [
-    { to: "/chauffage", label: "Chauffage", short: "Chauffage", icon: <IconFlame /> },
-    { to: "/ecs", label: "Chauffe-eau", short: "ECS", icon: <IconDrop /> },
-  ];
-  const devices: NavItem[] = appliances.map((a) => ({
-    to: `/appareils/${a.id}`,
-    label: a.label,
-    short: a.label,
-    icon: <ApplianceIcon kind={a.kind} size={18} />,
-  }));
-  const views: NavItem[] = [
-    { to: "/historique", label: "Historique", short: "Historique", icon: <IconChart /> },
-  ];
-  if ((energy.data?.length ?? 0) > 0) views.push({ to: "/energie", label: "Énergie", short: "Énergie", icon: <IconBolt /> });
-  views.push({ to: "/tablette", label: "Tablette", short: "Tablette", icon: <IconTablet /> });
-  // mobile : un onglet par ensemble ; les appareils partagent l'onglet « Appareils » (puces dans la page)
-  const tabs: NavItem[] = [
-    home,
-    ...heatPump,
-    ...(appliances.length ? [{ to: "/appareils", label: "Appareils", short: "Appareils", icon: <IconAppliances /> }] : []),
-    ...views.filter((v) => v.to !== "/tablette"),
-  ];
-  return { home, heatPump, devices, views, tabs };
-}
+/** Navigation centrée sur ce qui compte : la maison, la pompe à chaleur (confort, eau chaude, énergie), puis le reste. */
+const NAV: NavItem[] = [
+  { to: "/", label: "Maison", short: "Maison", icon: <IconHome />, end: true },
+  { to: "/chauffage", label: "Chauffage", short: "Chauffage", icon: <IconFlame /> },
+  { to: "/ecs", label: "Eau chaude", short: "Eau chaude", icon: <IconDrop /> },
+  { to: "/energie", label: "Énergie", short: "Énergie", icon: <IconBolt /> },
+  { to: "/appareils", label: "Appareils", short: "Appareils", icon: <IconAppliances /> },
+  { to: "/historique", label: "Historique", short: "Historique", icon: <IconChart /> },
+];
 
-function NavGroup({ label, items }: { label: string; items: NavItem[] }) {
-  if (items.length === 0) return null;
-  return (
-    <div className="nav-group" role="group" aria-label={label}>
-      <div className="nav-group-label">{label}</div>
-      {items.map((i) => (
-        <NavLink key={i.to} to={i.to} className="nav-link">
-          {i.icon}
-          {i.label}
-        </NavLink>
-      ))}
-    </div>
-  );
-}
+/** Mobile : quatre onglets principaux, le reste derrière « Plus ». */
+const TABS: NavItem[] = [...NAV.slice(0, 4), { to: "/plus", label: "Plus", short: "Plus", icon: <IconMore /> }];
+const MORE_PATHS = ["/plus", "/appareils", "/historique", "/systeme", "/tablette"];
 
 function CollectStatus() {
   const { data, isError } = useHealth();
@@ -109,7 +86,7 @@ function CollectStatus() {
 
 export function Layout() {
   const [theme, nextTheme] = useTheme();
-  const nav = useNav();
+  const { pathname } = useLocation();
   const kiosk = useMatch("/tablette") !== null;
   const health = useHealth();
   const last = health.data?.poller.last_success;
@@ -126,17 +103,26 @@ export function Layout() {
           </span>
         </div>
         <nav aria-label="Pages">
-          <NavLink to={nav.home.to} end className="nav-link">
-            {nav.home.icon}
-            {nav.home.label}
-          </NavLink>
-          <NavGroup label="Pompe à chaleur" items={nav.heatPump} />
-          <NavGroup label="Électroménager" items={nav.devices} />
-          <NavGroup label="Vues" items={nav.views} />
+          {NAV.map((i) => (
+            <NavLink key={i.to} to={i.to} end={i.end} className="nav-link">
+              {i.icon}
+              {i.label}
+            </NavLink>
+          ))}
         </nav>
         <div className="sidebar-foot">
-          <CollectStatus />
-          {last ? <span>Dernière collecte {formatAge(Date.now() / 1000 - last)}</span> : null}
+          <NavLink to="/systeme" className="nav-link">
+            <IconServer />
+            Système
+          </NavLink>
+          <NavLink to="/tablette" className="nav-link">
+            <IconTablet />
+            Mode tablette
+          </NavLink>
+          <div className="sidebar-status">
+            <CollectStatus />
+            {last ? <span>Dernière collecte {formatAge(Date.now() / 1000 - last)}</span> : null}
+          </div>
           <button type="button" className="btn" onClick={nextTheme} aria-label={THEME[theme].label}>
             {THEME[theme].icon}
             {THEME[theme].label}
@@ -150,7 +136,6 @@ export function Layout() {
             <IconHome size={17} />
           </span>
           <span style={{ marginRight: "auto" }}>Ma maison</span>
-          <CollectStatus />
           <button type="button" className="btn icon" onClick={nextTheme} aria-label={THEME[theme].label}>
             {THEME[theme].icon}
           </button>
@@ -160,8 +145,15 @@ export function Layout() {
       </div>
 
       <nav className="tabbar" aria-label="Pages">
-        {nav.tabs.map((i) => (
-          <NavLink key={i.to} to={i.to} end={i.to === "/" || i.to === "/appareils"}>
+        {TABS.map((i) => (
+          <NavLink
+            key={i.to}
+            to={i.to}
+            end={i.end}
+            className={({ isActive }) =>
+              isActive || (i.to === "/plus" && MORE_PATHS.some((p) => pathname.startsWith(p))) ? "active" : undefined
+            }
+          >
             {i.icon}
             {i.short}
           </NavLink>

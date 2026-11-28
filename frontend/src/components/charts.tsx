@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import type { Series } from "../api/types";
+import type { Band } from "../lib/bands";
 import { formatDateTime, formatNumber } from "../lib/format";
 import { styleFor } from "../lib/palette";
 import { IconChart, IconTable } from "./icons";
@@ -60,6 +61,12 @@ export function ChartCard({
   loading,
   height = 260,
   actions,
+  bands,
+  bandColor = "--series-3",
+  bandLabel,
+  step,
+  xRange,
+  yFromZero,
 }: {
   title: string;
   subtitle?: string;
@@ -67,6 +74,13 @@ export function ChartCard({
   loading?: boolean;
   height?: number;
   actions?: React.ReactNode;
+  /** Bandes de fond ; `bandLabel` donne leur clé dans la légende. */
+  bands?: Band[];
+  bandColor?: string;
+  bandLabel?: string;
+  step?: boolean;
+  xRange?: [number, number];
+  yFromZero?: boolean;
 }) {
   const [asTable, setAsTable] = useState(false);
   const gaps = useMemo(() => mergeGaps(series), [series]);
@@ -95,11 +109,23 @@ export function ChartCard({
       ) : asTable ? (
         <SeriesTable series={series} height={height} />
       ) : (
-        <LineChart series={series} height={height} />
+        <LineChart
+          series={series}
+          height={height}
+          bands={bands}
+          bandColor={bandColor}
+          step={step}
+          xRange={xRange}
+          yFromZero={yFromZero}
+        />
       )}
       {series.length > 0 && (
         <div style={{ marginTop: 12 }}>
-          <Legend series={series} showGaps={gaps.length > 0} />
+          <Legend
+            series={series}
+            showGaps={gaps.length > 0}
+            band={bandLabel && bands?.length ? { label: bandLabel, color: bandColor } : undefined}
+          />
         </div>
       )}
     </section>

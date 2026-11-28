@@ -399,16 +399,6 @@ select {
   gap: 16px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.grid-hero {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-}
-@media (max-width: 1100px) {
-  .grid-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 760px) {
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
@@ -466,30 +456,6 @@ select {
 }
 
 /* Jauge de ballon : niveau = température / consigne */
-.tank {
-  width: 74px;
-  height: 148px;
-  border-radius: 37px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface-2);
-  position: relative;
-  overflow: hidden;
-}
-.tank-fill {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(180deg, var(--series-2), color-mix(in srgb, var(--series-2) 55%, var(--series-1)));
-  transition: height 0.6s ease;
-}
-.tank-mark {
-  position: absolute;
-  left: 8px;
-  right: 8px;
-  height: 0;
-  border-top: 2px dashed color-mix(in srgb, var(--text) 55%, transparent);
-}
 
 /* ---------- Tuiles ---------- */
 .tile {
@@ -551,10 +517,6 @@ select {
   }
   .hero {
     gap: 18px;
-  }
-  .tank {
-    width: 58px;
-    height: 120px;
   }
 }
 
@@ -882,9 +844,6 @@ select {
   .skeleton {
     animation: none;
   }
-  .tank-fill {
-    transition: none;
-  }
 }
 
 .muted {
@@ -1116,43 +1075,44 @@ select {
   text-decoration: underline;
 }
 
-/* Sélecteur d'appareil : puces défilantes, mobile uniquement (desktop : sous-menu de la barre latérale) */
+/* Sélecteur d'appareil : puces défilantes (la barre latérale n'a plus qu'une entrée « Appareils ») */
 .switcher {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+  padding: 0 0 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.switcher::-webkit-scrollbar {
   display: none;
+}
+.switcher a {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.switcher a.active {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
 }
 @media (max-width: 960px) {
   .switcher {
-    display: flex;
-    gap: 8px;
     margin: 0 -16px 14px;
     padding: 0 16px 2px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-  }
-  .switcher::-webkit-scrollbar {
-    display: none;
-  }
-  .switcher a {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-2);
-    font-size: 13.5px;
-    font-weight: 500;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .switcher a.active {
-    color: var(--accent);
-    background: var(--accent-soft);
-    border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
   }
 }
 @media (max-width: 760px) {
@@ -1174,19 +1134,6 @@ select {
 }
 
 /* ---------- Navigation par ensembles, sections de la maison ---------- */
-.nav-group {
-  display: grid;
-  gap: 2px;
-  margin-top: 14px;
-}
-.nav-group-label {
-  padding: 0 10px 4px;
-  color: var(--text-3);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
 .stack.tight {
   gap: 10px;
 }
@@ -1207,22 +1154,6 @@ select {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border);
-}
-.heating-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  align-items: end;
-  gap: 16px;
-  margin-bottom: 12px;
-}
-.heating-main .sparkline {
-  width: 100%;
-  height: 52px;
-}
-@media (max-width: 760px) {
-  .heating-main {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 /* Carte à pied de page (lien vers le détail) : le contenu occupe la hauteur, le lien reste en bas */
@@ -1376,3 +1307,469 @@ select {
     min-height: 0;
   }
 }
+
+/* ===== Redesign : chiffres clés, détails techniques ===== */
+.kpi-row {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.kpi {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+.kpi.inset {
+  background: var(--surface-2);
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+}
+.kpi-label {
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kpi-label svg {
+  color: var(--text-3);
+}
+.kpi-value {
+  font-size: 28px;
+  font-weight: 620;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin-top: 4px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.kpi.inset .kpi-value {
+  font-size: 24px;
+}
+.kpi-value .unit {
+  font-size: 0.55em;
+  color: var(--text-2);
+  font-weight: 550;
+  letter-spacing: 0;
+  margin-left: -2px;
+}
+.kpi-meta {
+  color: var(--text-2);
+  font-size: 13px;
+  margin-top: 2px;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 550;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--text-2);
+}
+details.tech {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+details.tech > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  min-height: 44px;
+}
+details.tech > summary::-webkit-details-marker {
+  display: none;
+}
+details.tech > summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid var(--text-3);
+  border-bottom: 2px solid var(--text-3);
+  transform: rotate(45deg);
+  margin: -4px 4px 0 auto;
+  transition: transform 0.15s;
+}
+details.tech[open] > summary::after {
+  transform: rotate(-135deg);
+  margin-top: 4px;
+}
+.tech-title {
+  font-size: 15px;
+  font-weight: 620;
+}
+.tech-hint {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.tech-list {
+  margin: 0 0 16px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  column-gap: 32px;
+}
+.tech-list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--grid);
+  font-size: 14px;
+}
+.tech-list dt {
+  color: var(--text-2);
+}
+.tech-list dd {
+  margin: 0;
+  font-weight: 550;
+  text-align: right;
+}
+
+/* ===== Redesign : Maison, navigation, système (agent principal) ===== */
+.sidebar > nav {
+  display: grid;
+  gap: 2px;
+}
+.sidebar-foot {
+  gap: 4px;
+}
+.sidebar-foot .nav-link {
+  margin: 0 -10px;
+  font-size: 14px;
+}
+.sidebar-status {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin: 6px 0;
+}
+.card-title.with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.home-card .card-head {
+  margin-bottom: 6px;
+}
+.home-card .hero-value {
+  font-size: 52px;
+  margin: 6px 0 8px;
+}
+.home-card .meta {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.home-card .meta b,
+.home-foot b {
+  color: var(--text);
+  font-weight: 600;
+}
+.home-main {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+}
+.home-spark {
+  margin: 0;
+  width: 220px;
+  max-width: 100%;
+}
+.home-spark .sparkline {
+  height: 48px;
+  margin-top: 0;
+}
+.home-spark figcaption {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 22px;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.home-foot .card-link {
+  margin-left: auto;
+}
+.consumption {
+  display: grid;
+  gap: 18px;
+}
+.consumption .card-head {
+  margin-bottom: 0;
+}
+.legend-note {
+  margin-left: auto;
+  color: var(--text-3);
+}
+.quiet-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  color: var(--text-2);
+  font-size: 14px;
+}
+.quiet-card svg {
+  flex: none;
+  color: var(--text-3);
+}
+.pill-link {
+  text-decoration: none;
+}
+.more-list {
+  list-style: none;
+  margin: -6px 0;
+  padding: 0;
+}
+.more-list li + li {
+  border-top: 1px solid var(--border);
+}
+.more-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+.more-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-2);
+  flex: none;
+}
+.more-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.more-text .primary {
+  font-weight: 550;
+}
+.more-text .secondary {
+  color: var(--text-3);
+  font-size: 13px;
+}
+.quiet-card {
+  align-self: start;
+}
+@media (max-width: 760px) {
+  .kpi-row:has(> .kpi.inset) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .kpi.inset {
+    padding: 12px;
+  }
+  .home-card .hero-value {
+    font-size: 44px;
+  }
+  .home-spark {
+    width: 100%;
+  }
+  .legend-note {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+/* ===== fin Maison ===== */
+
+/* ===== Redesign : Chauffage et Eau chaude ===== */
+.tone-good {
+  color: var(--good-text);
+  font-weight: 550;
+}
+.tone-info {
+  color: var(--accent);
+  font-weight: 550;
+}
+/* clé de légende d'une bande de fond */
+.key-band {
+  width: 14px;
+  height: 11px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--key) 22%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--key) 45%, transparent);
+}
+.tech-charts {
+  padding-bottom: 16px;
+}
+/* dernières chauffes : barre de durée sur une échelle fixe de 60 min */
+.cycles-table td {
+  vertical-align: middle;
+}
+.dur {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.dur-track {
+  width: 72px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-3);
+  overflow: hidden;
+  flex: none;
+}
+.dur-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--series-2);
+}
+.dur-text {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+.unmeasured {
+  color: var(--text-3);
+  font-style: italic;
+}
+@media (max-width: 520px) {
+  .cycles-table th,
+  .cycles-table td {
+    padding: 9px 6px;
+    font-size: 13px;
+  }
+  .dur {
+    gap: 6px;
+  }
+  .dur-track {
+    display: none;
+  }
+  .dur-text {
+    min-width: 0;
+  }
+}
+/* ===== fin Chauffage et Eau chaude ===== */
+
+/* ===== Redesign : Énergie ===== */
+.kpi-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: help;
+}
+.kpi-note {
+  margin: -4px 0 0;
+}
+.energy-period-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 13px;
+}
+.mb-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.mb-row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.mb-label {
+  color: var(--text-2);
+}
+.mb-track {
+  display: block;
+  height: 18px;
+  background: var(--surface-2);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mb-bar {
+  display: flex;
+  gap: 2px;
+  height: 100%;
+}
+.mb-seg {
+  display: block;
+  min-width: 0;
+  background: var(--c);
+}
+.mb-seg.partial {
+  background: repeating-linear-gradient(45deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 40%, var(--surface-2)) 5px 9px);
+}
+.mb-value {
+  min-width: 118px;
+  text-align: right;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mb-value small {
+  font-size: 12px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.mb-flag {
+  color: var(--text-3);
+  font-weight: 500;
+  font-style: normal;
+  font-size: 12px;
+  margin-left: 6px;
+}
+.swatch-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.swatch-dot.big {
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 2px var(--text) inset;
+}
+.swatch-dash {
+  width: 16px;
+  border-top: 2px dashed var(--text-3);
+  display: inline-block;
+}
+@media (max-width: 560px) {
+  .mb-row {
+    grid-template-columns: 64px minmax(0, 1fr);
+    row-gap: 2px;
+  }
+  .mb-value {
+    grid-column: 2;
+    text-align: left;
+    min-width: 0;
+  }
+  .mb-flag {
+    margin-left: 6px;
+  }
+}
+/* ===== fin Énergie ===== */

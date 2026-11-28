@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { Equipment } from "../api/types";
-import { cyclePhase, cycleProgress, delayedStartMinutes, formatMinutes, homeAppliances, isHomeKind } from "./home";
+import type { Equipment, Latest } from "../api/types";
+import { cyclePhase, cycleProgress, delayedStartMinutes, formatMinutes, homeAppliances, isHomeKind, isNoteworthy } from "./home";
 
 const eq = (id: string, kind: string): Equipment => ({ id, label: id, kind, available: true, last_seen: 0, metrics: [] });
 
@@ -66,5 +66,22 @@ describe("delayedStartMinutes", () => {
   });
   it("sans donnée : null", () => {
     expect(delayedStartMinutes(() => undefined, 60)).toBeNull();
+  });
+});
+
+describe("isNoteworthy", () => {
+  const eq = (kind: string, available: boolean | null = true): Equipment => ({ id: kind, label: kind, kind, available, last_seen: null, metrics: [] });
+  const values = (v: Record<string, unknown>) => (m: string) => (m in v ? ({ value: v[m] } as Latest) : undefined);
+  it("signale un lavage en cours, terminé, en erreur ou différé", () => {
+    for (const code of [2, 4, 5, 9]) expect(isNoteworthy(eq("washer"), values({ run_state: code }))).toBe(true);
+  });
+  it("reste discret pour un appareil éteint, prêt ou hors ligne", () => {
+    expect(isNoteworthy(eq("washer"), values({ run_state: 0 }))).toBe(false);
+    expect(isNoteworthy(eq("dishwasher"), values({ run_state: 1 }))).toBe(false);
+    expect(isNoteworthy(eq("washer", false), values({ run_state: 2 }))).toBe(false);
+  });
+  it("signale le frigo seulement porte ouverte", () => {
+    expect(isNoteworthy(eq("fridge"), values({ door_open: true }))).toBe(true);
+    expect(isNoteworthy(eq("fridge"), values({ door_open: false }))).toBe(false);
   });
 });

@@ -34,3 +34,24 @@ describe("summarizeCycles", () => {
     expect(s.perDay).toBe(1);
   });
 });
+
+describe("durationShare / totalEnergyKwh / cycleDayLabel", () => {
+  it("barre plafonnée à 60 min", async () => {
+    const m = await import("./cycles");
+    expect(m.durationShare(1800)).toBe(0.5);
+    expect(m.durationShare(7200)).toBe(1);
+    expect(m.durationShare(null)).toBe(0);
+  });
+  it("énergie : somme des valeurs connues, null sinon", async () => {
+    const m = await import("./cycles");
+    expect(m.totalEnergyKwh([cycle({ energy_wh: 1000 }), cycle({ energy_wh: null }), cycle({ energy_wh: 500 })])).toBe(1.5);
+    expect(m.totalEnergyKwh([cycle({ energy_wh: null })])).toBeNull();
+  });
+  it("libellés de jour", async () => {
+    const m = await import("./cycles");
+    const now = Date.parse("2026-11-28T12:00:00Z");
+    expect(m.cycleDayLabel(now / 1000 - 3600, now)).toBe("Aujourd'hui");
+    expect(m.cycleDayLabel(now / 1000 - 86_400, now)).toBe("Hier");
+    expect(m.cycleDayLabel(now / 1000 - 2 * 86_400, now)).toMatch(/^jeu\.? 26\/11$/);
+  });
+});
