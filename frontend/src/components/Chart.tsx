@@ -3,6 +3,7 @@ import uPlot from "uplot";
 import "uplot/dist/uPlot.min.css";
 
 import type { Gap, Series } from "../api/types";
+import type { Band } from "../lib/bands";
 import { formatAxisTime, formatDateTime, formatNumber, formatTick } from "../lib/format";
 import { attachLongPress } from "../lib/longPress";
 import { cssVar, styleFor } from "../lib/palette";
@@ -17,6 +18,10 @@ export interface LineChartProps {
   xRange?: [number, number];
   /** Axe Y ancré à zéro. */
   yFromZero?: boolean;
+  /** Bandes de fond pleine hauteur (heures creuses, chauffes…), sous les courbes. */
+  bands?: Band[];
+  /** Variable CSS de la couleur des bandes (rendue en transparence légère). */
+  bandColor?: string;
 }
 
 /** Aligne les séries sur un axe X commun (débuts de bucket) ; ``null`` = pas de valeur. */
@@ -37,6 +42,32 @@ export function mergeGaps(series: Series[]): Gap[] {
 
 export function isEmpty(series: Series[]): boolean {
   return series.every((s) => s.points.every((p) => p.avg === null));
+}
+
+/** Bandes de fond : aplat translucide pleine hauteur, dessiné sous les trous et les courbes. */
+function bandsPlugin(bands: Band[], color: string): uPlot.Plugin {
+  return {
+    hooks: {
+      drawClear: (u) => {
+        const { ctx, bbox } = u;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+        ctx.clip();
+        ctx.fillStyle = cssVar(color);
+        ctx.globalAlpha = 0.16;
+        for (const b of bands) {
+          const left = Math.max(u.valToPos(b.start, "x", true), bbox.left);
+          const right = Math.min(u.valToPos(b.end, "x", true), bbox.left + bbox.width);
+          // une chauffe de quelques minutes sur 24 h reste visible : 2 px minimum
+          const w = Math.max(right - left, right > left ? 2 * devicePixelRatio : 0);
+          if (w <= 0) continue;
+          ctx.fillRect(left, bbox.top, w, bbox.height);
+        }
+        ctx.restore();
+      },
+    },
+  };
 }
 
 /** Zones de trou : aplat + hachures à 45°, dessinés sous les courbes. */
@@ -134,6 +165,8 @@ export function LineChart({
   step = false,
   xRange,
   yFromZero = false,
+  bands,
+  bandColor = "--series-3",
 }: LineChartProps) {
   const ref = useRef<HTMLDivElement>(null);
   const data = useMemo(() => alignSeries(series), [series]);
@@ -197,7 +230,7 @@ export function LineChart({
             } satisfies uPlot.Series;
           }),
         ],
-        plugins: [gapsPlugin(gaps), tooltipPlugin(series, gaps)],
+        plugins: [...(bands?.length ? [bandsPlugin(bands, bandColor)] : []), gapsPlugin(gaps), tooltipPlugin(series, gaps)],
       };
       return new uPlot(opts, data, el);
     };
@@ -219,7 +252,7 @@ export function LineChart({
       media.removeEventListener("change", rebuild);
       plot.destroy();
     };
-  }, [data, gaps, series, unit, height, empty, step, xRange, yFromZero]);
+  }, [data, gaps, series, unit, height, empty, step, xRange, yFromZero, bands, bandColor]);
 
   if (empty) {
     return (
@@ -236,7 +269,16 @@ export function LineChart({
   );
 }
 
-export function Legend({ series, showGaps }: { series: { metric: string; label: string }[]; showGaps: boolean }) {
+export function Legend({
+  series,
+  showGaps,
+  band,
+}: {
+  series: { metric: string; label: string }[];
+  showGaps: boolean;
+  /** Clé de la bande de fond (ex. « Heures creuses »). */
+  band?: { label: string; color: string };
+}) {
   return (
     <div className="legend">
       {series.map((s) => {
@@ -251,6 +293,12 @@ export function Legend({ series, showGaps }: { series: { metric: string; label: 
           </span>
         );
       })}
+      {band && (
+        <span className="legend-key">
+          <i className="key-band" style={{ ["--key" as string]: `var(${band.color})` }} />
+          {band.label}
+        </span>
+      )}
       {showGaps && (
         <span className="legend-key">
           <i className="key-hatch" />

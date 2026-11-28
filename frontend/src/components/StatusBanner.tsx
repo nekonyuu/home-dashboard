@@ -4,57 +4,88 @@ import { homeAppliances } from "../lib/home";
 import { freshest } from "../lib/latest";
 import { Alert } from "./ui";
 
-/** Bandeau d'état global : collecte arrêtée ou en retard, équipement indisponible, données anciennes. */
-export function StatusBanner() {
+export interface SystemProblem {
+  tone: "warning" | "critical";
+  title: string;
+  detail: string;
+}
+
+export interface SystemState {
+  loading: boolean;
+  problem: SystemProblem | null; // null = tout fonctionne
+}
+
+/**
+ * État de l'installation Atlantic et de la collecte, partagé par le bandeau d'alerte et la pastille de l'accueil :
+ * collecte arrêtée ou en retard, équipement injoignable, données anciennes. L'électroménager n'alerte jamais.
+ */
+export function useSystemState(): SystemState {
   const health = useHealth();
   const latest = useLatest();
   const equipment = useEquipment();
 
   if (health.isError) {
-    return (
-      <Alert tone="critical" title="Serveur du dashboard injoignable.">
-        Les valeurs affichées peuvent être anciennes.
-      </Alert>
-    );
+    return {
+      loading: false,
+      problem: { tone: "critical", title: "Serveur du dashboard injoignable.", detail: "Les valeurs affichées peuvent être anciennes." },
+    };
   }
   const h = health.data;
-  if (!h) return null;
+  if (!h) return { loading: true, problem: null };
 
   if (h.poller.stopped_reason === "credentials") {
-    return (
-      <Alert tone="critical" title="Collecte arrêtée : identifiants Cozytouch refusés.">
-        Corrigez le fichier .env puis redémarrez le conteneur.
-      </Alert>
-    );
+    return {
+      loading: false,
+      problem: {
+        tone: "critical",
+        title: "Collecte arrêtée : identifiants Cozytouch refusés.",
+        detail: "Corrigez le fichier .env puis redémarrez le conteneur.",
+      },
+    };
   }
   const ongoing = h.recent_gaps.find((g) => g.ongoing);
   if (h.poller.stale || ongoing) {
     const since = h.poller.last_success;
-    return (
-      <Alert tone="warning" title="Cloud Atlantic indisponible.">
-        {since ? `Dernière collecte réussie ${formatAge(Date.now() / 1000 - since)}` : "Aucune collecte réussie"}
-        {ongoing ? ` · ${(GAP_CAUSES[ongoing.cause] ?? ongoing.cause).toLowerCase()} depuis ${formatDuration(ongoing.duration_seconds)}` : ""}
-        . La collecte reprendra automatiquement.
-      </Alert>
-    );
+    return {
+      loading: false,
+      problem: {
+        tone: "warning",
+        title: "Cloud Atlantic indisponible.",
+        detail:
+          (since ? `Dernière collecte réussie ${formatAge(Date.now() / 1000 - since)}` : "Aucune collecte réussie") +
+          (ongoing
+            ? ` · ${(GAP_CAUSES[ongoing.cause] ?? ongoing.cause).toLowerCase()} depuis ${formatDuration(ongoing.duration_seconds)}`
+            : "") +
+          ". La collecte reprendra automatiquement.",
+      },
+    };
   }
   // Un lave-linge éteint n'est pas une panne : seul l'équipement de l'installation Atlantic alerte.
   const home = new Set(homeAppliances(equipment.data).map((e) => e.id));
   const off = h.equipment.filter((e) => e.available === false && !home.has(e.id));
   if (off.length) {
-    return (
-      <Alert tone="warning" title="Équipement injoignable :">
-        {off.map((e) => e.id).join(", ")}.
-      </Alert>
-    );
+    return {
+      loading: false,
+      problem: { tone: "warning", title: "Équipement injoignable :", detail: `${off.map((e) => e.id).join(", ")}.` },
+    };
   }
   const age = freshest(latest.data);
   if (age !== null && age > 6 * 3600) {
-    return (
-      <Alert tone="warning" title="Données anciennes :">
-        aucune valeur nouvelle depuis {formatDuration(age)}.
-      </Alert>
-    );
+    return {
+      loading: false,
+      problem: { tone: "warning", title: "Données anciennes :", detail: `aucune valeur nouvelle depuis ${formatDuration(age)}.` },
+    };
   }
-  return null;
+  return { loading: false, problem: null };
+}
+
+/** Bandeau d'état global, affiché seulement en cas de problème. */
+export function StatusBanner() {
+  const { problem } = useSystemState();
+  if (!problem) return null;
+  return (
+    <Alert tone={problem.tone} title={problem.title}>
+      {problem.detail}
+    </Alert>
+  );
 }

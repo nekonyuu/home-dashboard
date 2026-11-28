@@ -58,9 +58,14 @@ export function formatDuration(seconds: number): string {
   return `${Math.round(h / 24)} j`;
 }
 
-export function formatNumber(value: number, unit?: string | null): string {
+/** Nombre seul, avec la précision qui convient à son unité (°C et bar au dixième, sinon 2 décimales sous 100). */
+export function formatNumberOnly(value: number, unit?: string | null): string {
   const digits = unit === "°C" || unit === "bar" ? 1 : Math.abs(value) >= 100 ? 0 : 2;
-  const text = num(digits).format(value);
+  return num(digits).format(value);
+}
+
+export function formatNumber(value: number, unit?: string | null): string {
+  const text = formatNumberOnly(value, unit);
   return unit ? `${text} ${unit}` : text;
 }
 
@@ -114,3 +119,20 @@ export const GAP_CAUSES: Record<string, string> = {
   credentials: "Identifiants refusés",
   unknown: "Erreur inattendue",
 };
+
+/** Énergie en kWh : au dixième sous 100, à l'unité au-delà (14,2 · 412). */
+export function formatKwh(value: number): string {
+  return num(Math.abs(value) >= 100 ? 0 : 1).format(value);
+}
+
+/** Variation relative signée, à l'unité : « +18 % », « −4 % ». */
+export function formatChange(ratio: number): string {
+  const pct = Math.round(ratio * 100);
+  if (pct === 0) return "0 %";
+  return `${pct > 0 ? "+" : "−"}${num(0).format(Math.abs(pct))} %`;
+}
+
+/** Heure de Paris « 14:02 », comme le reste de l'interface (« 2 h 00 » se confondrait avec une durée). */
+export function formatClock(epoch: number): string {
+  return hourFmt.format(new Date(epoch * 1000));
+}

@@ -9,8 +9,10 @@ import { Energy } from "./pages/Energy";
 import { Heating } from "./pages/Heating";
 import { History } from "./pages/History";
 import { Home } from "./pages/Home";
+import { More } from "./pages/More";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
+import { System } from "./pages/System";
 import { Tablet } from "./pages/Tablet";
 
 export function makeQueryClient() {
@@ -40,6 +42,8 @@ export const routes = [
       { path: "maison/*", element: <Navigate to="/" replace /> },
       { path: "historique", element: <History /> },
       { path: "energie", element: <Energy /> },
+      { path: "systeme", element: <System /> },
+      { path: "plus", element: <More /> },
       { path: "*", element: <NotFound /> },
     ],
   },

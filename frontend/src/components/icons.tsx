@@ -29,6 +29,24 @@ export const IconHome = (p: P) => (
     <path d="M10 20v-5h4v5" />
   </Svg>
 );
+/** « Plus » : trois points. */
+export const IconMore = (p: P) => (
+  <Svg {...p}>
+    <circle cx="5" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="12" cy="12" r="1.2" fill="currentColor" />
+    <circle cx="19" cy="12" r="1.2" fill="currentColor" />
+  </Svg>
+);
+
+/** Système : serveur. */
+export const IconServer = (p: P) => (
+  <Svg {...p}>
+    <rect x="4" y="4" width="16" height="7" rx="1.5" />
+    <rect x="4" y="13" width="16" height="7" rx="1.5" />
+    <path d="M8 7.5h.01M8 16.5h.01" />
+  </Svg>
+);
+
 export const IconDrop = (p: P) => (
   <Svg {...p}>
     <path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11Z" />
@@ -174,5 +192,18 @@ export const IconTablet = (p: P) => (
   <Svg {...p}>
     <rect x="4.5" y="3" width="15" height="18" rx="2.5" />
     <path d="M10.5 18h3" />
+  </Svg>
+);
+
+export const IconArrowUp = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 19V5" />
+    <path d="m6 11 6-6 6 6" />
+  </Svg>
+);
+export const IconArrowDown = (p: P) => (
+  <Svg {...p}>
+    <path d="M12 5v14" />
+    <path d="m6 13 6 6 6-6" />
   </Svg>
 );

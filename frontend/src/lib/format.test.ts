@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatAge, formatAxisTime, formatDuration, formatTick, formatValue, translateEnum } from "./format";
+import { formatAge, formatAxisTime, formatChange, formatClock, formatDuration, formatKwh, formatTick, formatValue, translateEnum } from "./format";
 
 describe("format", () => {
   it("formate les âges en français", () => {
@@ -34,5 +34,20 @@ describe("format", () => {
     expect(formatAxisTime(midnightParis, 3600)).toBe("18/10");
     expect(formatAxisTime(midnightParis + 6 * 3600, 3600)).toBe("06:00");
     expect(formatAxisTime(midnightParis + 6 * 3600, 86400)).toBe("18/10");
+  });
+});
+
+describe("formats du redesign", () => {
+  it("formate les kWh au dixième sous 100", () => {
+    expect(formatKwh(14.23)).toBe("14,2");
+    expect(formatKwh(412.4)).toBe("412");
+  });
+  it("signe les variations", () => {
+    expect(formatChange(0.183)).toBe("+18 %");
+    expect(formatChange(-0.04)).toBe("−4 %");
+    expect(formatChange(0.001)).toBe("0 %");
+  });
+  it("écrit l'heure de Paris", () => {
+    expect(formatClock(Date.parse("2026-11-28T13:02:00Z") / 1000)).toBe("14:02");
   });
 });

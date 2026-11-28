@@ -45,3 +45,29 @@ describe("powerSeries", () => {
     expect(peakKw(powerSeries({ ...day, series: [{ key: "x", label: "x", intervals: [] }] })[0])).toBeNull();
   });
 });
+
+describe("dayEnergy / heatingPower", () => {
+  it("somme watts x durée, ignore les intervalles non répartis", async () => {
+    const { dayEnergy, heatingPower } = await import("./power");
+    const day: PowerDay = {
+      day: "2026-10-28",
+      from: 0,
+      to: 7200,
+      series: [
+        {
+          key: "heating",
+          label: "Chauffage",
+          intervals: [
+            { start: 0, end: 3600, watts: 2000 },
+            { start: 3600, end: 5400, watts: 1000 },
+            { start: 5400, end: 7200, watts: null },
+          ],
+        },
+      ],
+    };
+    expect(dayEnergy(day)).toEqual({ kwh: 2.5, skipped: 1 });
+    expect(dayEnergy(day, "dhw")).toEqual({ kwh: null, skipped: 0 });
+    expect(dayEnergy(undefined)).toEqual({ kwh: null, skipped: 0 });
+    expect(heatingPower(powerSeries(day)).map((s) => s.metric)).toEqual(["power_heating"]);
+  });
+});

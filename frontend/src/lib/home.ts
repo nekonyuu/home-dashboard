@@ -85,3 +85,15 @@ export function delayedStartMinutes(get: (m: string) => Latest | undefined, tota
   if (end === null) return null;
   return Math.max(end - (total ?? 0), 0);
 }
+
+/**
+ * Un appareil « à signaler » sur l'accueil : cycle en cours, en pause, terminé, en erreur ou départ différé, porte du
+ * frigo ouverte. Un appareil éteint, prêt ou hors ligne reste discret.
+ */
+export function isNoteworthy(e: Equipment, get: (m: string) => Latest | undefined): boolean {
+  if (e.available === false) return false;
+  if (e.kind === "fridge") return get("door_open")?.value === true;
+  const state = get("run_state")?.value;
+  if (state === RESERVED) return true;
+  return ["running", "paused", "done", "error"].includes(cyclePhase(state));
+}
