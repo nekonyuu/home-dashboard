@@ -6,6 +6,7 @@ import { formatNumber } from "../lib/format";
 import { dayColumns, formatWindow, hourColumns, share, TARIFF_SEGMENTS, tariffTotals } from "../lib/tariff";
 import { type Column, ColumnChart } from "./ColumnChart";
 import { IconChart, IconTable } from "./icons";
+import { LegendItem } from "../ds";
 import { Card, ErrorState, Segmented } from "./ui";
 
 const VIEWS = [
@@ -101,12 +102,11 @@ export function TariffSplitCard({ from, to }: { from: string; to: string }) {
       ) : (
         <ColumnChart columns={columns} unit="kWh" />
       )}
-      <div className="legend" style={{ marginTop: 12 }}>
+      <div className="ds-legend" style={{ marginTop: 12 }}>
         {keys.map((s) => (
-          <span className="legend-key" key={s.key}>
-            <i className="swatch-sq" style={{ background: `var(${s.color})` }} />
+          <LegendItem key={s.key} color={s.color}>
             {s.label}
-          </span>
+          </LegendItem>
         ))}
       </div>
       <p className="note">
