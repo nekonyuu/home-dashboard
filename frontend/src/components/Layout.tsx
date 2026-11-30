@@ -140,7 +140,8 @@ export function Layout() {
             {THEME[theme].icon}
           </button>
         </div>
-        <StatusBanner />
+        {/* la page Système affiche déjà l'état dans son bandeau */}
+        {!pathname.startsWith("/systeme") && <StatusBanner />}
         <Outlet />
       </div>
 

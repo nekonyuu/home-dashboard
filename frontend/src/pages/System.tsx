@@ -4,8 +4,10 @@ import { useEquipment, useHealth } from "../api/hooks";
 import { IconGauge } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
 import { Card, PageHeader, Status } from "../components/ui";
+import { Figure, TopicHero } from "../ds";
 import { formatAge, formatBytes, formatDateTime, formatDuration, GAP_CAUSES } from "../lib/format";
 import { isHomeKind } from "../lib/home";
+import { systemSentence } from "../lib/system";
 
 const KIND_ORDER = ["heat_pump", "generator", "dhw", "circuit", "room"];
 
@@ -96,15 +98,38 @@ function CollectCard() {
 
 /** État de la collecte et de l'installation : utile en cas de panne, retiré de l'accueil. */
 export function System() {
-  const { problem } = useSystemState();
+  const { problem, loading } = useSystemState();
+  const health = useHealth();
+  const equipment = useEquipment();
+  const h = health.data;
+  const atlantic = (equipment.data ?? []).filter((e) => !isHomeKind(e.kind));
+  const online = atlantic.filter((e) => e.available !== false).length;
+  const gaps = h?.recent_gaps ?? [];
+  const last = h?.poller.last_success ?? null;
   return (
     <>
-      <PageHeader
-        title="Système"
-        subtitle="Collecte des données et équipements de l'installation"
-        actions={problem ? <Status tone={problem.tone}>{problem.title.replace(/[.:]$/, "")}</Status> : <Status tone="good">Tout fonctionne</Status>}
-      />
+      <PageHeader title="Système" subtitle="Collecte des données et équipements de l'installation" />
       <div className="stack">
+        <TopicHero
+          tone="system"
+          sentence={loading ? "Lecture de l'état de la collecte…" : systemSentence(problem, last)}
+          status={problem ? <Status tone={problem.tone}>À vérifier</Status> : undefined}
+        >
+          <Figure label="Dernière collecte" value={last ? formatAge(Date.now() / 1000 - last) : "—"} loading={!h} />
+          <Figure
+            label="Équipements Atlantic"
+            value={atlantic.length ? `${online}/${atlantic.length}` : "—"}
+            meta="en ligne"
+            loading={equipment.isPending}
+          />
+          <Figure
+            label="Interruptions (7 j)"
+            value={String(gaps.length)}
+            meta={gaps.length ? formatDuration(gaps.reduce((a, g) => a + g.duration_seconds, 0)) : "aucune"}
+            loading={!h}
+          />
+          <Figure label="Base de données" value={h ? formatBytes(h.db_size_bytes) : "—"} loading={!h} />
+        </TopicHero>
         <div className="grid-2">
           <EquipmentCard />
           <CollectCard />

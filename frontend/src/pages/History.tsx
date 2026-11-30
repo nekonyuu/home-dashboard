@@ -4,8 +4,10 @@ import { useEquipment, useSeries } from "../api/hooks";
 import type { Gap, MetricMeta, Series } from "../api/types";
 import { ChartCard, mergeGapsOf } from "../components/charts";
 import { Card, ErrorState, PageHeader, Segmented, Status } from "../components/ui";
+import { TopicHero } from "../ds";
 import { formatDateTime, formatDuration, GAP_CAUSES } from "../lib/format";
 import { styleFor } from "../lib/palette";
+import { historySentence } from "../lib/system";
 import { usePreset } from "../lib/usePreset";
 
 const DEFAULT = ["room_1/room_temperature", "heat_pump/outdoor_temperature", "dhw/dhw_temperature"];
@@ -58,6 +60,10 @@ export function History() {
       />
       {(equipment.isError || error) && <ErrorState error={equipment.error ?? error} />}
       <div className="stack">
+        <TopicHero
+          tone="history"
+          sentence={equipment.isPending ? "Chargement des mesures…" : historySentence(requests.length, period.preset.label, gaps.length)}
+        />
         <Card title="Mesures" subtitle="Les mesures de même unité partagent un graphique">
           {equipment.isPending ? (
             <div className="skeleton" style={{ height: 80 }} />

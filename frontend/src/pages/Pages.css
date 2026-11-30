@@ -1,0 +1,69 @@
+/* Pages Appareils, Historique, Système, Plus : mise en page seulement (composants du design system). */
+
+.pg-appliances {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+.pg-appliance {
+  gap: 12px;
+}
+.pg-appliance-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+}
+.pg-appliance-head .ds-title {
+  flex: 1;
+  min-width: 0;
+}
+.pg-appliance-headline {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+/* Hors ligne : grisé, jamais rouge */
+.pg-offline {
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.pg-offline .pg-appliance-headline,
+.pg-offline .ds-title,
+.pg-offline .appliance-icon {
+  color: var(--text-3);
+}
+
+.pg-hero-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.pg-more {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+@media (max-width: 699px) {
+  .pg-appliances {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pg-appliance-headline {
+    font-size: 21px;
+  }
+}
+
+/* Détail d'un appareil : 5 à 7 chiffres clés, la dernière rangée est souvent incomplète. Le fond de la grille du
+   bandeau (séparateurs de 1 px) apparaîtrait dans les cases vides : chiffres en tuiles séparées à la place. */
+.pg-detail .ds-hero-figures {
+  gap: 8px;
+  background: none;
+  border-radius: 0;
+}
+.pg-detail .ds-hero-figures > .ds-figure {
+  border-radius: var(--radius-sm);
+}

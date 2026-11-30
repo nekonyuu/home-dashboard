@@ -288,11 +288,7 @@ select {
   display: grid;
   gap: 16px;
 }
-.grid-tiles {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
+
 .grid-2 {
   display: grid;
   gap: 16px;
@@ -302,57 +298,13 @@ select {
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .grid-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
+
   .card {
     padding: 14px 15px;
   }
 }
 
 /* ---------- Héros ECS ---------- */
-.hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 28px;
-  align-items: center;
-  height: 100%;
-}
-.hero-label {
-  color: var(--text-2);
-  font-weight: 500;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
-}
-.hero-value {
-  font-size: 56px;
-  line-height: 1;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  margin: 10px 0 6px;
-}
-.hero-value .unit {
-  font-size: 0.42em;
-  font-weight: 550;
-  color: var(--text-2);
-  margin-left: 4px;
-  letter-spacing: 0;
-}
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  color: var(--text-2);
-  font-size: 14px;
-  margin-top: 14px;
-}
-.hero-meta b {
-  color: var(--text);
-  font-weight: 600;
-}
 
 /* Jauge de ballon : niveau = température / consigne */
 
@@ -411,12 +363,7 @@ select {
   .tile-value {
     font-size: 23px;
   }
-  .hero-value {
-    font-size: 48px;
-  }
-  .hero {
-    gap: 18px;
-  }
+
 }
 
 .sparkline {
@@ -876,32 +823,7 @@ select {
 }
 
 /* ---------- Maison (appareils LG) ---------- */
-.grid-appliances {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-}
-.appliance-card {
-  display: grid;
-  gap: 10px;
-  margin-top: 0;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.12s, box-shadow 0.12s;
-}
-.appliance-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-}
-.appliance-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.appliance-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
+
 .appliance-icon {
   display: grid;
   place-items: center;
@@ -912,22 +834,13 @@ select {
   background: var(--accent-soft);
   flex: none;
 }
-.appliance-icon.large {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-}
+
 .appliance-icon.small {
   width: 32px;
   height: 32px;
   border-radius: 10px;
 }
-.appliance-headline {
-  font-size: 22px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-}
+
 .progress {
   height: 8px;
   border-radius: 999px;
@@ -940,38 +853,6 @@ select {
   border-radius: 999px;
   background: var(--series-3);
   transition: width 0.4s ease;
-}
-.appliance-hero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.appliance-hero .grow {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 8px;
-}
-.hero-value.small {
-  font-size: 30px;
-}
-.home-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-}
-.card-link {
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--accent);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.card-link:hover {
-  text-decoration: underline;
 }
 
 /* Sélecteur d'appareil : puces défilantes (la barre latérale n'a plus qu'une entrée « Appareils ») */
@@ -1014,63 +895,10 @@ select {
     padding: 0 16px 2px;
   }
 }
-@media (max-width: 760px) {
-  .grid-appliances {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .appliance-hero {
-    gap: 14px;
-  }
-  .appliance-icon.large {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-  }
-  .hero-value.small {
-    font-size: 24px;
-  }
-}
 
 /* ---------- Navigation par ensembles, sections de la maison ---------- */
-.stack.tight {
-  gap: 10px;
-}
-.section-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.section-title h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 620;
-  letter-spacing: -0.005em;
-  color: var(--text-2);
-}
-.card-foot {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
 
 /* Carte à pied de page (lien vers le détail) : le contenu occupe la hauteur, le lien reste en bas */
-.card-col {
-  display: flex;
-  flex-direction: column;
-}
-.card-col .hero {
-  flex: 1;
-  height: auto;
-  margin-bottom: 12px;
-}
-.card-col .card-foot {
-  margin-top: auto;
-}
-.card-col > .list {
-  margin-bottom: 12px;
-}
 
 .split-figures {
   display: flex;
@@ -1107,11 +935,7 @@ select {
 }
 
 /* ===== Redesign : chiffres clés, détails techniques ===== */
-.kpi-row {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-}
+
 .kpi {
   display: grid;
   gap: 2px;
@@ -1212,11 +1036,7 @@ details.tech[open] > summary::after {
   gap: 4px;
   margin: 6px 0;
 }
-.card-title.with-icon {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+
 .more-list {
   list-style: none;
   margin: -6px 0;
@@ -1257,10 +1077,7 @@ details.tech[open] > summary::after {
   font-size: 13px;
 }
 @media (max-width: 760px) {
-  .kpi-row:has(> .kpi.inset) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
+
   .kpi.inset {
     padding: 12px;
   }
@@ -1388,9 +1205,7 @@ details.tech[open] > summary::after {
   gap: 6px;
   cursor: help;
 }
-.kpi-note {
-  margin: -4px 0 0;
-}
+
 .energy-period-note {
   display: flex;
   align-items: center;

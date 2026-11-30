@@ -768,7 +768,7 @@ a.ds-lane-label:hover {
 .ds-hero-sentence {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(22px, 2.6vw, 30px);
+  font-size: clamp(20px, 2.6vw, 30px);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -795,10 +795,10 @@ a.ds-lane-label:hover {
 .ds-hero-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 1px;
+  /* séparateurs = l'espace entre tuiles : une rangée incomplète ne laisse pas de case colorée */
+  gap: 2px;
   border-radius: var(--radius-sm);
   overflow: hidden;
-  background: color-mix(in srgb, var(--hero) 18%, var(--border));
 }
 .ds-hero-figures > .ds-figure {
   background: color-mix(in srgb, var(--surface) 82%, transparent);
