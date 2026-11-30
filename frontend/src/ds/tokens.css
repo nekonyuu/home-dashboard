@@ -1,0 +1,167 @@
+/*
+ * Design system « Maison » : jetons. Toutes les couleurs de l'application passent par ces variables.
+ * Palette des séries validée (dataviz/validate_palette.js) en clair et en sombre : ne pas la modifier sans revalider.
+ * Thème : `data-theme` sur <html> (clair/sombre forcé) sinon `prefers-color-scheme` ; `.theme-dark` force le sombre
+ * sur un sous-arbre (mode tablette murale).
+ */
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/space-grotesk";
+
+:root {
+  color-scheme: light;
+  --font: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Space Grotesk Variable", var(--font);
+
+  --bg: #eef1f5;
+  --surface: #ffffff;
+  --surface-2: #f4f6f9;
+  --surface-3: #e9edf2;
+  --border: #e3e7ed;
+  --border-strong: #cdd4de;
+  --text: #101828;
+  --text-2: #475467;
+  --text-3: #5d6b82;
+  --accent: #1f5fb0;
+  --accent-soft: #e3edfa;
+  --on-accent: #ffffff;
+
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --series-5: #e87ba4;
+  --series-6: #008300;
+  --series-7: #6250d6;
+
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --good-text: #0e7a55;
+  --good-soft: #e3f6ee;
+  --warning-text: #8a5a00;
+  --warning-soft: #fdf1d6;
+  --critical-text: #b42323;
+  --critical-soft: #fbe5e5;
+  --info-text: #1f5fb0;
+  --info-soft: #e3edfa;
+
+  --gap-fill: rgba(82, 81, 78, 0.07);
+  --gap-ink: rgba(82, 81, 78, 0.28);
+  --band-ink: #dce6f5;
+  --band-bg: #f4f7fb;
+  --grid: #e4e8ee;
+  --now: #101828;
+
+  /* Scène « maison » : toujours en ambiance soir/jour, indépendante du thème clair */
+  --scene-sky-night: #22304f;
+  --scene-sky-day: #3d6aa8;
+  --scene-ground: #1a2540;
+  --scene-wall: #2c3a5c;
+  --scene-roof: #3a4a72;
+  --scene-line: #46577f;
+  --scene-ink: #b8c4de;
+  --scene-ink-strong: #ffffff;
+  --scene-window: #ffc864;
+  --scene-window-off: #3b4a6b;
+  --scene-moon: #f4e7c5;
+  --scene-sun: #ffd36b;
+  --scene-good: #7be3b4;
+  --scene-heat: #4c93ea;
+  --scene-dhw: #eb6834;
+  --scene-appliance: #b69cff;
+
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --shadow-2: 0 8px 24px rgba(16, 24, 40, 0.1), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --radius: 20px;
+  --radius-lg: 28px;
+  --radius-sm: 12px;
+  --sidebar: 232px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --bg: #0f141c;
+    --surface: #171d27;
+    --surface-2: #1e2632;
+    --surface-3: #283141;
+    --border: #252e3b;
+    --border-strong: #354052;
+    --text: #eef1f6;
+    --text-2: #c0c8d4;
+    --text-3: #8e9aab;
+    --accent: #8db8f2;
+    --accent-soft: rgba(57, 135, 229, 0.18);
+    --on-accent: #0f141c;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #008300;
+    --series-7: #9085e9;
+    --good-text: #6fe0b2;
+    --good-soft: rgba(43, 196, 138, 0.14);
+    --warning-text: #fab219;
+    --warning-soft: rgba(250, 178, 25, 0.14);
+    --critical-text: #ef7a7a;
+    --critical-soft: rgba(239, 122, 122, 0.14);
+    --info-text: #8db8f2;
+    --info-soft: rgba(57, 135, 229, 0.18);
+    --gap-fill: rgba(240, 239, 236, 0.05);
+    --gap-ink: rgba(240, 239, 236, 0.2);
+    --band-ink: #2a3a55;
+    --band-bg: #212937;
+    --grid: #252e3b;
+    --now: #eef1f6;
+    --scene-sky-night: #1b2640;
+    --scene-sky-day: #2f568c;
+    --scene-ground: #141d33;
+    --shadow-1: none;
+    --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme="dark"],
+.theme-dark {
+  color-scheme: dark;
+  --bg: #0f141c;
+  --surface: #171d27;
+  --surface-2: #1e2632;
+  --surface-3: #283141;
+  --border: #252e3b;
+  --border-strong: #354052;
+  --text: #eef1f6;
+  --text-2: #c0c8d4;
+  --text-3: #8e9aab;
+  --accent: #8db8f2;
+  --accent-soft: rgba(57, 135, 229, 0.18);
+  --on-accent: #0f141c;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --series-5: #d55181;
+  --series-6: #008300;
+  --series-7: #9085e9;
+  --good-text: #6fe0b2;
+  --good-soft: rgba(43, 196, 138, 0.14);
+  --warning-text: #fab219;
+  --warning-soft: rgba(250, 178, 25, 0.14);
+  --critical-text: #ef7a7a;
+  --critical-soft: rgba(239, 122, 122, 0.14);
+  --info-text: #8db8f2;
+  --info-soft: rgba(57, 135, 229, 0.18);
+  --gap-fill: rgba(240, 239, 236, 0.05);
+  --gap-ink: rgba(240, 239, 236, 0.2);
+  --band-ink: #2a3a55;
+  --band-bg: #212937;
+  --grid: #252e3b;
+  --now: #eef1f6;
+  --scene-sky-night: #1b2640;
+  --scene-sky-day: #2f568c;
+  --scene-ground: #141d33;
+  --shadow-1: none;
+  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
+}

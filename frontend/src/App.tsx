@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
 import { REFRESH_MS } from "./api/hooks";
 import { Layout } from "./components/Layout";
 import { Appliance } from "./pages/Appliance";
+import { DesignSystem } from "./pages/DesignSystem";
 import { Dhw } from "./pages/Dhw";
 import { Energy } from "./pages/Energy";
 import { Heating } from "./pages/Heating";
@@ -44,6 +45,7 @@ export const routes = [
       { path: "energie", element: <Energy /> },
       { path: "systeme", element: <System /> },
       { path: "plus", element: <More /> },
+      { path: "design", element: <DesignSystem /> },
       { path: "*", element: <NotFound /> },
     ],
   },

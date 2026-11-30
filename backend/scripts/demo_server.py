@@ -109,6 +109,15 @@ def synthetic(now: int, gap: tuple[int, int]) -> list[Measurement]:
         if not (gap[0] <= t < gap[1]):
             out.append(_m("heat_pump", "energy_heating_cumulative", t, round(heat), "Wh"))
         t += 600
+    # chauffe en cours (room_1, booléen enregistré au changement) : heures creuses, après-midi, début de soirée
+    day = (start // DAY) * DAY
+    while day < now:
+        for a, b in ((1.6, 6.6), (14.1, 17.1), (17.8 + rnd.uniform(0, 0.8), 19.6 + rnd.uniform(0, 1.0))):
+            t_on, t_off = day + int((a - 1) * 3600), day + int((b - 1) * 3600)  # heure de Paris ≈ UTC+1
+            for t, v in ((t_on, True), (t_off, False)):
+                if t < now - 600 and not (gap[0] <= t < gap[1]):
+                    out.append(_b("room_1", "heating_ongoing", t, v))
+        day += DAY
     for eq, key, value in (
         ("dhw", "dhw_setpoint", 55.0),
         ("room_1", "room_setpoint", 19.0),
@@ -155,11 +164,25 @@ def home_synthetic(now: int) -> list[Measurement]:
                 for k in range(0, total, 10):
                     out.append(_m(eq, "remaining_minutes", t0 + k * 60, float(total - k), "min"))
                 out.append(_m(eq, "remaining_minutes", t0 + total * 60, 0.0, "min"))
+                # code d'état (semantics.yaml ThinQ) : 2 = en cours, 4 = terminé, 0 = éteint
+                for dt, code in ((0, 2), (total * 60, 4), (total * 60 + 1800, 0)):
+                    out.append(_m(eq, "run_state", t0 + dt, code, None))
             day += DAY
     for key, value in (("fridge_setpoint", 4.0), ("freezer_setpoint", -18.0)):
         out.append(_m("fridge", key, start, value, "°C"))
         out.append(_m("fridge", key, now - 3 * DAY, value - 1 if key == "fridge_setpoint" else value, "°C"))
     return out
+
+
+def _b(eq: str, key: str, t: int, v: bool) -> Measurement:
+    return Measurement(
+        equipment_id=EquipmentId(eq),
+        metric_key=MetricKey(key),
+        instant=Instant(t),
+        value=MeasurementValue.of_bool(v),
+        source="demo",
+        polled_at=Instant(t),
+    )
 
 
 def _m(eq: str, key: str, t: int, v: float, unit: str | None) -> Measurement:

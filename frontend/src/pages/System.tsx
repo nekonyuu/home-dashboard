@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+
 import { useEquipment, useHealth } from "../api/hooks";
 import { IconGauge } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
@@ -110,6 +112,9 @@ export function System() {
         <p className="note" style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <IconGauge size={14} /> Les valeurs de la pompe à chaleur sont celles transmises par le cloud Atlantic ; elles ne
           changent que lorsque l'installation signale une évolution.
+        </p>
+        <p className="note">
+          <Link to="/design">Design system de l'interface</Link> : jetons, composants et exemples.
         </p>
       </div>
     </>

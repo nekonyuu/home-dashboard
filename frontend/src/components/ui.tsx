@@ -4,7 +4,7 @@ import { ApiError } from "../api/client";
 import type { Latest, Series } from "../api/types";
 import { formatAge, formatNumberOnly, formatValue } from "../lib/format";
 import { Sparkline } from "./charts";
-import { IconAlert, IconCheck, IconClock, IconOff } from "./icons";
+import { IconAlert } from "./icons";
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
@@ -79,25 +79,8 @@ export function Tile({
   );
 }
 
-export type Tone = "good" | "warning" | "critical" | "info" | "neutral";
-
-const TONE_ICON: Record<Tone, ReactNode> = {
-  good: <IconCheck size={14} />,
-  warning: <IconAlert size={14} />,
-  critical: <IconOff size={14} />,
-  info: <IconClock size={14} />,
-  neutral: null,
-};
-
-/** Statut : toujours icône + libellé, jamais la couleur seule. */
-export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return (
-    <span className={`status ${tone === "neutral" ? "" : tone}`}>
-      {TONE_ICON[tone]}
-      {children}
-    </span>
-  );
-}
+// Statut : défini par le design system, réexporté pour les pages existantes.
+export { Status, type Tone } from "../ds";
 
 export function Alert({ tone, title, children }: { tone: "warning" | "critical"; title: string; children?: ReactNode }) {
   return (
