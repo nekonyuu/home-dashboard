@@ -83,23 +83,35 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
   Mobile : onglets Maison, Chauffage, Eau chaude, Énergie, Plus (`/plus` = `More` : appareils, historique, système, tablette).
   `/maison` redirige vers `/`.
-  - Maison : pastille « Tout fonctionne » (ou lien vers Système) via `useSystemState` (partagé avec le bandeau d'alerte),
-    cartes Confort et Eau chaude, carte Consommation (`components/ConsumptionCard`), « En ce moment » : seuls les
-    appareils à signaler (`isNoteworthy`) ont une carte.
+  - Maison : salutation selon l'heure, `HouseScene` (coupe de la maison, ciel jour/nuit, phrase de résumé
+    `lib/house.ts`, pastille « Tout fonctionne » via `useSystemState`, partagé avec le bandeau d'alerte), appareils à
+    signaler (`isNoteworthy`), « Le fil de la journée » (`DayTimeline` alimenté par `components/useDayTimeline.ts` :
+    chauffe = `heating_ongoing`, chauffes ECS = cycles, appareils = `run_state`, heures creuses, températures ;
+    segments d'état calculés par `lib/timeline.ts`, état inconnu avant le premier point et pendant un trou), puis
+    cartes Confort, Eau chaude, Consommation (mois en cours vs même période du mois précédent).
   - Chauffage / Eau chaude : 4 chiffres clés (`Kpi`), graphiques avec bandes de fond (heures creuses, chauffes :
     `lib/bands.ts`), bloc `TechDetails` replié (eau du circuit, pression, V40… ; graphiques chargés à l'ouverture).
   - Énergie : onglets Vue d'ensemble (mois en cours vs même période du mois précédent, kWh/DJU, mois par mois) et Analyse
     (puissance, HC/HP, nuage kWh/DJU). Calculs dans `lib/energy.ts` : comparaison absente si le mois précédent est
     incomplet ; DJU base 18 °C depuis la moyenne journalière extérieure, jour couvert à moins de 80 % exclu.
-  `/tablette` (`pages/Tablet`) : mode tuiles plein écran pour tablette murale (sans barre latérale ni onglets, gros chiffres, tuiles cliquables vers le détail) ; énergie = dernier jour publié (`lib/tablet.ts`).
+  `/tablette` (`pages/Tablet`, styles `pages/Tablet.css`) : tablette murale toujours sombre (`.theme-dark`), sans
+  barre latérale ni onglets, tient en 1180×820 sans défiler : horloge, cadrans `Gauge` séjour et eau chaude, PAC,
+  énergie = dernier jour publié (`lib/tablet.ts`), appareils, frise compacte ; cartes cliquables vers le détail.
+  `/design` (`pages/DesignSystem`, lien depuis Système) : vitrine du design system, valeurs d'exemple (pas des mesures).
   Un appareil hors ligne s'affiche en gris, jamais en rouge ; le bandeau d'état ne concerne que l'installation Atlantic.
+- Design system `src/ds/` (importé via `../ds`) : jetons `tokens.css` (couleurs clair/sombre, scène, polices Inter et
+  Space Grotesk **embarquées** via `@fontsource-variable`, aucun appel externe), styles `ds.css`, composants `Status`,
+  `Surface`, `BigValue`, `SplitBar`, `ProgressRing`, `Gauge`, `MetricTile`, `HouseScene`, `DayTimeline`, calculs purs
+  `geometry.ts`. Les écrans assemblent ces composants ; un nouveau motif visuel s'ajoute d'abord au DS et à `/design`.
+  Tailles : téléphone < 700 px (scène simplifiée + tuiles), tablette 700–1100 px, desktop au-delà.
 - Règles de design (skill dataviz) :
   - un graphique = une unité = un axe Y, jamais de double axe ; plusieurs unités → petits multiples ;
   - couleur fixe par métrique (`lib/palette.ts`, palette validée par `validate_palette.js`), consignes en pointillé ;
   - statuts toujours icône + libellé ; chaque graphique a une vue tableau ; trous hachurés, jamais interpolés ;
   - thème clair/sombre/système par variables CSS (`data-theme` + `prefers-color-scheme`) ;
   - textes et nombres en français (`lib/format.ts`, enums du catalogue traduits).
-- Vérifier visuellement tout changement d'UI sur la démo : desktop 1440 px et mobile 390 px, clair et sombre.
+- Vérifier visuellement tout changement d'UI sur la démo : desktop 1440 px, tablette 820 px et mobile 390 px, clair et
+  sombre (et `/tablette` en 1180×820).
 
 ## Déploiement
 - Image unique (front compilé servi par FastAPI) : `Dockerfile` multi-stage, non-root uid 1000, healthcheck Python.

@@ -1,104 +1,3 @@
-/* Jetons de design. Palette des séries validée (dataviz/validate_palette.js) en clair et en sombre. */
-:root {
-  color-scheme: light;
-  --bg: #f4f5f2;
-  --surface: #fcfcfb;
-  --surface-2: #f0efec;
-  --surface-3: #e6e5e0;
-  --border: #e2e1dc;
-  --border-strong: #cfcec8;
-  --text: #0b0b0b;
-  --text-2: #52514e;
-  --text-3: #7a7974;
-  --accent: #2a78d6;
-  --accent-soft: #e3eefb;
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --series-5: #e87ba4;
-  --series-6: #008300;
-  --series-7: #6250d6;
-  --good: #0ca30c;
-  --warning: #fab219;
-  --serious: #ec835a;
-  --critical: #d03b3b;
-  --good-text: #006300;
-  --warning-text: #8a5a00;
-  --critical-text: #b42323;
-  --gap-fill: rgba(82, 81, 78, 0.07);
-  --gap-ink: rgba(82, 81, 78, 0.28);
-  --grid: #ecebe6;
-  --shadow-1: 0 1px 2px rgba(20, 20, 18, 0.05);
-  --shadow-2: 0 8px 24px rgba(20, 20, 18, 0.1), 0 2px 6px rgba(20, 20, 18, 0.06);
-  --radius: 14px;
-  --radius-sm: 9px;
-  --sidebar: 232px;
-  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:where(:not([data-theme="light"])) {
-    color-scheme: dark;
-    --bg: #121211;
-    --surface: #1a1a19;
-    --surface-2: #232321;
-    --surface-3: #2d2d2a;
-    --border: #2c2c29;
-    --border-strong: #3d3d39;
-    --text: #f0efec;
-    --text-2: #c3c2b7;
-    --text-3: #8f8e86;
-    --accent: #3987e5;
-    --accent-soft: rgba(57, 135, 229, 0.16);
-    --series-1: #3987e5;
-    --series-2: #d95926;
-    --series-3: #199e70;
-    --series-4: #c98500;
-    --series-5: #d55181;
-    --series-6: #008300;
-    --series-7: #9085e9;
-    --good-text: #4fc94f;
-    --warning-text: #fab219;
-    --critical-text: #ef7a7a;
-    --gap-fill: rgba(240, 239, 236, 0.05);
-    --gap-ink: rgba(240, 239, 236, 0.2);
-    --grid: #262624;
-    --shadow-1: none;
-    --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #121211;
-  --surface: #1a1a19;
-  --surface-2: #232321;
-  --surface-3: #2d2d2a;
-  --border: #2c2c29;
-  --border-strong: #3d3d39;
-  --text: #f0efec;
-  --text-2: #c3c2b7;
-  --text-3: #8f8e86;
-  --accent: #3987e5;
-  --accent-soft: rgba(57, 135, 229, 0.16);
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --series-5: #d55181;
-  --series-6: #008300;
-  --series-7: #9085e9;
-  --good-text: #4fc94f;
-  --warning-text: #fab219;
-  --critical-text: #ef7a7a;
-  --gap-fill: rgba(240, 239, 236, 0.05);
-  --gap-ink: rgba(240, 239, 236, 0.2);
-  --grid: #262624;
-  --shadow-1: none;
-  --shadow-2: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
 *,
 *::before,
 *::after {
@@ -389,11 +288,7 @@ select {
   display: grid;
   gap: 16px;
 }
-.grid-tiles {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-}
+
 .grid-2 {
   display: grid;
   gap: 16px;
@@ -403,57 +298,13 @@ select {
   .grid-2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .grid-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
+
   .card {
     padding: 14px 15px;
   }
 }
 
 /* ---------- Héros ECS ---------- */
-.hero {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 28px;
-  align-items: center;
-  height: 100%;
-}
-.hero-label {
-  color: var(--text-2);
-  font-weight: 500;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
-}
-.hero-value {
-  font-size: 56px;
-  line-height: 1;
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  margin: 10px 0 6px;
-}
-.hero-value .unit {
-  font-size: 0.42em;
-  font-weight: 550;
-  color: var(--text-2);
-  margin-left: 4px;
-  letter-spacing: 0;
-}
-.hero-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  color: var(--text-2);
-  font-size: 14px;
-  margin-top: 14px;
-}
-.hero-meta b {
-  color: var(--text);
-  font-weight: 600;
-}
 
 /* Jauge de ballon : niveau = température / consigne */
 
@@ -512,12 +363,7 @@ select {
   .tile-value {
     font-size: 23px;
   }
-  .hero-value {
-    font-size: 48px;
-  }
-  .hero {
-    gap: 18px;
-  }
+
 }
 
 .sparkline {
@@ -977,32 +823,7 @@ select {
 }
 
 /* ---------- Maison (appareils LG) ---------- */
-.grid-appliances {
-  display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-}
-.appliance-card {
-  display: grid;
-  gap: 10px;
-  margin-top: 0;
-  text-decoration: none;
-  color: inherit;
-  transition: border-color 0.12s, box-shadow 0.12s;
-}
-.appliance-card:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
-}
-.appliance-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.appliance-head {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
+
 .appliance-icon {
   display: grid;
   place-items: center;
@@ -1013,22 +834,13 @@ select {
   background: var(--accent-soft);
   flex: none;
 }
-.appliance-icon.large {
-  width: 64px;
-  height: 64px;
-  border-radius: 18px;
-}
+
 .appliance-icon.small {
   width: 32px;
   height: 32px;
   border-radius: 10px;
 }
-.appliance-headline {
-  font-size: 22px;
-  font-weight: 620;
-  letter-spacing: -0.015em;
-  line-height: 1.2;
-}
+
 .progress {
   height: 8px;
   border-radius: 999px;
@@ -1041,38 +853,6 @@ select {
   border-radius: 999px;
   background: var(--series-3);
   transition: width 0.4s ease;
-}
-.appliance-hero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.appliance-hero .grow {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 8px;
-}
-.hero-value.small {
-  font-size: 30px;
-}
-.home-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  text-decoration: none;
-  color: inherit;
-}
-.card-link {
-  font-size: 13px;
-  font-weight: 550;
-  color: var(--accent);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.card-link:hover {
-  text-decoration: underline;
 }
 
 /* Sélecteur d'appareil : puces défilantes (la barre latérale n'a plus qu'une entrée « Appareils ») */
@@ -1115,63 +895,10 @@ select {
     padding: 0 16px 2px;
   }
 }
-@media (max-width: 760px) {
-  .grid-appliances {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-  .appliance-hero {
-    gap: 14px;
-  }
-  .appliance-icon.large {
-    width: 48px;
-    height: 48px;
-    border-radius: 14px;
-  }
-  .hero-value.small {
-    font-size: 24px;
-  }
-}
 
 /* ---------- Navigation par ensembles, sections de la maison ---------- */
-.stack.tight {
-  gap: 10px;
-}
-.section-title {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.section-title h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 620;
-  letter-spacing: -0.005em;
-  color: var(--text-2);
-}
-.card-foot {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
-}
 
 /* Carte à pied de page (lien vers le détail) : le contenu occupe la hauteur, le lien reste en bas */
-.card-col {
-  display: flex;
-  flex-direction: column;
-}
-.card-col .hero {
-  flex: 1;
-  height: auto;
-  margin-bottom: 12px;
-}
-.card-col .card-foot {
-  margin-top: auto;
-}
-.card-col > .list {
-  margin-bottom: 12px;
-}
 
 .split-figures {
   display: flex;
@@ -1184,7 +911,7 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Mode tablette (/tablette) : tuiles plein écran, gros chiffres, cibles tactiles ---------- */
+/* ---------- Mode tablette (/tablette) : coque masquée ; la page est stylée par pages/Tablet.css ---------- */
 .shell.kiosk-mode {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1201,119 +928,14 @@ select {
   max-width: none;
   padding: 18px 28px 28px;
 }
-.kiosk {
-  display: grid;
-  gap: 18px;
-  max-width: 1600px;
-  margin: 0 auto;
-}
-.kiosk-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-.kiosk-clock {
-  font-size: 64px;
-  line-height: 1;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.kiosk-date {
-  margin-top: 6px;
-  font-size: 18px;
-  color: var(--text-2);
-  text-transform: capitalize;
-}
-.kiosk-head-status {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.kiosk-grid {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-}
-.kiosk-tile {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-height: 190px;
-  padding: 20px 24px;
-  color: inherit;
-  text-decoration: none;
-  transition: border-color 0.12s;
-}
-.kiosk-tile:active {
-  background: var(--surface-2);
-}
-.kiosk-tile:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.kiosk-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 17px;
-  font-weight: 560;
-  color: var(--text-2);
-}
-.kiosk-label svg {
-  color: var(--text-3);
-}
-.kiosk-status {
-  margin-left: auto;
-}
-.kiosk-value {
-  font-size: 72px;
-  line-height: 1.05;
-  font-weight: 650;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-.kiosk-value .unit {
-  font-size: 0.4em;
-  font-weight: 550;
-  color: var(--text-2);
-  margin-left: 6px;
-  letter-spacing: 0;
-}
-.kiosk-headline {
-  font-size: 34px;
-  line-height: 1.15;
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  margin-top: 6px;
-}
-.kiosk-sub {
-  font-size: 16px;
-  color: var(--text-2);
-}
 @media (max-width: 760px) {
   .kiosk-mode .main {
     padding: 14px 14px 24px;
   }
-  .kiosk-clock {
-    font-size: 48px;
-  }
-  .kiosk-value {
-    font-size: 56px;
-  }
-  .kiosk-tile {
-    min-height: 0;
-  }
 }
 
 /* ===== Redesign : chiffres clés, détails techniques ===== */
-.kpi-row {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-}
+
 .kpi {
   display: grid;
   gap: 2px;
@@ -1324,43 +946,6 @@ select {
   background: var(--surface-2);
   border-radius: var(--radius-sm);
   padding: 14px 16px;
-}
-.kpi-label {
-  color: var(--text-2);
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.kpi-label svg {
-  color: var(--text-3);
-}
-.kpi-value {
-  font-size: 28px;
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  margin-top: 4px;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.kpi.inset .kpi-value {
-  font-size: 24px;
-}
-.kpi-value .unit {
-  font-size: 0.55em;
-  color: var(--text-2);
-  font-weight: 550;
-  letter-spacing: 0;
-  margin-left: -2px;
-}
-.kpi-meta {
-  color: var(--text-2);
-  font-size: 13px;
-  margin-top: 2px;
 }
 .badge {
   font-size: 11px;
@@ -1451,91 +1036,7 @@ details.tech[open] > summary::after {
   gap: 4px;
   margin: 6px 0;
 }
-.card-title.with-icon {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.home-card .card-head {
-  margin-bottom: 6px;
-}
-.home-card .hero-value {
-  font-size: 52px;
-  margin: 6px 0 8px;
-}
-.home-card .meta {
-  font-size: 14px;
-  color: var(--text-2);
-}
-.home-card .meta b,
-.home-foot b {
-  color: var(--text);
-  font-weight: 600;
-}
-.home-main {
-  flex: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 6px;
-}
-.home-spark {
-  margin: 0;
-  width: 220px;
-  max-width: 100%;
-}
-.home-spark .sparkline {
-  height: 48px;
-  margin-top: 0;
-}
-.home-spark figcaption {
-  display: flex;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--text-3);
-  margin-top: 2px;
-}
-.home-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 6px 22px;
-  font-size: 14px;
-  color: var(--text-2);
-}
-.home-foot .card-link {
-  margin-left: auto;
-}
-.consumption {
-  display: grid;
-  gap: 18px;
-}
-.consumption .card-head {
-  margin-bottom: 0;
-}
-.legend-note {
-  margin-left: auto;
-  color: var(--text-3);
-}
-.quiet-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 20px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius);
-  color: var(--text-2);
-  font-size: 14px;
-}
-.quiet-card svg {
-  flex: none;
-  color: var(--text-3);
-}
-.pill-link {
-  text-decoration: none;
-}
+
 .more-list {
   list-style: none;
   margin: -6px 0;
@@ -1575,26 +1076,55 @@ details.tech[open] > summary::after {
   color: var(--text-3);
   font-size: 13px;
 }
-.quiet-card {
-  align-self: start;
-}
 @media (max-width: 760px) {
-  .kpi-row:has(> .kpi.inset) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
+
   .kpi.inset {
     padding: 12px;
   }
-  .home-card .hero-value {
-    font-size: 44px;
+}
+/* Page Maison (composants du design system, mise en page seulement) */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.home-energy-figure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+.home-appliances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+.home-appliance {
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+}
+.home-appliance-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+@media (max-width: 1100px) {
+  .home-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .home-spark {
-    width: 100%;
+  .home-cards > :last-child {
+    grid-column: 1 / -1;
   }
-  .legend-note {
-    margin-left: 0;
-    width: 100%;
+}
+@media (max-width: 699px) {
+  .home-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .home-appliance {
+    flex-wrap: wrap;
   }
 }
 /* ===== fin Maison ===== */
@@ -1675,9 +1205,7 @@ details.tech[open] > summary::after {
   gap: 6px;
   cursor: help;
 }
-.kpi-note {
-  margin: -4px 0 0;
-}
+
 .energy-period-note {
   display: flex;
   align-items: center;

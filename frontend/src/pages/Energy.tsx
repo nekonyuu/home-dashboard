@@ -8,7 +8,9 @@ import { IconArrowDown, IconArrowUp, IconChart, IconTable } from "../components/
 import { MonthBars } from "../components/MonthBars";
 import { PowerCard } from "../components/PowerCard";
 import { TariffSplitCard } from "../components/TariffSplitCard";
-import { Card, ErrorState, Kpi, PageHeader, Segmented } from "../components/ui";
+import { ErrorState, PageHeader, Segmented } from "../components/ui";
+import { Figure, LegendItem, Surface, SurfaceHead, TopicHero } from "../ds";
+import "./Energy.css";
 import { dailyTotals, degreeDays, formatMonth, heatingEfficiency, monthComparison, monthlyTotals } from "../lib/energy";
 import {
   capitalize,
@@ -22,6 +24,7 @@ import {
   relativeChange,
   scatterPoints,
 } from "../lib/energyView";
+import { energySummary } from "../lib/energySummary";
 import { formatDay, formatKwh, formatNumber } from "../lib/format";
 import { ENERGY_CATEGORY } from "../lib/palette";
 import { isoDay } from "../lib/range";
@@ -176,6 +179,15 @@ export function Energy() {
   const effChange = eff && prevEff ? relativeChange(eff.kwhPerDju, prevEff.kwhPerDju) : null;
   const change = comparison?.change ?? null;
   const dayCount = cur ? Number(cur.to.slice(8, 10)) : 0;
+  const summary = energySummary({
+    month: cur ? curMonth : null,
+    kwh: cur?.kwh ?? 0,
+    change,
+    previousMonth: prev ? prevMonth : null,
+    // météo comparée sur les seuls jours couverts des deux côtés (DJU moyens par jour)
+    djuPerDay: eff ? eff.dju / eff.days : null,
+    previousDjuPerDay: prevEff ? prevEff.dju / prevEff.days : null,
+  });
 
   return (
     <>
@@ -192,10 +204,10 @@ export function Energy() {
             Atlantic publie les consommations avec un jour de décalage. Elles apparaîtront ici dès que la collecte en aura reçu.
           </span>
         </div>
-      ) : view === "overview" ? (
+      ) : (
         <div className="stack">
-          <div className="kpi-row">
-            <Kpi
+          <TopicHero tone="energy" sentence={isPending ? "Lecture des consommations…" : summary}>
+            <Figure
               label={cur ? `${capitalize(formatMonth(curMonth, true))} (1–${dayCount})` : "Mois en cours"}
               value={cur ? formatKwh(cur.kwh) : "—"}
               unit="kWh"
@@ -209,7 +221,7 @@ export function Energy() {
               }
               loading={isPending}
             />
-            <Kpi
+            <Figure
               label={prevMonth ? `Vs ${formatMonth(prevMonth, true)}, même période` : "Vs mois précédent"}
               value={
                 change === null ? (
@@ -229,7 +241,7 @@ export function Energy() {
               }
               loading={isPending}
             />
-            <Kpi
+            <Figure
               label={
                 <span className="kpi-hint" title={METEO_HINT}>
                   Corrigé de la météo <span className="badge">DJU</span>
@@ -246,23 +258,27 @@ export function Energy() {
               }
               loading={isPending || tempLoading}
             />
-            <Kpi
+            <Figure
               label="Heures creuses"
               value={cur && cur.kwh > 0 ? String(Math.round((cur.offPeak / cur.kwh) * 100)) : "—"}
               unit="%"
               meta="de la consommation du mois"
               loading={isPending}
             />
-          </div>
-          <p className="note kpi-note">Corrigé de la météo : {METEO_HINT}.</p>
+          </TopicHero>
+          <p className="note energy-note">Corrigé de la météo : {METEO_HINT}.</p>
+          {view === "overview" ? (
+            <>
 
-          <Card
-            title="Consommation journalière"
-            subtitle={split === "usage" ? "Chauffage et eau chaude, empilés" : "Heures creuses et heures pleines, empilées"}
-            aside={
-              <div className="topbar-actions">
-                <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
-                <Segmented label="Ventilation" options={SPLITS} value={split} onChange={(v) => setSplit(v as Split)} />
+          <Surface className="energy-daily">
+            <SurfaceHead
+              title={
+                <span className="energy-title">
+                  Consommation journalière
+                  <small>{split === "usage" ? "Chauffage et eau chaude, empilés" : "Heures creuses et heures pleines, empilées"}</small>
+                </span>
+              }
+              aside={
                 <button
                   type="button"
                   className="btn icon"
@@ -271,9 +287,12 @@ export function Energy() {
                 >
                   {asTable ? <IconChart /> : <IconTable />}
                 </button>
-              </div>
-            }
-          >
+              }
+            />
+            <div className="energy-toolbar">
+              <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
+              <Segmented label="Ventilation" options={SPLITS} value={split} onChange={(v) => setSplit(v as Split)} />
+            </div>
             {isPending ? (
               <div className="skeleton" style={{ height: 240 }} />
             ) : columns.length === 0 ? (
@@ -310,29 +329,30 @@ export function Energy() {
             ) : (
               <ColumnChart columns={columns} unit="kWh" />
             )}
-            <div className="legend" style={{ marginTop: 12 }}>
+            <div className="ds-legend">
               {groups.map((g) => (
-                <span className="legend-key" key={g.key}>
-                  <i className="swatch-sq" style={{ background: `var(${g.color})` }} />
+                <LegendItem key={g.key} color={g.color}>
                   {g.label}
-                </span>
+                </LegendItem>
               ))}
             </div>
-          </Card>
+          </Surface>
 
           {isPending ? <div className="card skeleton" style={{ height: 200 }} /> : <MonthBars rows={monthRows} />}
 
           <p className="note">Atlantic fournit environ 32 jours glissants ; le dashboard les conserve au-delà.</p>
-        </div>
-      ) : (
-        <div className="stack">
-          <PowerCard />
-          <div className="energy-period-note">
-            <span className="muted">Période des heures creuses et pleines</span>
-            <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
-          </div>
-          <TariffSplitCard from={from} to={to} />
-          <DjuScatter points={points} fit={fit} days={SCATTER_DAYS} />
+            </>
+          ) : (
+            <>
+              <PowerCard />
+              <div className="energy-period-note">
+                <span className="muted">Période des heures creuses et pleines</span>
+                <Segmented label="Période" options={PERIODS} value={period} onChange={setPeriod} />
+              </div>
+              <TariffSplitCard from={from} to={to} />
+              <DjuScatter points={points} fit={fit} days={SCATTER_DAYS} />
+            </>
+          )}
         </div>
       )}
     </>

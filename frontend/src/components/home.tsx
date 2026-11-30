@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 
 import type { Equipment, Latest } from "../api/types";
 import { formatAge } from "../lib/format";
 import { cyclePhase, cycleProgress, delayedStartMinutes, delayReadAt, formatEndTime, formatMinutes, num, PHASE_TONE, RESERVED, type CyclePhase } from "../lib/home";
 import { IconAppliances, IconDishwasher, IconFridge, IconWasher } from "./icons";
+import { ProgressRing, Surface } from "../ds";
 import { Status, type Tone } from "./ui";
 
 export const APPLIANCE_ICON: Record<string, (p: { size?: number }) => ReactNode> = {
@@ -114,24 +115,29 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   );
 }
 
-/** Carte d'un appareil, cliquable vers son détail. */
+/**
+ * Carte d'un appareil (surface du design system), cliquable vers son détail : anneau de progression pendant un cycle,
+ * sinon l'icône. Un appareil hors ligne est grisé, jamais rouge.
+ */
 export function ApplianceCard({ equipment, index }: { equipment: Equipment; index: Map<string, Latest> }) {
   const s = summaryOf(equipment, metricsOf(index, equipment.id));
+  const offline = equipment.available === false;
   return (
-    <Link to={`/appareils/${equipment.id}`} className="card appliance-card">
-      <div className="appliance-head">
-        <span className="appliance-icon">
-          <ApplianceIcon kind={equipment.kind} size={22} />
-        </span>
-        <div>
-          <h2 className="card-title">{equipment.label}</h2>
-        </div>
+    <Surface to={`/appareils/${equipment.id}`} className={`pg-appliance${offline ? " pg-offline" : ""}`} as="div">
+      <div className="pg-appliance-head">
+        {s.progress !== null ? (
+          <ProgressRing value={s.progress} label={`Progression du cycle, ${equipment.label}`} />
+        ) : (
+          <span className="appliance-icon">
+            <ApplianceIcon kind={equipment.kind} size={22} />
+          </span>
+        )}
+        <h2 className="ds-title">{equipment.label}</h2>
         <Status tone={s.tone}>{s.status}</Status>
       </div>
-      <div className="appliance-headline">{s.headline}</div>
-      {s.progress !== null && <ProgressBar value={s.progress} label={`Progression du cycle, ${equipment.label}`} />}
-      {s.detail && <div className="meta">{s.detail}</div>}
-    </Link>
+      <div className="pg-appliance-headline">{s.headline}</div>
+      {s.detail && <div className="ds-text">{s.detail}</div>}
+    </Surface>
   );
 }
 

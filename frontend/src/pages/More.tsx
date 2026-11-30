@@ -6,7 +6,9 @@ import { ApplianceIcon } from "../components/home";
 import { IconAppliances, IconChart, IconServer, IconTablet } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
 import { PageHeader, Status } from "../components/ui";
+import { Surface } from "../ds";
 import { homeAppliances } from "../lib/home";
+import "./Pages.css";
 
 function Entry({ to, icon, label, hint, aside }: { to: string; icon: ReactNode; label: string; hint?: string; aside?: ReactNode }) {
   return (
@@ -32,16 +34,16 @@ export function More() {
       <PageHeader title="Plus" />
       <div className="stack">
         {appliances.length > 0 && (
-          <section className="card">
+          <Surface as="div" className="pg-more">
             <ul className="more-list">
               <Entry to="/appareils" icon={<IconAppliances />} label="Appareils" hint="Électroménager LG ThinQ" />
               {appliances.map((a) => (
                 <Entry key={a.id} to={`/appareils/${a.id}`} icon={<ApplianceIcon kind={a.kind} />} label={a.label} />
               ))}
             </ul>
-          </section>
+          </Surface>
         )}
-        <section className="card">
+        <Surface as="div" className="pg-more">
           <ul className="more-list">
             <Entry to="/historique" icon={<IconChart />} label="Historique" hint="Toutes les mesures, sur la période de votre choix" />
             <Entry
@@ -49,11 +51,12 @@ export function More() {
               icon={<IconServer />}
               label="Système"
               hint="Collecte et équipements"
-              aside={problem ? <Status tone={problem.tone}>À vérifier</Status> : <Status tone="good">OK</Status>}
+              aside={problem ? <Status tone={problem.tone}>À vérifier</Status> : <Status tone="good">Tout fonctionne</Status>}
             />
-            <Entry to="/tablette" icon={<IconTablet />} label="Mode tablette" hint="Tuiles plein écran pour un écran mural" />
+            <Entry to="/tablette" icon={<IconTablet />} label="Mode tablette" hint="Écran mural sombre, sans défilement" />
+            <Entry to="/design" icon={<IconChart />} label="Design system" hint="Composants de l'interface" />
           </ul>
-        </section>
+        </Surface>
       </div>
     </>
   );

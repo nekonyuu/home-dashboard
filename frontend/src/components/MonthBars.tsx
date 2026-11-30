@@ -6,6 +6,7 @@ import { formatMonth } from "../lib/energy";
 import { formatNumber } from "../lib/format";
 import { ENERGY_CATEGORY } from "../lib/palette";
 import { IconChart, IconTable } from "./icons";
+import { LegendItem } from "../ds";
 import { Card } from "./ui";
 
 const STATUS_LABEL = { complete: "", current: "en cours", incomplete: "incomplet" } as const;
@@ -21,7 +22,7 @@ export function MonthBars({ rows }: { rows: MonthBarRow[] }) {
   return (
     <Card
       title="Mois par mois"
-      subtitle={`Total en kWh, ${rows.length} derniers mois${partial ? " · hachuré : mois partiel" : ""}`}
+      subtitle={`Total en kWh, ${rows.length} derniers mois`}
       aside={
         <button
           type="button"
@@ -87,13 +88,18 @@ export function MonthBars({ rows }: { rows: MonthBarRow[] }) {
           })}
         </ul>
       )}
-      <div className="legend" style={{ marginTop: 12 }}>
+      <div className="ds-legend" style={{ marginTop: 12 }}>
         {[heat, dhw].map((c) => (
-          <span className="legend-key" key={c.label}>
-            <i className="swatch-sq" style={{ background: `var(${c.color})` }} />
+          <LegendItem key={c.label} color={c.color}>
             {c.label}
-          </span>
+          </LegendItem>
         ))}
+        {partial && (
+          <span className="ds-legend-item">
+            <span className="mb-legend-partial" aria-hidden />
+            Mois partiel
+          </span>
+        )}
       </div>
     </Card>
   );

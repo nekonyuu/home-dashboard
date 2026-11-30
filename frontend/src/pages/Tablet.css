@@ -1,0 +1,243 @@
+/* Tablette murale (/tablette) : toujours sombre, un écran paysage sans défilement, gros chiffres, cibles tactiles. */
+
+/* La coque de l'application s'efface : pas de marge, pas de barre de marque ni de bandeau (l'état est dans l'en-tête). */
+.shell.kiosk-mode .main {
+  padding: 0;
+  max-width: none;
+}
+.shell.kiosk-mode .mobile-brand,
+.shell.kiosk-mode .main > .alert {
+  display: none !important;
+}
+
+.kiosk2 {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--text);
+  padding: 20px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.kiosk2-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 16px;
+}
+.kiosk2-time {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+}
+.kiosk2-clock {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 60px;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.kiosk2-date {
+  font-size: 17px;
+  color: var(--text-2);
+}
+.kiosk2-head-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.kiosk2-head-side .status {
+  font-size: 15px;
+  padding: 10px 14px;
+}
+.kiosk2-outdoor {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 16px;
+  background: var(--surface);
+  font-size: 16px;
+  color: var(--text-2);
+}
+.kiosk2-outdoor svg {
+  color: var(--accent);
+}
+.kiosk2-outdoor b {
+  font-family: var(--font-display);
+  font-size: 22px;
+  color: var(--text);
+}
+.kiosk2-pill-link {
+  text-decoration: none;
+}
+.kiosk2-exit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--text-3);
+  font-size: 14px;
+  text-decoration: none;
+}
+.kiosk2-exit:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.kiosk2-main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.kiosk2 .ds-surface {
+  border-radius: 24px;
+  padding: 18px 20px;
+  gap: 10px;
+}
+.kiosk2-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.kiosk2-card-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.kiosk2-muted {
+  font-size: 14px;
+  color: var(--text-2);
+}
+.kiosk2-gauge-card {
+  justify-content: space-between;
+  min-height: 0;
+}
+.kiosk2-gauge-card .ds-gauge {
+  width: min(100%, 240px, 34vh);
+}
+.kiosk2-foot {
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-2);
+  min-height: 1.5em;
+}
+.kiosk2-side {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 14px;
+  min-height: 0;
+}
+.kiosk2-small {
+  justify-content: space-between;
+}
+.kiosk2-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+}
+.kiosk2-figures > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+@media (min-width: 700px) {
+  .kiosk2 .ds-timeline.compact .ds-tl-grid {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+}
+.kiosk2-appliances {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+.kiosk2 .kiosk2-appliance {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  min-height: 72px;
+}
+.kiosk2-appliance-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+.kiosk2-appliance-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kiosk2-appliance-text strong {
+  font-size: 16px;
+}
+.kiosk2-appliance-text span {
+  font-size: 14px;
+  color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Hors ligne : grisé, jamais rouge */
+.kiosk2-appliance.offline {
+  opacity: 0.6;
+}
+
+/* Tablette portrait et téléphone : la page défile, colonnes réduites. */
+@media (max-width: 1000px) {
+  .kiosk2 {
+    padding: 16px;
+  }
+  .kiosk2-main {
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kiosk2-appliances {
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  }
+  .kiosk2-side {
+    grid-column: 1 / -1;
+    grid-template-rows: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kiosk2-gauge-card .ds-gauge {
+    width: min(100%, 240px);
+  }
+}
+/* Contournement : la variante compacte de la frise garde deux colonnes sur téléphone. */
+@media (max-width: 699px) {
+  .kiosk2 .ds-timeline.compact .ds-tl-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .kiosk2-clock {
+    font-size: 48px;
+  }
+  .kiosk2-main,
+  .kiosk2-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kiosk2-appliances {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

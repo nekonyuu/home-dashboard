@@ -1,0 +1,42 @@
+/* Page Énergie : mise en page seulement, l'apparence vient du design system (ds/). */
+.energy-note {
+  margin: -4px 0 0;
+}
+.energy-title {
+  display: grid;
+  gap: 2px;
+}
+.energy-title small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.energy-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+.mb-legend-partial {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, var(--text-3) 0 5px, color-mix(in srgb, var(--text-3) 35%, var(--surface-2)) 5px 9px);
+}
+
+@media (max-width: 699px) {
+  /* sélecteurs segmentés : pleine largeur, boutons égaux et cibles tactiles ≥ 44 px */
+  .energy-toolbar .seg,
+  .energy-period-note .seg {
+    display: flex;
+    width: 100%;
+  }
+  .energy-toolbar .seg button,
+  .energy-period-note .seg button {
+    flex: 1;
+    height: 40px;
+  }
+  .energy-toolbar {
+    gap: 8px;
+  }
+}

@@ -1,91 +1,91 @@
+import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { useEquipment, useLatest, useSeries } from "../api/hooks";
 import type { Equipment, Latest } from "../api/types";
 import { ChartCard } from "../components/charts";
-import {
-  ApplianceIcon,
-  ApplianceSwitcher,
-  ProgressBar,
-  metricsOf,
-  summaryOf,
-} from "../components/home";
+import { ApplianceSwitcher, metricsOf, summaryOf } from "../components/home";
 import { IconClock, IconDoor, IconThermo } from "../components/icons";
-import { ErrorState, Freshness, PageHeader, Segmented, Status, Tile } from "../components/ui";
-import { formatAge } from "../lib/format";
+import { ErrorState, PageHeader, Segmented } from "../components/ui";
+import { Figure, ProgressRing, Status, TopicHero } from "../ds";
+import { applianceFacts, applianceSentence } from "../lib/appliances";
+import { formatAge, formatNumberOnly, formatValue } from "../lib/format";
 import { RESERVED, homeAppliances } from "../lib/home";
 import { indexLatest } from "../lib/latest";
 import { usePreset } from "../lib/usePreset";
+import "./Pages.css";
 
 type Get = (metric: string) => Latest | undefined;
 
-function Hero({ equipment, get }: { equipment: Equipment; get: Get }) {
-  const s = summaryOf(equipment, get);
-  const anchor = get("run_state") ?? get("door_open");
-  return (
-    <section className="card">
-      <div className="hero appliance-hero">
-        <span className="appliance-icon large">
-          <ApplianceIcon kind={equipment.kind} size={34} />
-        </span>
-        <div className="grow">
-          <div className="hero-label">
-            {equipment.label}
-            <Status tone={s.tone}>{s.status}</Status>
-          </div>
-          <div className="hero-value small">{s.headline}</div>
-          {s.progress !== null && <ProgressBar value={s.progress} label="Progression du cycle" />}
-          <div className="hero-meta">
-            {s.detail && <span>{s.detail}</span>}
-            {equipment.available !== false && <Freshness value={anchor} />}
-          </div>
-        </div>
-      </div>
-    </section>
-  );
+/** Valeur et unité d'une mesure pour un chiffre clé (« — » si absente). */
+function parts(l: Latest | undefined): { value: string; unit?: string | null } {
+  if (!l) return { value: "—" };
+  if (typeof l.value === "number" && !l.display && l.unit) return { value: formatNumberOnly(l.value, l.unit), unit: l.unit };
+  return { value: formatValue(l.value, l.unit, l.display) };
 }
 
-function Tiles({ equipment, get, loading }: { equipment: Equipment; get: Get; loading: boolean }) {
-  const offline = equipment.available === false;
-  const only = (l: Latest | undefined) => (offline ? undefined : l); // pas de dernier état connu trompeur
+interface Fig {
+  label: string;
+  metric: string;
+  icon?: ReactNode;
+  meta?: string;
+  /** Valeur conservée même hors ligne (réglage, compteur), pas un état. */
+  stable?: boolean;
+}
+
+function figuresFor(equipment: Equipment, get: Get): Fig[] {
   if (equipment.kind === "fridge") {
-    return (
-      <div className="grid-tiles">
-        <Tile label="Réfrigérateur" icon={<IconThermo size={16} />} value={get("fridge_setpoint")} extra="Consigne" loading={loading} />
-        <Tile label="Congélateur" icon={<IconThermo size={16} />} value={get("freezer_setpoint")} extra="Consigne" loading={loading} />
-        <Tile label="Porte ouverte" icon={<IconDoor size={16} />} value={only(get("door_open"))} loading={loading} />
-        <Tile label="Mode express" value={only(get("express_mode"))} loading={loading} />
-        <Tile label="Mode éco" value={only(get("eco_mode"))} loading={loading} />
-      </div>
-    );
+    return [
+      { label: "Réfrigérateur", metric: "fridge_setpoint", icon: <IconThermo size={15} />, meta: "consigne", stable: true },
+      { label: "Congélateur", metric: "freezer_setpoint", icon: <IconThermo size={15} />, meta: "consigne", stable: true },
+      { label: "Porte ouverte", metric: "door_open", icon: <IconDoor size={15} /> },
+      { label: "Mode express", metric: "express_mode" },
+      { label: "Mode éco", metric: "eco_mode" },
+    ];
   }
   const isDish = equipment.kind === "dishwasher";
+  return [
+    { label: "État du cycle", metric: "run_state" },
+    ...(get("run_state")?.value === RESERVED
+      ? [{ label: isDish ? "Départ différé dans" : "Fin différée dans", metric: isDish ? "delay_start_minutes" : "delay_end_minutes", icon: <IconClock size={15} /> }]
+      : []),
+    { label: "Temps restant", metric: "remaining_minutes", icon: <IconClock size={15} /> },
+    { label: "Durée du cycle", metric: "total_minutes" },
+    ...(isDish
+      ? [
+          { label: "Programme", metric: "course" },
+          { label: "Porte ouverte", metric: "door_open", icon: <IconDoor size={15} /> },
+          { label: "Liquide de rinçage à remplir", metric: "rinse_refill" },
+        ]
+      : [
+          { label: "Cycles effectués", metric: "cycle_count", stable: true },
+          { label: "Pilotage à distance", metric: "remote_control" },
+        ]),
+  ];
+}
+
+function Hero({ equipment, get, loading }: { equipment: Equipment; get: Get; loading: boolean }) {
+  const s = summaryOf(equipment, get);
+  const offline = equipment.available === false;
+  const anchor = get("run_state") ?? get("door_open");
   return (
-    <div className="grid-tiles">
-      <Tile label="État du cycle" value={only(get("run_state"))} loading={loading} />
-      {get("run_state")?.value === RESERVED && (
-        <Tile
-          label={isDish ? "Départ différé dans" : "Fin différée dans"}
-          icon={<IconClock size={16} />}
-          value={only(get(isDish ? "delay_start_minutes" : "delay_end_minutes"))}
-          loading={loading}
-        />
-      )}
-      <Tile label="Temps restant" icon={<IconClock size={16} />} value={only(get("remaining_minutes"))} loading={loading} />
-      <Tile label="Durée du cycle" value={only(get("total_minutes"))} loading={loading} />
-      {isDish ? (
-        <>
-          <Tile label="Programme" value={only(get("course"))} loading={loading} />
-          <Tile label="Porte ouverte" icon={<IconDoor size={16} />} value={only(get("door_open"))} loading={loading} />
-          <Tile label="Liquide de rinçage à remplir" value={only(get("rinse_refill"))} loading={loading} />
-        </>
-      ) : (
-        <>
-          <Tile label="Cycles effectués" value={get("cycle_count")} loading={loading} />
-          <Tile label="Pilotage à distance" value={only(get("remote_control"))} loading={loading} />
-        </>
-      )}
-    </div>
+    <TopicHero
+      tone="home"
+      sentence={loading ? "Lecture de l'état de l'appareil…" : applianceSentence(applianceFacts(equipment, get), equipment.last_seen)}
+      status={
+        <div className="pg-hero-status">
+          {s.progress !== null && <ProgressRing value={s.progress} label="Progression du cycle" size={44} />}
+          <Status tone={s.tone}>{s.status}</Status>
+          {!offline && anchor && <span className="meta">Modifié {formatAge(anchor.age_seconds)}</span>}
+        </div>
+      }
+    >
+      {figuresFor(equipment, get).map((f) => {
+        // hors ligne, pas de dernier état connu trompeur : seuls les réglages restent affichés
+        const p = parts(offline && !f.stable ? undefined : get(f.metric));
+        return <Figure key={f.metric} label={f.label} icon={f.icon} value={p.value} unit={p.unit} meta={f.meta} loading={loading} />;
+      })}
+    </TopicHero>
   );
 }
 
@@ -132,7 +132,7 @@ export function Appliance() {
   if (!current) {
     return (
       <>
-        <PageHeader title="Électroménager" />
+        <PageHeader title="Appareils" />
         <ApplianceSwitcher appliances={appliances} />
         <div className="card empty-state">
           <strong style={{ color: "var(--text-2)" }}>Appareil introuvable</strong>
@@ -150,9 +150,8 @@ export function Appliance() {
       />
       <ApplianceSwitcher appliances={appliances} />
       {latest.isError && <ErrorState error={latest.error} />}
-      <div className="stack">
-        <Hero equipment={current} get={get} />
-        <Tiles equipment={current} get={get} loading={latest.isPending} />
+      <div className="stack pg-detail">
+        <Hero equipment={current} get={get} loading={latest.isPending} />
         <History equipment={current} />
       </div>
     </>
