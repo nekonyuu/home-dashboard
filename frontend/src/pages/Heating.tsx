@@ -5,16 +5,19 @@ import { ChartCard } from "../components/charts";
 import { HeatingPowerCard } from "../components/HeatingPowerCard";
 import { IconGauge, IconOutdoor, IconThermo } from "../components/icons";
 import { ScheduleCard } from "../components/ScheduleCard";
-import { ErrorState, Kpi, PageHeader, Segmented, TechDetails } from "../components/ui";
+import { ErrorState, PageHeader, Segmented, TechDetails } from "../components/ui";
 import { WhenOpen } from "../components/WhenOpen";
+import { Figure, Status, TopicHero } from "../ds";
 import { celsius, kwhOrDash, nextChange, numeric, reached, seriesMin } from "../lib/comfort";
 import { formatLatest, formatNumberOnly } from "../lib/format";
+import { heatingSentence } from "../lib/heatingSummary";
 import { findMetric, indexLatest } from "../lib/latest";
 import { dayEnergy } from "../lib/power";
 import { isoDay } from "../lib/range";
 import { tariffTotals } from "../lib/tariff";
 import { usePreset } from "../lib/usePreset";
 import { useTrends } from "../lib/useTrends";
+import "./Topics.css";
 
 const HOUSE = [
   { equipment: "room_1", metric: "room_temperature" },
@@ -88,6 +91,19 @@ export function Heating() {
     const total = t.offPeak + t.peak;
     return total > 0 ? Math.round((t.offPeak / total) * 100) : null;
   }, [split.data]);
+  const heatingOn = findMetric(index, "heating_ongoing")?.value === true;
+  const errors = numeric(findMetric(index, "active_errors")) ?? 0;
+  const sentence = pending ? "Lecture des dernières mesures…" : heatingSentence({ room, setpoint, reached: ok, heatingOn, next });
+  const status =
+    errors > 0 ? (
+      <Status tone="critical">{errors > 1 ? `${errors} erreurs PAC` : "1 erreur PAC"}</Status>
+    ) : heatingOn ? (
+      <Status tone="info">Chauffe en cours</Status>
+    ) : ok === true ? (
+      <Status tone="good">Consigne atteinte</Status>
+    ) : ok === false ? (
+      <Status tone="info">Sous la consigne</Status>
+    ) : null;
   const error = latest.error ?? house.error ?? power.error;
   const periods = period.options.filter((o) => o.id !== "1an");
 
@@ -104,9 +120,9 @@ export function Heating() {
         actions={<Segmented label="Période" options={periods} value={period.id} onChange={period.setId} />}
       />
       {error && <ErrorState error={error} />}
-      <div className="stack">
-        <div className="kpi-row">
-          <Kpi
+      <div className="stack topic-page">
+        <TopicHero tone="heat" sentence={sentence} status={status}>
+          <Figure
             label="Ambiance"
             icon={<IconThermo size={15} />}
             value={room === null ? "—" : formatNumberOnly(room, "°C")}
@@ -126,14 +142,14 @@ export function Heating() {
               )
             }
           />
-          <Kpi
+          <Figure
             label="Prochain changement"
             value={next ? formatNumberOnly(next.setpoint, "°C") : "—"}
             unit="°C"
             loading={schedule.isPending}
             meta={next ? `${next.dayLabel ? `${next.dayLabel} ` : ""}${next.at}, ${next.in}` : "Pas de programme suivi"}
           />
-          <Kpi
+          <Figure
             label="Extérieur"
             icon={<IconOutdoor size={15} />}
             value={outdoor === null ? "—" : formatNumberOnly(outdoor, "°C")}
@@ -141,7 +157,7 @@ export function Heating() {
             loading={pending}
             meta={outdoorMin === null ? undefined : `minimum 24 h ${celsius(outdoorMin)}`}
           />
-          <Kpi
+          <Figure
             label="Électricité aujourd'hui"
             icon={<IconGauge size={15} />}
             value={kwhOrDash(energy.kwh)}
@@ -159,7 +175,7 @@ export function Heating() {
               </>
             }
           />
-        </div>
+        </TopicHero>
 
         <ChartCard
           title="Températures"

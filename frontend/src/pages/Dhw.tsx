@@ -4,15 +4,18 @@ import { useCycles, useEnergy, useLatest, useSeries } from "../api/hooks";
 import { ChartCard } from "../components/charts";
 import { CyclesCard } from "../components/CyclesCard";
 import { IconClock, IconDrop, IconThermo } from "../components/icons";
-import { ErrorState, Kpi, PageHeader, Segmented, Status, TechDetails } from "../components/ui";
+import { ErrorState, PageHeader, Segmented, TechDetails } from "../components/ui";
+import { Figure, Status, TopicHero } from "../ds";
 import { cycleBands, shiftDay } from "../lib/bands";
 import { celsius, DHW_TOLERANCE, dhwState, kwhOrDash, numeric, reached } from "../lib/comfort";
 import { summarizeCycles } from "../lib/cycles";
 import { dailyTotals, formatMonth, monthComparison } from "../lib/energy";
 import { formatClock, formatDuration, formatLatest, formatNumberOnly } from "../lib/format";
+import { dhwSentence } from "../lib/heatingSummary";
 import { findMetric, indexLatest } from "../lib/latest";
 import { isoDay } from "../lib/range";
 import { usePreset } from "../lib/usePreset";
+import "./Topics.css";
 
 const CURVE = [
   { equipment: "dhw", metric: "dhw_temperature" },
@@ -54,6 +57,26 @@ export function Dhw() {
   const counterRaw = numeric(counter);
   const counterKwh = counterRaw === null ? null : counter?.unit === "Wh" ? counterRaw / 1000 : counterRaw;
 
+  const sentence = pending
+    ? "Lecture des dernières mesures…"
+    : dhwSentence({
+        temp,
+        setpoint,
+        state,
+        heatingSince: last?.ongoing ? formatClock(last.start) : null,
+        weekCount: week.isPending ? null : summary.count,
+      });
+  const status =
+    state === "off" ? (
+      <Status tone="critical">Désactivée</Status>
+    ) : state === "heating" ? (
+      <Status tone="info">En chauffe</Status>
+    ) : state === "ready" ? (
+      <Status tone="good">Prête</Status>
+    ) : state === "below" ? (
+      <Status tone="info">Sous la consigne</Status>
+    ) : null;
+
   const techRows: [string, string][] = [];
   const add = (label: string, key: string) => {
     const l = findMetric(index, key);
@@ -70,20 +93,12 @@ export function Dhw() {
       <PageHeader
         title="Eau chaude"
         subtitle="Ballon de la pompe à chaleur : est-il chaud, quand chauffe-t-il, combien ça coûte"
-        actions={
-          <>
-            {state === "off" && <Status tone="critical">Désactivée</Status>}
-            {state === "heating" && <Status tone="info">En chauffe</Status>}
-            {state === "ready" && <Status tone="good">Prête</Status>}
-            {state === "below" && <Status tone="info">En dessous de la consigne</Status>}
-            <Segmented label="Période" options={periods} value={period.id} onChange={period.setId} />
-          </>
-        }
+        actions={<Segmented label="Période" options={periods} value={period.id} onChange={period.setId} />}
       />
       {(latest.isError || curve.error || week.error) && <ErrorState error={latest.error ?? curve.error ?? week.error} />}
-      <div className="stack">
-        <div className="kpi-row">
-          <Kpi
+      <div className="stack topic-page">
+        <TopicHero tone="dhw" sentence={sentence} status={status}>
+          <Figure
             label="Température du ballon"
             icon={<IconThermo size={15} />}
             value={temp === null ? "—" : formatNumberOnly(temp, "°C")}
@@ -103,7 +118,7 @@ export function Dhw() {
               )
             }
           />
-          <Kpi
+          <Figure
             label="Dernière chauffe"
             icon={<IconClock size={15} />}
             value={last ? formatClock(last.start) : "—"}
@@ -123,13 +138,13 @@ export function Dhw() {
                 : "Aucune chauffe sur 7 jours"
             }
           />
-          <Kpi
+          <Figure
             label="Chauffes sur 7 jours"
             value={String(summary.count)}
             loading={week.isPending}
             meta={summary.meanDuration === null ? undefined : `durée moyenne ${formatDuration(summary.meanDuration)}`}
           />
-          <Kpi
+          <Figure
             label="Électricité eau chaude"
             icon={<IconDrop size={15} />}
             value={kwhOrDash(dhwKwh)}
@@ -143,7 +158,7 @@ export function Dhw() {
                 : undefined
             }
           />
-        </div>
+        </TopicHero>
 
         <ChartCard
           title="Température du ballon"

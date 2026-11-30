@@ -1,0 +1,17 @@
+/* Pages Chauffage et Eau chaude : mise en page seulement (composants et couleurs dans le design system). */
+
+/* Téléphone : le bouton « vue tableau » reste à droite du titre au lieu de passer dessous. */
+@media (max-width: 699px) {
+  /* sauf quand l'en-tête porte un sélecteur de période (.seg), qui a besoin de sa propre ligne */
+  .topic-page .card-head:not(:has(.seg)) {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+  }
+  .topic-page .card-head:not(:has(.seg)) > div:first-child {
+    flex: 1;
+    min-width: 0;
+  }
+  .topic-page .card-head > .topbar-actions {
+    justify-content: flex-end;
+  }
+}
