@@ -1123,43 +1123,6 @@ select {
   border-radius: var(--radius-sm);
   padding: 14px 16px;
 }
-.kpi-label {
-  color: var(--text-2);
-  font-size: 13px;
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.kpi-label svg {
-  color: var(--text-3);
-}
-.kpi-value {
-  font-size: 28px;
-  font-weight: 620;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  margin-top: 4px;
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.kpi.inset .kpi-value {
-  font-size: 24px;
-}
-.kpi-value .unit {
-  font-size: 0.55em;
-  color: var(--text-2);
-  font-weight: 550;
-  letter-spacing: 0;
-  margin-left: -2px;
-}
-.kpi-meta {
-  color: var(--text-2);
-  font-size: 13px;
-  margin-top: 2px;
-}
 .badge {
   font-size: 11px;
   font-weight: 550;

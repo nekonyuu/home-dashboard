@@ -81,6 +81,7 @@ export function Tile({
 
 // Statut : défini par le design system, réexporté pour les pages existantes.
 export { Status, type Tone } from "../ds";
+import { Figure } from "../ds";
 
 export function Alert({ tone, title, children }: { tone: "warning" | "critical"; title: string; children?: ReactNode }) {
   return (
@@ -171,22 +172,17 @@ export function Kpi({
   inset?: boolean;
   loading?: boolean;
 }) {
+  // Rendu par le composant `Figure` du design system
   return (
-    <div className={inset ? "kpi inset" : "card kpi"}>
-      <div className="kpi-label">
-        {icon}
-        {label}
-      </div>
-      {loading ? (
-        <div className="skeleton" style={{ height: 30, width: "55%", marginTop: 6 }} />
-      ) : (
-        <div className="kpi-value">
-          {value}
-          {unit && value !== "—" && <span className="unit">{unit}</span>}
-        </div>
-      )}
-      {meta && <div className="kpi-meta">{meta}</div>}
-    </div>
+    <Figure
+      className={inset ? "kpi inset" : "card kpi"}
+      label={label}
+      icon={icon}
+      value={value}
+      unit={unit}
+      meta={meta}
+      loading={loading}
+    />
   );
 }
 

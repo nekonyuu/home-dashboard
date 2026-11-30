@@ -5,6 +5,7 @@ import { PageHeader } from "../components/ui";
 import {
   BigValue,
   DayTimeline,
+  Figure,
   Gauge,
   HouseScene,
   LegendItem,
@@ -15,6 +16,7 @@ import {
   Status,
   Surface,
   SurfaceHead,
+  TopicHero,
 } from "../ds";
 import { formatClock } from "../lib/format";
 
@@ -76,6 +78,19 @@ export function DesignSystem() {
               Chiffres en <b>Space Grotesk</b>, texte en <b>Inter</b> (polices embarquées, aucun appel externe).
             </p>
           </Surface>
+        </Block>
+
+        <Block title="Bandeau de page" note="En tête des pages de thème : phrase de résumé, statut, chiffres clés ; teinte et illustration selon le thème.">
+          <TopicHero tone="heat" sentence="Exemple : il fait 20,4 °C, la consigne est atteinte." status={<Status tone="good">Consigne atteinte</Status>}>
+            <Figure label="Ambiance" value="20,4" unit="°C" meta="consigne 20 °C" />
+            <Figure label="Prochain changement" value="17" unit="°C" meta="à 22:30" />
+            <Figure label="Extérieur" value="3,1" unit="°C" meta="minimum 24 h 0,4 °C" />
+          </TopicHero>
+          <div className="home-cards">
+            <TopicHero tone="dhw" sentence="Eau chaude prête." />
+            <TopicHero tone="energy" sentence="412 kWh ce mois-ci." />
+            <TopicHero tone="home" sentence="Le lave-linge tourne." />
+          </div>
         </Block>
 
         <Block title="Statuts" note="Toujours une icône et un libellé, jamais la couleur seule.">

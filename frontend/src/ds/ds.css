@@ -741,3 +741,143 @@ a.ds-lane-label:hover {
   font-size: 11.5px;
   color: var(--text-3);
 }
+
+/* ---------- Bandeau de page (TopicHero) ---------- */
+.ds-hero {
+  position: relative;
+  display: grid;
+  gap: 18px;
+  padding: 24px 26px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--hero) 11%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--hero) 28%, var(--border));
+  overflow: hidden;
+}
+.ds-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 20px;
+}
+.ds-hero-text {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 760px;
+}
+.ds-hero-sentence {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 30px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.ds-hero-art {
+  flex: none;
+  width: 150px;
+  height: auto;
+  margin: -6px -4px -10px 0;
+  fill: none;
+  stroke: color-mix(in srgb, var(--hero) 55%, var(--text-3));
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.75;
+}
+.ds-hero-art .strong {
+  stroke: var(--hero);
+  opacity: 1;
+}
+.ds-hero.system .ds-hero-art .strong {
+  stroke: var(--text-2);
+}
+.ds-hero-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 1px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--hero) 18%, var(--border));
+}
+.ds-hero-figures > .ds-figure {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  padding: 14px 16px;
+}
+
+/* ---------- Chiffre clé (Figure, et Kpi qui s'appuie dessus) ---------- */
+.ds-figure {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+.ds-figure-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+.ds-figure-label svg {
+  color: var(--text-3);
+}
+.ds-figure-value {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 4px;
+}
+.ds-figure-value.skeleton {
+  height: 30px;
+  width: 55%;
+}
+.ds-figure-value .ds-unit {
+  font-family: var(--font);
+}
+.kpi.inset .ds-figure-value {
+  font-size: 26px;
+}
+.ds-figure-meta {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+/* ---------- Harmonisation des cartes existantes ---------- */
+.card {
+  padding: 20px 24px;
+}
+.card-title,
+.tech-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@media (max-width: 699px) {
+  .ds-hero {
+    padding: 18px 16px;
+    gap: 14px;
+  }
+  .ds-hero-art {
+    width: 84px;
+    margin: -4px -4px 0 0;
+  }
+  .ds-hero-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ds-hero-figures > .ds-figure:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .card {
+    padding: 18px 16px;
+  }
+}

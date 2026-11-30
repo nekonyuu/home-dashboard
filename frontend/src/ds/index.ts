@@ -17,3 +17,4 @@ export {
   Swatch,
   type Tone,
 } from "./primitives";
+export { Figure, type HeroTone, TopicHero } from "./TopicHero";
