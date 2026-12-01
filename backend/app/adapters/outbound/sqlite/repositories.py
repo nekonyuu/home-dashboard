@@ -339,3 +339,25 @@ class SqliteCatalogueStore:
                    VALUES (?, ?, ?, ?, ?, ?, ?)""",
                 rows,
             )
+
+
+class SqliteTokenStore:
+    """Jeton de renouvellement par fournisseur (une ligne chacun, remplacée à chaque renouvellement)."""
+
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    async def load(self, provider: str) -> str | None:
+        async with self._db.reader.execute("SELECT token FROM provider_token WHERE provider = ?", (provider,)) as cur:
+            row = await cur.fetchone()
+        return row[0] if row else None
+
+    async def save(self, provider: str, token: str) -> None:
+        async with self._db.transaction() as conn:
+            await conn.execute(
+                """
+                INSERT INTO provider_token (provider, token, updated_at) VALUES (?, ?, ?)
+                ON CONFLICT(provider) DO UPDATE SET token = excluded.token, updated_at = excluded.updated_at
+                """,
+                (provider, token, int(time.time())),
+            )

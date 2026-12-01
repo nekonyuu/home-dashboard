@@ -9,8 +9,10 @@ from app.adapters.outbound.fake.services import (
     FakeBackupService,
     FakeEquipmentGateway,
     FakeHistorySource,
+    FakeMeasurementHistory,
     FakeMetricCatalog,
     FakeStorageStats,
+    InMemoryTokenStore,
     NullHistorySource,
 )
 
@@ -18,6 +20,7 @@ __all__ = [
     "FakeBackupService",
     "FakeEquipmentGateway",
     "FakeHistorySource",
+    "FakeMeasurementHistory",
     "FakeMetricCatalog",
     "FakeStorageStats",
     "InMemoryEnergyRepository",
@@ -25,5 +28,6 @@ __all__ = [
     "InMemoryGapRepository",
     "InMemoryMeasurementRepository",
     "InMemoryPollLogRepository",
+    "InMemoryTokenStore",
     "NullHistorySource",
 ]

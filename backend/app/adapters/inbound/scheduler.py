@@ -5,6 +5,7 @@
 - ``CredentialsRejected`` arrête net la collecte (risque de bannissement).
 - Tâches quotidiennes (catch-up, sauvegarde, purge) : au démarrage puis une fois
   par jour civil (Europe/Paris), et catch-up après chaque récupération de panne.
+  Le rattrapage des mesures (historique fournisseur) s'y ajoute, et aussi dès qu'un équipement nouveau apparaît.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime
 
+from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
 from app.application.usecases.collect import CollectSamples
@@ -60,6 +62,7 @@ class Scheduler:
         backup: RunBackup,
         purge: PurgeRaw,
         interval: int,
+        backfill: BackfillMeasurements | None = None,
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rand: Callable[[], float] = random.random,
         today: Callable[[], date] = lambda: datetime.now(PARIS).date(),
@@ -68,6 +71,7 @@ class Scheduler:
         self._catch_up = catch_up
         self._backup = backup
         self._purge = purge
+        self._backfill = backfill
         self._interval = interval
         self._sleep = sleep
         self._rand = rand
@@ -109,6 +113,8 @@ class Scheduler:
                 daily = self._last_daily != self._today()
                 if result.recovered_after_failure or daily:
                     await self._guarded("catch-up", self._catch_up.run())
+                if self._backfill is not None and (result.recovered_after_failure or daily or result.new_equipment):
+                    await self._guarded("rattrapage des mesures", self._backfill.run())
                 if daily:
                     self._last_daily = self._today()
                     await self._guarded("sauvegarde", self._backup.run())

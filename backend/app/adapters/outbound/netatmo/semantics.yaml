@@ -1,0 +1,30 @@
+# Correspondance Netatmo -> domaine, établie sur le dump de la sonde (docs/netatmo-discovery.md §2bis).
+#
+# Un module est reconnu par son `type` (jamais par son nom, modifiable dans l'app Netatmo) et nommé par son
+# `module_name` ; `label` ne sert que de repli quand le nom est vide. Un module d'un type non décrit ici est ignoré
+# (journalisé sans identifiant) : ajouter l'entrée correspondante quand un nouveau type apparaît dans un dump réel.
+# Les modules sont découverts à chaque lecture : brancher une sonde de plus ne demande aucune modification.
+#
+# `metrics` : clé = `data_type` Netatmo (getstationsdata, dashboard_data, getmeasure). Un module n'expose que
+# l'intersection de ses `data_type` et de cette liste. Les clés (`key`) sont persistées : ne jamais les changer.
+
+metrics:
+  Temperature: {key: temperature, label: "Température", unit: "°C"}
+  Humidity: {key: humidity, label: "Humidité", unit: "%"}
+  CO2: {key: co2, label: "CO₂", unit: "ppm"}
+  Noise: {key: noise, label: "Bruit", unit: "dB"}
+  Pressure: {key: pressure, label: "Pression", unit: "hPa"}
+
+# Niveau de batterie (`battery_percent` du module, absent de la base branchée sur secteur).
+battery: {key: battery, label: "Batterie", unit: "%"}
+
+modules:
+  - type: NAMain
+    kind: weather_indoor
+    label: Station
+  - type: NAModule4
+    kind: weather_indoor
+    label: Intérieur
+  - type: NAModule1
+    kind: weather_outdoor
+    label: Extérieur

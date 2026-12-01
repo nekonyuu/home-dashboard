@@ -67,6 +67,9 @@ async def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "catch-up":
             print(await container.catch_up.run(args.since))
+            if container.backfill is not None:
+                await container.collect.run()  # les équipements doivent être enregistrés avant leur historique
+                print(await container.backfill.run())
         elif args.command == "backup":
             print(f"Sauvegarde : {settings.backup_dir / await container.backup.run()}")
         else:

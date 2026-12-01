@@ -31,8 +31,9 @@ class Recorder:
 
 
 class Ok:
-    def __init__(self, recovered=False):
+    def __init__(self, recovered=False, new_equipment=False):
         self.recovered_after_failure = recovered
+        self.new_equipment = new_equipment
 
 
 class Job:
@@ -47,7 +48,7 @@ class Job:
         return "ok"
 
 
-def make(outcomes, *, days=None, catch_up=None, backup=None, max_cycles=None):
+def make(outcomes, *, days=None, catch_up=None, backup=None, max_cycles=None, backfill=None):
     collect = Recorder(outcomes)
     catch_up = catch_up or Job()
     backup = backup or Job()
@@ -71,6 +72,7 @@ def make(outcomes, *, days=None, catch_up=None, backup=None, max_cycles=None):
         backup=backup,
         purge=purge,
         interval=300,
+        backfill=backfill,
         sleep=sleep,
         rand=lambda: 0.5,
         today=today,
@@ -166,3 +168,16 @@ async def test_crash_outside_try_is_logged_by_done_callback(caplog):
     await asyncio.sleep(0)
     assert s.state.stopped_reason == "crash: RuntimeError"
     assert "La boucle de collecte s'est arrêtée" in caplog.text
+
+
+async def test_backfill_runs_daily_after_recovery_and_for_new_equipment():
+    backfill = Job()
+    s, *_ = make([Ok(), Ok(), Ok(new_equipment=True), Ok(recovered=True), Ok()], backfill=backfill, max_cycles=5)
+    await run_until_done(s)
+    assert backfill.calls == 3  # 1er cycle (jour nouveau), équipement nouveau, récupération
+
+
+async def test_backfill_failure_does_not_stop_collection():
+    s, collect, *_ = make([], backfill=Job(fail=True), max_cycles=2)
+    await run_until_done(s)
+    assert collect.calls == 2

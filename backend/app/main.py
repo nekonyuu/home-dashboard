@@ -18,6 +18,9 @@ from app.adapters.inbound.scheduler import Scheduler
 from app.adapters.outbound.magellan.client import MagellanClient
 from app.adapters.outbound.magellan.gateway import MagellanGateway, MagellanHistorySource
 from app.adapters.outbound.magellan.mapping import Semantics
+from app.adapters.outbound.netatmo.client import NetatmoClient
+from app.adapters.outbound.netatmo.gateway import NetatmoGateway, NetatmoHistorySource
+from app.adapters.outbound.netatmo.mapping import Semantics as NetatmoSemantics
 from app.adapters.outbound.sqlite import (
     Database,
     SqliteBackupService,
@@ -28,6 +31,7 @@ from app.adapters.outbound.sqlite import (
     SqliteMeasurementRepository,
     SqlitePollLogRepository,
     SqliteStorageStats,
+    SqliteTokenStore,
     StorageNotWritable,
 )
 from app.adapters.outbound.system import SystemClock
@@ -35,6 +39,7 @@ from app.adapters.outbound.thinq.client import ThinQClient
 from app.adapters.outbound.thinq.gateway import ThinQGateway
 from app.adapters.outbound.thinq.mapping import Semantics as ThinQSemantics
 from app.application.composite import CompositeGateway
+from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
 from app.application.usecases.collect import CollectSamples
@@ -83,6 +88,7 @@ class Container:
     gateway: MagellanGateway
     collect: CollectSamples
     catch_up: CatchUp
+    backfill: BackfillMeasurements | None
     backup: RunBackup
     purge: PurgeRaw
     get_equipment: GetEquipment
@@ -143,6 +149,27 @@ async def build(settings: Settings) -> Container:
         )
         secondaries.append(thinq)
         catalogs.append(thinq)
+    # Netatmo (station météo) : optionnel, secondaire ; modules détectés à chaque lecture, historique par trous.
+    backfill = None
+    if settings.netatmo_enabled:
+        netatmo_client = NetatmoClient(
+            session,
+            settings.netatmo_client_id,
+            settings.netatmo_client_secret,
+            SqliteTokenStore(db),
+            settings.netatmo_refresh_token,
+        )
+        netatmo = NetatmoGateway(netatmo_client, NetatmoSemantics.load(), clock)
+        secondaries.append(netatmo)
+        catalogs.append(netatmo)
+        backfill = BackfillMeasurements(
+            history=NetatmoHistorySource(netatmo_client, netatmo, clock, max_days=settings.netatmo_history_days),
+            equipment=equipment,
+            measurements=measurements,
+            clock=clock,
+            writer_lock=lock,
+            retention_days=settings.retention_days_raw,
+        )
     sources = CompositeGateway(gateway, secondaries, catalogs)
 
     collect = CollectSamples(
@@ -167,7 +194,12 @@ async def build(settings: Settings) -> Container:
         cumulative_metrics=cumulative,
     )
     scheduler = Scheduler(
-        collect=collect, catch_up=catch_up, backup=backup, purge=purge, interval=settings.poll_interval
+        collect=collect,
+        catch_up=catch_up,
+        backup=backup,
+        purge=purge,
+        interval=settings.poll_interval,
+        backfill=backfill,
     )
     return Container(
         settings=settings,
@@ -176,6 +208,7 @@ async def build(settings: Settings) -> Container:
         gateway=gateway,
         collect=collect,
         catch_up=catch_up,
+        backfill=backfill,
         backup=backup,
         purge=purge,
         scheduler=scheduler,

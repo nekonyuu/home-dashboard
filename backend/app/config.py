@@ -32,11 +32,19 @@ class Settings:
     thinq_country: str = "FR"
     thinq_client_id: str = field(default="", repr=False)
     thinq_region: str = "eic"
+    netatmo_client_id: str = field(default="", repr=False)
+    netatmo_client_secret: str = field(default="", repr=False)
+    netatmo_refresh_token: str | None = field(default=None, repr=False)
+    netatmo_history_days: int = 30
     off_peak_hours: tuple[tuple[int, int], ...] = ()
 
     @property
     def thinq_enabled(self) -> bool:
         return self.thinq_pat is not None
+
+    @property
+    def netatmo_enabled(self) -> bool:
+        return bool(self.netatmo_client_id and self.netatmo_client_secret)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> Settings:
@@ -64,6 +72,13 @@ class Settings:
                 raise ConfigError("THINQ_CLIENT_ID (uuid) est requis avec THINQ_PAT") from None
             if thinq_region not in ("kic", "aic", "eic"):
                 raise ConfigError("THINQ_REGION doit valoir kic, aic ou eic")
+        netatmo_id = env.get("NETATMO_CLIENT_ID", "").strip()
+        netatmo_secret = env.get("NETATMO_CLIENT_SECRET", "").strip()
+        if bool(netatmo_id) != bool(netatmo_secret):
+            raise ConfigError("NETATMO_CLIENT_ID et NETATMO_CLIENT_SECRET vont ensemble")
+        netatmo_days = _int(env, "NETATMO_HISTORY_DAYS", 30)
+        if not 1 <= netatmo_days <= 365:
+            raise ConfigError("NETATMO_HISTORY_DAYS doit être compris entre 1 et 365")
         return cls(
             username=username,
             password=password,
@@ -78,6 +93,10 @@ class Settings:
             thinq_country=env.get("THINQ_COUNTRY", "FR").strip().upper() or "FR",
             thinq_client_id=thinq_client_id,
             thinq_region=thinq_region,
+            netatmo_client_id=netatmo_id,
+            netatmo_client_secret=netatmo_secret,
+            netatmo_refresh_token=env.get("NETATMO_REFRESH_TOKEN", "").strip() or None,
+            netatmo_history_days=netatmo_days,
             off_peak_hours=parse_hour_ranges(env.get("OFF_PEAK_HOURS", "").strip() or DEFAULT_OFF_PEAK_HOURS),
         )
 

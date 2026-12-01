@@ -2,8 +2,8 @@ import pytest
 
 from app.domain import events
 from app.domain.errors import CredentialsRejected, ProviderThrottled, ProviderUnavailable
-from app.domain.model import GapCause
-from app.domain.values import ErrorKind, Instant
+from app.domain.model import Equipment, GapCause
+from app.domain.values import EquipmentId, ErrorKind, Instant
 from tests.application.conftest import INTERVAL
 from tests.builders import DHW, m
 
@@ -96,3 +96,13 @@ async def test_availability_from_gateway_is_stored(ctx):
     await ctx.collect().run()
     [eq] = await ctx.equipment.all()
     assert eq.available is False
+
+
+async def test_new_equipment_is_flagged_once(ctx):
+    uc = ctx.collect()
+    assert (await uc.run()).new_equipment
+    ctx.clock.advance(INTERVAL)
+    assert not (await uc.run()).new_equipment
+    ctx.gateway.equipment.append(Equipment(EquipmentId("room_9"), "Pièce 9", "room", available=True))
+    ctx.clock.advance(INTERVAL)
+    assert (await uc.run()).new_equipment

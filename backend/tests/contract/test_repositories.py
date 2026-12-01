@@ -29,6 +29,7 @@ class Repos:
     gaps: object
     polls: object
     energy: object
+    tokens: object
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -40,6 +41,7 @@ async def repos(request, tmp_path):
             fake.InMemoryGapRepository(),
             fake.InMemoryPollLogRepository(),
             fake.InMemoryEnergyRepository(),
+            fake.InMemoryTokenStore(),
         )
         return
     db = await sqlite.Database.open(tmp_path / "pac.db")
@@ -49,6 +51,7 @@ async def repos(request, tmp_path):
         sqlite.SqliteGapRepository(db),
         sqlite.SqlitePollLogRepository(db),
         sqlite.SqliteEnergyRepository(db),
+        sqlite.SqliteTokenStore(db),
     )
     await db.close()
 
@@ -230,3 +233,12 @@ async def test_energy_range_inclusive_and_latest_day(repos):
     assert sorted((d.day.day, d.tariff.value) for d in got) == [(2, "peak"), (3, "off_peak"), (3, "peak")]
     assert await repos.energy.latest_day() == date(2026, 3, 3)
     assert {d.cost for d in got} == {0.2, None}
+
+
+async def test_token_store_roundtrip_and_replace(repos):
+    assert await repos.tokens.load("netatmo") is None
+    await repos.tokens.save("netatmo", "a|b")
+    await repos.tokens.save("netatmo", "c|d")
+    await repos.tokens.save("autre", "x")
+    assert await repos.tokens.load("netatmo") == "c|d"
+    assert await repos.tokens.load("autre") == "x"
