@@ -200,8 +200,8 @@ export function DesignSystem() {
             ]}
             gaps={[{ start: at(10.3), end: at(11.5) }]}
             lanes={[
-              { key: "h", label: "Chauffage", color: "--series-1", offPeak: true, segments: [{ start: at(0), end: at(1.3) }, { start: at(5.5), end: at(9.2) }, { start: at(16.9), end: at(18.67) }] },
-              { key: "d", label: "Eau chaude", color: "--series-2", offPeak: true, segments: [{ start: at(14.1), end: at(14.73) }], note: "14:06" },
+              { key: "h", label: "Chauffage", color: "--series-1", segments: [{ start: at(0), end: at(1.3) }, { start: at(5.5), end: at(9.2) }, { start: at(16.9), end: at(18.67) }] },
+              { key: "d", label: "Eau chaude", color: "--series-2", segments: [{ start: at(14.1), end: at(14.73) }], note: "14:06" },
               { key: "w", label: "Lave-linge", color: "--series-7", segments: [{ start: at(18.08), end: at(18.67) }, { start: at(18.67), end: at(19.42), planned: true }], note: "fin 19:25" },
             ]}
             lines={{

@@ -18,8 +18,6 @@ export interface TimelineLane {
   color: string;
   to?: string;
   segments: TimelineSegment[];
-  /** Fond heures creuses sur cette ligne (usages électriques de la PAC). */
-  offPeak?: boolean;
   /** Texte court posé à côté du dernier segment (« fin 19:25 »). */
   note?: string;
 }
@@ -68,10 +66,9 @@ function Lane({ lane, p }: { lane: TimelineLane; p: DayTimelineProps }) {
   const style = { "--lane": `var(${lane.color})` } as CSSProperties;
   return (
     <div className="ds-lane" style={style}>
-      {lane.offPeak &&
-        (p.offPeak ?? []).map((b) => (
-          <span key={`hc${b.start}`} className="ds-lane-band" style={{ left: pct(pos(b.start)), width: pct(spanPercent(b.start, b.end, p.from, p.to)) }} />
-        ))}
+      {(p.offPeak ?? []).map((b) => (
+        <span key={`hc${b.start}`} className="ds-lane-band" style={{ left: pct(pos(b.start)), width: pct(spanPercent(b.start, b.end, p.from, p.to)) }} />
+      ))}
       {(p.gaps ?? []).map((g) => (
         <span key={`g${g.start}`} className="ds-lane-gap" style={{ left: pct(pos(g.start)), width: pct(spanPercent(g.start, g.end, p.from, p.to)) }} />
       ))}
@@ -178,7 +175,7 @@ function Table({ p }: { p: DayTimelineProps }) {
  */
 export function DayTimeline(p: DayTimelineProps) {
   const [table, setTable] = useState(false);
-  const hasOffPeak = (p.offPeak?.length ?? 0) > 0 && p.lanes.some((l) => l.offPeak);
+  const hasOffPeak = (p.offPeak?.length ?? 0) > 0;
   return (
     <section className={`card ds-timeline${p.compact ? " compact" : ""}`}>
       <div className="ds-head">

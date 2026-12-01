@@ -58,7 +58,6 @@ export function useDayTimeline(index: Map<string, Latest>, nowMs = Date.now()): 
       label: "Chauffage",
       color: "--series-1",
       to: "/chauffage",
-      offPeak: true,
       segments: heating ? stateSegments(heating.points, heating.gaps, axis.from, now, (v) => v > 0.5) : [],
     });
 
@@ -69,7 +68,6 @@ export function useDayTimeline(index: Map<string, Latest>, nowMs = Date.now()): 
       label: "Eau chaude",
       color: "--series-2",
       to: "/ecs",
-      offPeak: true,
       segments: dhwSegments,
       note: lastCycle ? (lastCycle.ongoing ? `depuis ${formatClock(lastCycle.start)}` : formatClock(lastCycle.start)) : undefined,
     });
