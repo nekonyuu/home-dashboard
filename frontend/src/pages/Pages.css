@@ -77,6 +77,25 @@
 .wx-card {
   gap: 10px;
 }
+/* nom long : tronqué plutôt que de rejeter le badge sous le titre */
+.wx-card .ds-head {
+  flex-wrap: nowrap;
+}
+.wx-card .ds-title {
+  min-width: 0;
+}
+.wx-card .ds-title svg {
+  flex: none;
+}
+.wx-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-card .status {
+  flex: none;
+}
 .wx-rows {
   display: grid;
   gap: 4px;
