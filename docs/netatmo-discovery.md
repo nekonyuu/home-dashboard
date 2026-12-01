@@ -1,7 +1,7 @@
 # Station météo Netatmo : découverte et plan d'intégration
 
-Statut : **sonde écrite, jamais exécutée ; adaptateur non commencé.** Ne modifie pas `PLAN.md` (réservé au propriétaire).
-Tout ce qui suit vient de la documentation publique Netatmo Connect, **aucun appel réel** n'a été fait : à confirmer par la sonde.
+Statut : **étape 0 faite (sonde exécutée le 2026-12-01) ; adaptateur non commencé.** Ne modifie pas `PLAN.md` (réservé au propriétaire).
+Les §1 et §2 viennent de la documentation publique ; le §2bis est **constaté** sur la vraie station.
 
 ## 1. API
 
@@ -19,6 +19,20 @@ Tout ce qui suit vient de la documentation publique Netatmo Connect, **aucun app
 
 Base intérieure : température, humidité, CO₂, bruit, pression. Extérieur : température, humidité. Pluviomètre : pluie
 (instantanée, 1 h, 24 h). Anémomètre : vent, direction, rafales. À confirmer par la sonde.
+
+## 2bis. Constaté par la sonde (étape 0)
+
+- 1 station, 4 appareils, tous joignables. Scope du jeton : `read_station` (+ `read_carbonmonoxidedetector`, inutilisé).
+- Base intérieure `NAMain` : Temperature, CO2, Humidity, Noise, Pressure (+ AbsolutePressure dans `dashboard_data`).
+- Module extérieur `NAModule1` : Temperature, Humidity ; batterie 100 %.
+- Deux modules intérieurs `NAModule4` : Temperature, CO2, Humidity ; batteries 40 % et 42 %.
+- Pas de pluviomètre ni d'anémomètre. `dashboard_data` ajoute min/max du jour, `temp_trend`, `pressure_trend`, `time_utc`.
+- `getmeasure`, échelle 30 min sur 24 h : 48 points pour la base et les modules intérieurs, **16 seulement pour l'extérieur**
+  (série commencée ~16 h plus tard) : le trou reste un trou. Réponse = blocs `{beg_time, step_time, value: [[...]]}`,
+  les valeurs suivent l'ordre des `type` demandés.
+- Profondeur maximale de `getmeasure` et fréquence réelle de publication : non vérifiées (sonde limitée à 24 h / 30 min).
+- Reconnaissance des équipements par `type` de module (`NAMain`, `NAModule1`, `NAModule4`), jamais par nom.
+- Piège : le refresh token contient un `|` ; le mettre entre guillemets dans `.env` (sinon `source` le coupe).
 
 ## 3. Plan
 

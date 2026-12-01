@@ -52,6 +52,7 @@ TOKEN_FILE = BACKEND_DIR / ".netatmo_refresh_token"
 _SENSITIVE_KEYS = {
     "station_name",
     "home_name",
+    "home_id",
     "module_name",
     "name",
     "place",
@@ -223,11 +224,11 @@ def _print_summary(out: dict[str, Any]) -> None:
     print("\n=== Historique (getmeasure, 24 h) ===")
     for mid, res in (out.get("measures") or {}).items():
         body = res.get("body")
-        print(
-            f"{mid[:8]}… : {len(body) if isinstance(body, list) else 0} points"
-            if "body" in res
-            else f"{mid[:8]}… : erreur {res.get('error') or res.get('status')}"
-        )
+        if "body" in res:
+            n = sum(len(b.get("value") or []) for b in body) if isinstance(body, list) else 0
+            print(f"{mid[:8]}… : {n} points")
+        else:
+            print(f"{mid[:8]}… : erreur {res.get('error') or res.get('status')}")
 
 
 def main() -> int:
