@@ -52,7 +52,7 @@ function ModuleCard({ m, color }: { m: ModuleReading; color: string }) {
     <Surface as="div" className={`wx-card${m.offline ? " pg-offline" : ""}`}>
       <SurfaceHead
         icon={m.outdoor ? <IconOutdoor size={18} style={{ color: `var(${color})` }} /> : <IconThermo size={18} style={{ color: `var(${color})` }} />}
-        title={m.label}
+        title={<span className="wx-name">{m.label}</span>}
         aside={
           m.offline ? (
             <Status tone="neutral">Hors ligne</Status>

@@ -78,29 +78,25 @@ describe("readModule", () => {
 });
 
 describe("weatherSentence", () => {
-  it("dehors, étendue intérieure et air sain", () => {
+  it("dehors et air sain, sans détail redondant", () => {
     const s = weatherSentence([
       mod({ id: "o", label: "Jardin", outdoor: true, temperature: 6.5, co2: null }),
       mod({ id: "a", label: "Salon", temperature: 20.4 }),
       mod({ id: "b", label: "Chambre", temperature: 18.6 }),
     ]);
-    expect(s).toBe("Il fait 6,5° dehors. Entre 18,6° (Chambre) et 20,4° (Salon) à l'intérieur. L'air est sain partout.");
+    expect(s).toBe("Il fait 6,5° dehors. L'air est sain partout.");
   });
 
-  it("nomme les pièces à aérer", () => {
-    const s = weatherSentence([mod({ label: "Salon", co2: 700 }), mod({ id: "b", label: "Chambre", co2: 1300 }), mod({ id: "c", label: "Bureau", co2: 1700 })]);
-    expect(s).toContain("À aérer : Chambre et Bureau.");
-  });
-
-  it("une seule pièce, ou des températures égales", () => {
-    expect(weatherSentence([mod({ temperature: 20 })])).toBe("Salon : 20°. L'air est sain partout.");
-    expect(weatherSentence([mod({}), mod({ id: "b", label: "Bureau" })])).toContain("20° dans toutes les pièces.");
+  it("une pièce à aérer est nommée, plusieurs sont comptées", () => {
+    expect(weatherSentence([mod({ label: "Salon", co2: 700 }), mod({ id: "b", label: "Chambre", co2: 1300 })])).toBe("Chambre est à aérer.");
+    const many = [mod({ co2: 900 }), mod({ id: "b", co2: 1300 }), mod({ id: "c", co2: 1700 })];
+    expect(weatherSentence(many)).toBe("3 pièces à aérer.");
   });
 
   it("un module hors ligne est dit hors ligne et n'entre pas dans les chiffres", () => {
     const s = weatherSentence([mod({ label: "Salon" }), mod({ id: "b", label: "Jardin", outdoor: true, offline: true, temperature: -3 })]);
-    expect(s).not.toContain("dehors");
-    expect(s).toContain("Jardin est hors ligne.");
+    expect(s).toBe("L'air est sain partout. Jardin est hors ligne.");
+    expect(weatherSentence([mod({ offline: true }), mod({ id: "b", offline: true })])).toBe("2 sondes hors ligne.");
   });
 
   it("sans mesure", () => {

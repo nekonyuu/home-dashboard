@@ -98,36 +98,25 @@ export function readModule(e: Equipment, index: Map<string, Latest>): ModuleRead
   };
 }
 
-const list = new Intl.ListFormat("fr-FR", { style: "long", type: "conjunction" });
 const deg = (v: number) => `${formatNumberOnly(v, "°C")}°`;
 
 /**
- * Phrase de tête : « Il fait 6,5° dehors. Entre 18,6° (Chambre) et 20,4° (Salon) dedans, l'air est sain partout. »
- * Un module hors ligne est dit hors ligne, jamais compté dans les moyennes ni les extrêmes.
+ * Phrase de tête, courte : ce que les chiffres et les cartes ne disent pas d'un coup d'œil.
+ * « Il fait 6,6° dehors. 3 pièces à aérer. » Les températures intérieures et les noms des pièces sont dans le bandeau et
+ * les cartes ; un module hors ligne est dit hors ligne et n'entre jamais dans les chiffres.
  */
 export function weatherSentence(modules: ModuleReading[]): string {
   const live = modules.filter((m) => !m.offline);
   const out = live.find((m) => m.outdoor && m.temperature !== null);
-  const rooms = live.filter((m) => !m.outdoor && m.temperature !== null);
   const parts: string[] = [];
   if (out) parts.push(`Il fait ${deg(out.temperature as number)} dehors.`);
-  if (rooms.length === 1) {
-    parts.push(`${rooms[0].label} : ${deg(rooms[0].temperature as number)}.`);
-  } else if (rooms.length > 1) {
-    const sorted = [...rooms].sort((a, b) => (a.temperature as number) - (b.temperature as number));
-    const [lo, hi] = [sorted[0], sorted[sorted.length - 1]];
-    parts.push(
-      lo.temperature === hi.temperature
-        ? `${deg(lo.temperature as number)} dans toutes les pièces.`
-        : `Entre ${deg(lo.temperature as number)} (${lo.label}) et ${deg(hi.temperature as number)} (${hi.label}) à l'intérieur.`,
-    );
-  }
   const aired = live.filter((m) => !m.outdoor && airLevel(m.co2) !== null);
   if (aired.length) {
     const bad = aired.filter((m) => airLevel(m.co2) !== "good");
-    parts.push(bad.length === 0 ? "L'air est sain partout." : `À aérer : ${list.format(bad.map((m) => m.label))}.`);
+    if (bad.length === 0) parts.push("L'air est sain partout.");
+    else parts.push(bad.length === 1 ? `${bad[0].label} est à aérer.` : `${bad.length} pièces à aérer.`);
   }
-  const off = modules.filter((m) => m.offline).map((m) => m.label);
-  if (off.length) parts.push(`${list.format(off)} ${off.length > 1 ? "sont hors ligne" : "est hors ligne"}.`);
+  const off = modules.filter((m) => m.offline);
+  if (off.length) parts.push(off.length === 1 ? `${off[0].label} est hors ligne.` : `${off.length} sondes hors ligne.`);
   return parts.length ? parts.join(" ") : "En attente des premières mesures de la station.";
 }
