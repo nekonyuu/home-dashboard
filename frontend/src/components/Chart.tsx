@@ -6,11 +6,11 @@ import type { Gap, Series } from "../api/types";
 import type { Band } from "../lib/bands";
 import { formatAxisTime, formatDateTime, formatNumber, formatTick } from "../lib/format";
 import { attachLongPress } from "../lib/longPress";
-import { cssVar, styleFor } from "../lib/palette";
+import { type ColoredSeries, cssVar, styleOf } from "../lib/palette";
 
 /** Un graphique = une unité = un axe Y (jamais de double axe). */
 export interface LineChartProps {
-  series: Series[];
+  series: ColoredSeries[];
   height?: number;
   /** Valeur maintenue jusqu'au point suivant (puissance moyenne d'un intervalle) au lieu d'une ligne brisée. */
   step?: boolean;
@@ -108,7 +108,7 @@ function gapsPlugin(gaps: Gap[]): uPlot.Plugin {
 }
 
 /** Infobulle HTML : heure + valeur de chaque série au point survolé. */
-function tooltipPlugin(series: Series[], gaps: Gap[]): uPlot.Plugin {
+function tooltipPlugin(series: ColoredSeries[], gaps: Gap[]): uPlot.Plugin {
   let tip: HTMLDivElement;
   let detach: (() => void) | undefined;
   return {
@@ -137,7 +137,7 @@ function tooltipPlugin(series: Series[], gaps: Gap[]): uPlot.Plugin {
         const rows = series
           .map((s, i) => {
             const v = u.data[i + 1][idx];
-            const st = styleFor(s.metric);
+            const st = styleOf(s);
             const value = v == null ? "—" : formatNumber(v, s.unit);
             return `<div class="tooltip-row"><span><i class="key-line${st.dashed ? " dashed" : ""}" style="background:var(${st.color});--key:var(${st.color})"></i>${escapeHtml(s.label)}</span><b>${value}</b></div>`;
           })
@@ -216,7 +216,7 @@ export function LineChart({
         series: [
           {},
           ...series.map((s) => {
-            const st = styleFor(s.metric);
+            const st = styleOf(s);
             const color = cssVar(st.color);
             return {
               label: s.label,
@@ -274,7 +274,7 @@ export function Legend({
   showGaps,
   band,
 }: {
-  series: { metric: string; label: string }[];
+  series: { metric: string; label: string; color?: string }[];
   showGaps: boolean;
   /** Clé de la bande de fond (ex. « Heures creuses »). */
   band?: { label: string; color: string };
@@ -282,7 +282,7 @@ export function Legend({
   return (
     <div className="legend">
       {series.map((s) => {
-        const st = styleFor(s.metric);
+        const st = styleOf(s);
         return (
           <span className="legend-key" key={s.metric + s.label}>
             <i

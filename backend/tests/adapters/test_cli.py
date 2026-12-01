@@ -51,6 +51,7 @@ class FakeContainer:
         self.get_equipment = SimpleNamespace(run=self._equipment)
         self.get_latest = SimpleNamespace(run=self._latest)
         self.backup = SimpleNamespace(run=self._backup)
+        self.backfill = None
 
     async def _backup(self):
         return "pac-2026-10-18.db"
@@ -123,3 +124,15 @@ async def test_backup_prints_file_and_never_collects(monkeypatch, capsys):
     assert await cli.main(["backup"]) == 0
     assert "pac-2026-10-18.db" in capsys.readouterr().out
     assert container.collected == 0 and container.closed
+
+
+async def test_catch_up_also_backfills_measurements_when_enabled(monkeypatch, capsys):
+    c = FakeContainer()
+
+    async def backfill():
+        return "1 série(s) vérifiée(s)"
+
+    c.backfill = SimpleNamespace(run=backfill)
+    _patch(monkeypatch, c)
+    assert await cli.main(["catch-up"]) == 0
+    assert c.collected == 1 and "1 série(s) vérifiée(s)" in capsys.readouterr().out

@@ -161,6 +161,7 @@ async def equipment(a: Api) -> list[EquipmentOut]:
                 label=e.label,
                 kind=e.kind,
                 available=e.available,
+                first_seen=e.first_seen.epoch if e.first_seen else None,
                 last_seen=e.last_seen.epoch if e.last_seen else None,
                 metrics=metrics,
             )

@@ -1127,6 +1127,12 @@ details.tech[open] > summary::after {
     flex-wrap: wrap;
   }
 }
+/* Carte Air & météo : une tuile par module, sur toute la largeur */
+.home-weather {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
 /* ===== fin Maison ===== */
 
 /* ===== Redesign : Chauffage et Eau chaude ===== */

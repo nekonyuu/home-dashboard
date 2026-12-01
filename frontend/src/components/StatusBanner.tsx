@@ -1,6 +1,7 @@
 import { useEquipment, useHealth, useLatest } from "../api/hooks";
 import { formatAge, formatDuration, GAP_CAUSES } from "../lib/format";
 import { homeAppliances } from "../lib/home";
+import { weatherModules } from "../lib/weather";
 import { freshest } from "../lib/latest";
 import { Alert } from "./ui";
 
@@ -17,7 +18,7 @@ export interface SystemState {
 
 /**
  * État de l'installation Atlantic et de la collecte, partagé par le bandeau d'alerte et la pastille de l'accueil :
- * collecte arrêtée ou en retard, équipement injoignable, données anciennes. L'électroménager n'alerte jamais.
+ * collecte arrêtée ou en retard, équipement injoignable, données anciennes. L'électroménager et la station météo n'alertent jamais.
  */
 export function useSystemState(): SystemState {
   const health = useHealth();
@@ -60,8 +61,8 @@ export function useSystemState(): SystemState {
       },
     };
   }
-  // Un lave-linge éteint n'est pas une panne : seul l'équipement de l'installation Atlantic alerte.
-  const home = new Set(homeAppliances(equipment.data).map((e) => e.id));
+  // Un lave-linge éteint ou une sonde météo muette n'est pas une panne : seul l'équipement Atlantic alerte.
+  const home = new Set([...homeAppliances(equipment.data), ...weatherModules(equipment.data)].map((e) => e.id));
   const off = h.equipment.filter((e) => e.available === false && !home.has(e.id));
   if (off.length) {
     return {

@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from app.application.ports.history import HistoryCapabilities
 from app.application.ports.metrics import MetricInfo
 from app.domain.model import Equipment
-from app.domain.values import EnergyDay, EquipmentId, Instant, Measurement
+from app.domain.values import EnergyDay, EquipmentId, Instant, Measurement, MetricKey
 
 
 class FakeEquipmentGateway:
@@ -92,3 +92,40 @@ class FakeMetricCatalog:
 
     async def describe(self) -> list[MetricInfo]:
         return list(self.infos)
+
+
+class InMemoryTokenStore:
+    def __init__(self, tokens: dict[str, str] | None = None) -> None:
+        self.tokens: dict[str, str] = dict(tokens or {})
+        self.saves: list[tuple[str, str]] = []
+
+    async def load(self, provider: str) -> str | None:
+        return self.tokens.get(provider)
+
+    async def save(self, provider: str, token: str) -> None:
+        self.tokens[provider] = token
+        self.saves.append((provider, token))
+
+
+class FakeMeasurementHistory:
+    """Historique de mesures du fournisseur : points connus par équipement, appels journalisés."""
+
+    def __init__(self, points: Sequence[Measurement] = (), reference: MetricKey | None = None, max_days: int = 30):
+        self.points: list[Measurement] = list(points)
+        self.reference = reference or MetricKey("temperature")
+        self._max_days = max_days
+        self.requests: list[tuple[EquipmentId, Instant, Instant]] = []
+        self.fail_with: Exception | None = None
+
+    @property
+    def max_days(self) -> int:
+        return self._max_days
+
+    async def series(self) -> list[tuple[EquipmentId, MetricKey]]:
+        return [(eid, self.reference) for eid in dict.fromkeys(p.equipment_id for p in self.points)]
+
+    async def fetch_measurements(self, equipment_id: EquipmentId, since: Instant, until: Instant) -> list[Measurement]:
+        self.requests.append((equipment_id, since, until))
+        if self.fail_with is not None:
+            raise self.fail_with
+        return [p for p in self.points if p.equipment_id == equipment_id and since < p.instant < until]

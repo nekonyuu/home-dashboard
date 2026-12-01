@@ -62,6 +62,7 @@ class EquipmentOut(BaseModel):
     label: str
     kind: str
     available: bool | None
+    first_seen: int | None
     last_seen: int | None
     metrics: list[MetricMetaOut]
 

@@ -64,6 +64,8 @@ fichier d'environnement, `TZ=Europe/Paris`, redémarrage « sauf arrêt »).
 | `COZYTOUCH_USERNAME` / `COZYTOUCH_PASSWORD` | identifiants de l'app Cozytouch | requis |
 | `THINQ_PAT` / `THINQ_COUNTRY` / `THINQ_CLIENT_ID` | optionnel : LG ThinQ (lave-linge, lave-vaisselle, frigo). PAT du site développeur LG, code pays, uuid4 généré une fois | désactivé sans `THINQ_PAT` |
 | `THINQ_REGION` | `kic`, `aic` ou `eic` | `eic` (Europe) |
+| `NETATMO_CLIENT_ID` / `NETATMO_CLIENT_SECRET` / `NETATMO_REFRESH_TOKEN` | optionnel : station météo Netatmo (app sur dev.netatmo.com, scope `read_station`). Le refresh token **tourne** : il n'amorce que le premier démarrage, le jeton courant est ensuite gardé en base (donc dans les sauvegardes). Il contient un `\|` : le mettre entre guillemets | désactivé sans identifiant d'application |
+| `NETATMO_HISTORY_DAYS` | historique rattrapé pour chaque module (au premier lancement, et pour une sonde ajoutée plus tard) | `30` (1 à 365) |
 | `OFF_PEAK_HOURS` | plages d'heures creuses, heure de Paris, ex. `22:00-06:00` : répartition HC/HP du chauffage (page Énergie) ; `off` la désactive | `01:38-06:38,14:08-17:08` |
 | `POLL_INTERVAL_SECONDS` | période de collecte (minimum 60) | `300` |
 | `DB_PATH` | base SQLite | `/data/pac.db` |

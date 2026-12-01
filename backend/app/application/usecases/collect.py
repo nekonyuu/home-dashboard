@@ -27,6 +27,7 @@ class CollectResult:
     outcome: PollOutcome
     gap: Gap | None
     recovered_after_failure: bool
+    new_equipment: bool = False
 
 
 class CollectSamples:
@@ -90,6 +91,7 @@ class CollectSamples:
 
         async with self._lock:
             try:
+                new_equipment = any(e.id not in self._installation.equipment for e in observed)
                 for e in observed:
                     e.available = availability.get(e.id, e.available)
                 await self._equipment.upsert([self._installation.observe(e, now) for e in observed])
@@ -111,7 +113,9 @@ class CollectSamples:
             self._publish(events.MeasurementRecorded(m))
         if gap is not None:
             self._publish(events.GapDetected(gap))
-        return CollectResult(outcome, gap, recovered_after_failure=bool(failures) or gap is not None)
+        return CollectResult(
+            outcome, gap, recovered_after_failure=bool(failures) or gap is not None, new_equipment=new_equipment
+        )
 
     async def _fail(self, now: Instant, started: float, kind: ErrorKind, exc: Exception) -> None:
         outcome = PollOutcome.failure(now, _elapsed_ms(started), kind, _describe(exc))

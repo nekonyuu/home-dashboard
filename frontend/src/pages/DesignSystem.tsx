@@ -90,6 +90,7 @@ export function DesignSystem() {
             <TopicHero tone="dhw" sentence="Eau chaude prête." />
             <TopicHero tone="energy" sentence="412 kWh ce mois-ci." />
             <TopicHero tone="home" sentence="Le lave-linge tourne." />
+            <TopicHero tone="weather" sentence="Il fait 6,5° dehors. L'air est sain partout." />
           </div>
         </Block>
 

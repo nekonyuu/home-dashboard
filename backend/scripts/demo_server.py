@@ -3,6 +3,8 @@
 - Base SQLite temporaire (jamais /data, jamais la base réelle).
 - Fournisseur remplacé par la fixture anonymisée (tests/fixtures) : libellés, enums
   et dernières valeurs réalistes.
+- Station Netatmo SYNTHÉTIQUE (base, extérieur, deux pièces) : 30 jours rattrapés par le vrai chemin de
+  rattrapage (`BackfillMeasurements`), avec un trou volontaire de l'extérieur.
 - 7 jours d'historique SYNTHÉTIQUE (courbes plausibles) et un trou volontaire, pour
   voir les graphiques et les zones hachurées ; température extérieure et consommations
   journalières sur ~75 jours (comparaison mois/mois, degrés-jours). Ces données n'ont rien de réel.
@@ -43,7 +45,7 @@ from app.domain.values import (  # noqa: E402
     Tariff,
 )
 from app.main import create_app  # noqa: E402
-from tests import magellan_fixture, thinq_fixture  # noqa: E402
+from tests import magellan_fixture, netatmo_fixture, thinq_fixture  # noqa: E402
 
 DAY = 86400
 PARIS = ZoneInfo("Europe/Paris")
@@ -127,6 +129,60 @@ def synthetic(now: int, gap: tuple[int, int]) -> list[Measurement]:
     return out
 
 
+NETATMO_NAMES = {"device-1": "Salon", "device-2": "Jardin", "device-3": "Chambre", "device-4": "Bureau"}
+
+
+def netatmo_values(key: str, t: int, now: int) -> list[float]:
+    """Mesures SYNTHÉTIQUES d'un module Netatmo à l'instant ``t``, dans l'ordre de ses types (voir la fixture)."""
+    hour = (t % DAY) / 3600
+    day_wave = math.sin((hour - 9) / 24 * 2 * math.pi)  # maximum en milieu d'après-midi
+    noise = random.Random(t // 1800 * 7 + int(key[-1])).gauss
+    if key == "device-2":  # extérieur : température et humidité
+        temp = outdoor_base(now, t) + 4.0 * day_wave + noise(0, 0.3)
+        return [round(temp, 1), round(min(max(88 - 3.2 * day_wave * 4 + noise(0, 2), 40), 99))]
+    occupied = 1.0 if hour >= 18 or hour < 8 else 0.25
+    if key == "device-3":  # chambre : le CO₂ monte la nuit
+        co2 = 520 + (1250 if hour >= 22 or hour < 7 else 80) * (0.7 + 0.3 * math.sin(t / 5400)) + noise(0, 40)
+        temp = 18.6 + 0.5 * day_wave + noise(0, 0.1)
+    elif key == "device-4":  # bureau : le CO₂ monte la journée
+        co2 = 480 + (700 if 9 <= hour < 18 else 40) * (0.8 + 0.2 * math.sin(t / 3600)) + noise(0, 35)
+        temp = 20.2 + 0.7 * day_wave + noise(0, 0.1)
+    else:  # salon (base)
+        co2 = 450 + 520 * occupied * (0.6 + 0.4 * math.sin(t / 4800)) + noise(0, 30)
+        temp = 20.4 + 0.6 * day_wave + noise(0, 0.1)
+    humidity = round(min(max(54 + 8 * math.sin(t / 86400 * 2 * math.pi) + noise(0, 1.5), 30), 75))
+    if key == "device-1":
+        pressure = 1016.0 + 6 * math.sin(t / (3.2 * DAY) * 2 * math.pi) + noise(0, 0.1)
+        return [round(temp, 1), round(co2), humidity, round(31 + 12 * occupied + noise(0, 2)), round(pressure, 1)]
+    return [round(temp, 1), round(co2), humidity]
+
+
+class DemoNetatmoClient(netatmo_fixture.FixtureClient):
+    """Station Netatmo de démonstration : noms, mesures courantes et historique 30 jours synthétiques."""
+
+    HOLE = (3 * DAY + 6 * 3600, 2 * DAY + 20 * 3600)  # l'extérieur n'a rien publié pendant ~10 h (il y a ~3 jours)
+
+    def __init__(self, now: int) -> None:
+        super().__init__()
+        self.series = {}
+        names = list(netatmo_fixture.fixture()["measures"])
+        for key in names:
+            rows = []
+            for t in range(now - 31 * DAY, now - 600, 1800):
+                if key == "device-2" and now - self.HOLE[0] <= t < now - self.HOLE[1]:
+                    continue
+                rows.append((t, netatmo_values(key, t, now)))
+            self.series[key] = rows
+        nodes = [self.station_list[0], *self.station_list[0]["modules"]]
+        for node in nodes:
+            key = node["_id"]
+            node["module_name"] = NETATMO_NAMES[key]
+            node["reachable"] = True
+            types = node["data_type"]
+            current = netatmo_values(key, now - 120, now)
+            node["dashboard_data"] = {"time_utc": now - 120, **dict(zip(types, current, strict=False))}
+
+
 def outdoor_base(now: int, t: int) -> float:
     """Température extérieure moyenne SYNTHÉTIQUE d'un instant : ~9 °C aujourd'hui, ~14 °C il y a 75 jours."""
     return 9.0 + (now - t) / DAY * 0.07 + 1.5 * math.sin((now - t) / DAY / 5)
@@ -200,6 +256,7 @@ async def seed(app) -> None:
     c = app.state.container
     await c.collect.run()  # un cycle sur la fixture : équipements, libellés, dernières valeurs
     await c.catch_up.run()  # consommations journalières de la fixture
+    await c.backfill.run()  # historique Netatmo 30 jours (client de démonstration)
     now = c.clock.now().epoch
     gap = (now - 2 * DAY - 5 * 3600, now - 2 * DAY + 2 * 3600)
     repo = c.collect._measurements  # démo uniquement
@@ -222,6 +279,9 @@ def main() -> None:
     thinq = thinq_fixture.FixtureClient()
     thinq.offline.add(thinq_fixture.device_id_of("DEVICE_DISH_WASHER"))
     main_module.ThinQClient = lambda *a, **k: thinq  # type: ignore[assignment]
+    now = int(datetime.now(PARIS).timestamp())
+    netatmo = DemoNetatmoClient(now)
+    main_module.NetatmoClient = lambda *a, **k: netatmo  # type: ignore[assignment]
     settings = Settings(
         username="demo",
         password="demo",
@@ -230,6 +290,8 @@ def main() -> None:
         static_dir=tmp / "static",
         thinq_pat="demo",
         thinq_client_id="11111111-2222-4333-8444-555555555555",
+        netatmo_client_id="demo",
+        netatmo_client_secret="demo",
         off_peak_hours=((98, 398), (848, 1028)),
     )
     app = create_app(settings, start_scheduler=False)

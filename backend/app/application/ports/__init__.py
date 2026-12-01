@@ -1,5 +1,5 @@
 from app.application.ports.gateway import EquipmentGateway
-from app.application.ports.history import HistoryCapabilities, HistorySource
+from app.application.ports.history import HistoryCapabilities, HistorySource, MeasurementHistory
 from app.application.ports.metrics import MetricCatalog, MetricInfo
 from app.application.ports.repositories import (
     EnergyRepository,
@@ -9,6 +9,7 @@ from app.application.ports.repositories import (
     PollLogRepository,
 )
 from app.application.ports.system import BackupService, Clock, StorageStats
+from app.application.ports.tokens import TokenStore
 
 __all__ = [
     "BackupService",
@@ -19,9 +20,11 @@ __all__ = [
     "GapRepository",
     "HistoryCapabilities",
     "HistorySource",
+    "MeasurementHistory",
     "MeasurementRepository",
     "MetricCatalog",
     "MetricInfo",
     "PollLogRepository",
     "StorageStats",
+    "TokenStore",
 ]

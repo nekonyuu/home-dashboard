@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 
-import { useHealth } from "../api/hooks";
+import { useEquipment, useHealth } from "../api/hooks";
 import { formatAge } from "../lib/format";
+import { weatherModules } from "../lib/weather";
 import {
   IconAppliances,
   IconAuto,
@@ -16,6 +17,7 @@ import {
   IconServer,
   IconSun,
   IconTablet,
+  IconWeather,
 } from "./icons";
 import { StatusBanner } from "./StatusBanner";
 import { Status } from "./ui";
@@ -67,13 +69,14 @@ const NAV: NavItem[] = [
   { to: "/chauffage", label: "Chauffage", short: "Chauffage", icon: <IconFlame /> },
   { to: "/ecs", label: "Eau chaude", short: "Eau chaude", icon: <IconDrop /> },
   { to: "/energie", label: "Énergie", short: "Énergie", icon: <IconBolt /> },
+  { to: "/meteo", label: "Air & météo", short: "Météo", icon: <IconWeather /> },
   { to: "/appareils", label: "Appareils", short: "Appareils", icon: <IconAppliances /> },
   { to: "/historique", label: "Historique", short: "Historique", icon: <IconChart /> },
 ];
 
 /** Mobile : quatre onglets principaux, le reste derrière « Plus ». */
 const TABS: NavItem[] = [...NAV.slice(0, 4), { to: "/plus", label: "Plus", short: "Plus", icon: <IconMore /> }];
-const MORE_PATHS = ["/plus", "/appareils", "/historique", "/systeme", "/tablette"];
+const MORE_PATHS = ["/plus", "/meteo", "/appareils", "/historique", "/systeme", "/tablette"];
 
 function CollectStatus() {
   const { data, isError } = useHealth();
@@ -90,6 +93,9 @@ export function Layout() {
   const kiosk = useMatch("/tablette") !== null;
   const health = useHealth();
   const last = health.data?.poller.last_success;
+  // la station Netatmo est optionnelle : sa page n'apparaît dans la navigation qu'une fois ses modules découverts
+  const hasWeather = weatherModules(useEquipment().data).length > 0;
+  const nav = NAV.filter((i) => i.to !== "/meteo" || hasWeather);
 
   return (
     <div className={`shell${kiosk ? " kiosk-mode" : ""}`}>
@@ -103,7 +109,7 @@ export function Layout() {
           </span>
         </div>
         <nav aria-label="Pages">
-          {NAV.map((i) => (
+          {nav.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.end} className="nav-link">
               {i.icon}
               {i.label}

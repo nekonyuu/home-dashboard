@@ -53,3 +53,40 @@ def test_lifespan_builds_and_closes_without_network(tmp_path):
         assert client.get("/api/health").status_code == 200
     assert (tmp_path / "pac.db").exists()
     assert container.session.closed
+
+
+def test_netatmo_is_optional_and_secrets_stay_out_of_repr():
+    assert not Settings.from_env(ENV).netatmo_enabled
+    s = Settings.from_env(
+        {**ENV, "NETATMO_CLIENT_ID": "cid-123", "NETATMO_CLIENT_SECRET": "sec-456", "NETATMO_REFRESH_TOKEN": "a|b"}
+    )
+    assert s.netatmo_enabled and s.netatmo_refresh_token == "a|b" and s.netatmo_history_days == 30
+    assert not any(x in repr(s) for x in ("cid-123", "sec-456", "a|b"))
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"NETATMO_CLIENT_ID": "cid"},
+        {"NETATMO_CLIENT_SECRET": "secret"},
+        {"NETATMO_CLIENT_ID": "cid", "NETATMO_CLIENT_SECRET": "s", "NETATMO_HISTORY_DAYS": "0"},
+        {"NETATMO_CLIENT_ID": "cid", "NETATMO_CLIENT_SECRET": "s", "NETATMO_HISTORY_DAYS": "400"},
+    ],
+)
+def test_invalid_netatmo_config(override):
+    with pytest.raises(ConfigError):
+        Settings.from_env({**ENV, **override})
+
+
+def test_lifespan_wires_netatmo_without_network(tmp_path):
+    env = {
+        **ENV,
+        "DB_PATH": str(tmp_path / "pac.db"),
+        "BACKUP_DIR": str(tmp_path / "b"),
+        "NETATMO_CLIENT_ID": "cid",
+        "NETATMO_CLIENT_SECRET": "secret",
+    }
+    app = create_app(Settings.from_env(env), start_scheduler=False)
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        assert app.state.container.backfill is not None

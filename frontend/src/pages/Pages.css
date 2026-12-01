@@ -67,3 +67,50 @@
 .pg-detail .ds-hero-figures > .ds-figure {
   border-radius: var(--radius-sm);
 }
+
+/* Air & météo : une carte par module (la couleur de l'icône est celle de ses courbes). */
+.wx-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+.wx-card {
+  gap: 10px;
+}
+.wx-rows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.wx-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+}
+.wx-row dt {
+  color: var(--text-2);
+}
+.wx-row dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.wx-note {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--text-3);
+}
+.wx-foot {
+  margin: 0;
+}
+.pg-offline .wx-row dd,
+.pg-offline .ds-big {
+  color: var(--text-3);
+}
+@media (max-width: 699px) {
+  .wx-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

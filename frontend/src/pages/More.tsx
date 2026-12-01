@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 
 import { useEquipment } from "../api/hooks";
 import { ApplianceIcon } from "../components/home";
-import { IconAppliances, IconChart, IconServer, IconTablet } from "../components/icons";
+import { IconAppliances, IconChart, IconServer, IconTablet, IconWeather } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
 import { PageHeader, Status } from "../components/ui";
 import { Surface } from "../ds";
 import { homeAppliances } from "../lib/home";
+import { weatherModules } from "../lib/weather";
 import "./Pages.css";
 
 function Entry({ to, icon, label, hint, aside }: { to: string; icon: ReactNode; label: string; hint?: string; aside?: ReactNode }) {
@@ -27,7 +28,9 @@ function Entry({ to, icon, label, hint, aside }: { to: string; icon: ReactNode; 
 
 /** Onglet « Plus » du mobile : les pages hors des quatre onglets principaux. */
 export function More() {
-  const appliances = homeAppliances(useEquipment().data);
+  const equipment = useEquipment().data;
+  const appliances = homeAppliances(equipment);
+  const hasWeather = weatherModules(equipment).length > 0;
   const { problem } = useSystemState();
   return (
     <>
@@ -45,6 +48,7 @@ export function More() {
         )}
         <Surface as="div" className="pg-more">
           <ul className="more-list">
+            {hasWeather && <Entry to="/meteo" icon={<IconWeather />} label="Air & météo" hint="Station Netatmo : dehors et dans chaque pièce" />}
             <Entry to="/historique" icon={<IconChart />} label="Historique" hint="Toutes les mesures, sur la période de votre choix" />
             <Entry
               to="/systeme"

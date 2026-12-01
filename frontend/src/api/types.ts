@@ -43,6 +43,7 @@ export interface Equipment {
   label: string;
   kind: string;
   available: boolean | null;
+  first_seen: number | null;
   last_seen: number | null;
   metrics: MetricMeta[];
 }
