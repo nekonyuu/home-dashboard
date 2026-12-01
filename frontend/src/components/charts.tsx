@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import type { Series } from "../api/types";
 import type { Band } from "../lib/bands";
 import { formatDateTime, formatNumber } from "../lib/format";
-import { styleFor } from "../lib/palette";
+import { type ColoredSeries, styleFor } from "../lib/palette";
 import { IconChart, IconTable } from "./icons";
 import { Legend, LineChart, mergeGaps } from "./Chart";
 
@@ -70,7 +70,7 @@ export function ChartCard({
 }: {
   title: string;
   subtitle?: string;
-  series: Series[];
+  series: ColoredSeries[];
   loading?: boolean;
   height?: number;
   actions?: React.ReactNode;
@@ -132,7 +132,7 @@ export function ChartCard({
   );
 }
 
-function SeriesTable({ series, height }: { series: Series[]; height: number }) {
+function SeriesTable({ series, height }: { series: ColoredSeries[]; height: number }) {
   const rows = useMemo(() => {
     const starts = Array.from(new Set(series.flatMap((s) => s.points.map((p) => p.start)))).sort((a, b) => b - a);
     const maps = series.map((s) => new Map(s.points.map((p) => [p.start, p])));

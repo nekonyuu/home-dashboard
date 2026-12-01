@@ -47,7 +47,7 @@ describe("applianceSentence", () => {
 });
 
 describe("applianceFacts", () => {
-  const eq = (kind: string, available: boolean | null = true): Equipment => ({ id: kind, label: kind, kind, available, last_seen: 0, metrics: [] });
+  const eq = (kind: string, available: boolean | null = true): Equipment => ({ id: kind, label: kind, kind, available, first_seen: 0, last_seen: 0, metrics: [] });
   const l = (value: unknown, polled_at = 0): Latest =>
     ({ value, polled_at, equipment: "", metric: "", label: "", unit: null, value_type: "", display: null, at: 0, age_seconds: 0 }) as Latest;
 

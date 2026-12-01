@@ -1,6 +1,6 @@
 # Station météo Netatmo : découverte et plan d'intégration
 
-Statut : **étape 0 faite (sonde exécutée le 2026-12-01) ; adaptateur non commencé.** Ne modifie pas `PLAN.md` (réservé au propriétaire).
+Statut : **intégration faite** (adaptateur, jeton tournant en base, rattrapage par trous, page Air & météo) ; reste le déploiement NAS. Ne modifie pas `PLAN.md` (réservé au propriétaire).
 Les §1 et §2 viennent de la documentation publique ; le §2bis est **constaté** sur la vraie station.
 
 ## 1. API
@@ -30,7 +30,9 @@ Base intérieure : température, humidité, CO₂, bruit, pression. Extérieur :
 - `getmeasure`, échelle 30 min sur 24 h : 48 points pour la base et les modules intérieurs, **16 seulement pour l'extérieur**
   (série commencée ~16 h plus tard) : le trou reste un trou. Réponse = blocs `{beg_time, step_time, value: [[...]]}`,
   les valeurs suivent l'ordre des `type` demandés.
-- Profondeur maximale de `getmeasure` et fréquence réelle de publication : non vérifiées (sonde limitée à 24 h / 30 min).
+- Profondeur de `getmeasure` (vérifiée) : 30 min remonte à ≥ 800 jours, 5 min à ≥ 400 jours, 1 jour jusqu'en 2018 ; 30 jours à 30 min =
+  ~1 440 valeurs par module, donc **2 pages** (limite 1024). Un trou côté Netatmo (module extérieur muet plusieurs jours) reste un
+  trou : `getmeasure` renvoie alors plusieurs blocs, `beg_time` repart après le trou.
 - Reconnaissance des équipements par `type` de module (`NAMain`, `NAModule1`, `NAModule4`), jamais par nom.
 - Piège : le refresh token contient un `|` ; le mettre entre guillemets dans `.env` (sinon `source` le coupe).
 

@@ -145,7 +145,13 @@ def world() -> World:
         w.equipment.upsert(
             [
                 Equipment(
-                    DHW, "Ballon ECS", "dhw", available=True, last_seen=NOW, provider_ref={"deviceId": 4242, "x": "s"}
+                    DHW,
+                    "Ballon ECS",
+                    "dhw",
+                    available=True,
+                    first_seen=NOW,
+                    last_seen=NOW,
+                    provider_ref={"deviceId": 4242, "x": "s"},
                 )
             ]
         )
@@ -199,6 +205,7 @@ def test_equipment_with_metrics_and_no_provider_ref(client):
         True,
         NOW.epoch,
     )
+    assert eq["first_seen"] == NOW.epoch
     by_key = {x["key"]: x for x in eq["metrics"]}
     assert by_key["dhw_mode"]["enum"] == {"0": "Chauffage", "1": "Veille"}
     assert by_key["energy_dhw_cumulative"]["cumulative"] is True

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useCycles, useEnergy, useEquipment, useLatest } from "../api/hooks";
 import type { Equipment, Latest } from "../api/types";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
-import { IconBolt, IconDrop, IconFlame } from "../components/icons";
+import { IconBolt, IconDrop, IconFlame, IconWeather } from "../components/icons";
 import { useNextChange } from "../components/ScheduleCard";
 import { useSystemState } from "../components/StatusBanner";
 import { ErrorState, PageHeader } from "../components/ui";
@@ -30,6 +30,7 @@ import { cyclePhase, formatEndTime, homeAppliances, isNoteworthy, num } from "..
 import { findMetric, indexLatest } from "../lib/latest";
 import { ENERGY_CATEGORY } from "../lib/palette";
 import { isoDay } from "../lib/range";
+import { AIR_LABEL, AIR_TONE, airLevel, type ModuleReading, readModule, splitModules, weatherModules, worstAir } from "../lib/weather";
 
 const WEEK = 7 * 86_400;
 const DAY_MS = 86_400_000;
@@ -209,6 +210,44 @@ function EnergyCard() {
   );
 }
 
+/** Station météo : dehors puis chaque pièce (température, CO₂) ; absente tant qu'aucune station n'est connectée. */
+function WeatherCard({ equipment, index }: { equipment: Equipment[] | undefined; index: Map<string, Latest> }) {
+  const modules = weatherModules(equipment);
+  if (modules.length === 0) return null;
+  const { indoor, outdoor } = splitModules(modules);
+  const readings = [...outdoor, ...indoor].map((m) => readModule(m, index));
+  const worst = worstAir(readings.filter((r) => !r.outdoor && !r.offline).map((r) => airLevel(r.co2)));
+  const meta = (r: ModuleReading) => {
+    if (r.offline) return "hors ligne";
+    const level = r.outdoor ? null : airLevel(r.co2);
+    if (level) return `CO₂ ${formatNumberOnly(r.co2 as number, "ppm")} ppm · ${AIR_LABEL[level].toLowerCase()}`;
+    return r.humidity === null ? undefined : `humidité ${formatNumberOnly(r.humidity, "%")} %`;
+  };
+  return (
+    <Surface>
+      <SurfaceHead
+        icon={<IconWeather size={18} style={{ color: "var(--series-1)" }} />}
+        title="Air & météo"
+        aside={worst ? <Status tone={AIR_TONE[worst]}>{AIR_LABEL[worst]}</Status> : null}
+      />
+      <div className="home-weather">
+        {readings.map((r) => (
+          <MetricTile
+            key={r.id}
+            label={r.outdoor ? `${r.label} · dehors` : r.label}
+            value={r.temperature === null ? "—" : `${formatNumberOnly(r.temperature, "°C")}°`}
+            meta={meta(r)}
+            tone={!r.outdoor && !r.offline && airLevel(r.co2) === "good" ? "good" : undefined}
+          />
+        ))}
+      </div>
+      <Link to="/meteo" className="ds-link">
+        Air & météo →
+      </Link>
+    </Surface>
+  );
+}
+
 /** Appareils à signaler (cycle en cours, terminé, en erreur, porte ouverte…) ; les autres restent discrets. */
 function NoteworthyAppliances({ index, appliances }: { index: Map<string, Latest>; appliances: Equipment[] }) {
   const shown = appliances.filter((a) => isNoteworthy(a, metricsOf(index, a.id)));
@@ -325,6 +364,7 @@ export function Overview() {
           <HotWaterCard index={index} loading={loading} cycles={cycles} />
           <EnergyCard />
         </div>
+        <WeatherCard equipment={equipment.data} index={index} />
       </div>
     </>
   );

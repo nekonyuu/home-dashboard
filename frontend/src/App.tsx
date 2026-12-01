@@ -15,6 +15,7 @@ import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
 import { System } from "./pages/System";
 import { Tablet } from "./pages/Tablet";
+import { Weather } from "./pages/Weather";
 
 export function makeQueryClient() {
   return new QueryClient({
@@ -43,6 +44,7 @@ export const routes = [
       { path: "maison/*", element: <Navigate to="/" replace /> },
       { path: "historique", element: <History /> },
       { path: "energie", element: <Energy /> },
+      { path: "meteo", element: <Weather /> },
       { path: "systeme", element: <System /> },
       { path: "plus", element: <More /> },
       { path: "design", element: <DesignSystem /> },

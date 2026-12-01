@@ -9,7 +9,9 @@ Dashboard perso de la maison (dépôt `home-dashboard`, multi-fournisseurs). Sou
 Phases 0 à 5 terminées (`PLAN.md` §12) : collecte, API, front, image Docker publiée par la CI, en service sur le NAS.
 Phase 6 (commandes) optionnelle.
 Extension LG ThinQ (lave-linge, lave-vaisselle, frigo) : adaptateur, config optionnelle (`THINQ_*`), pages Maison faits ;
-détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS (PAT dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
+détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS (PAT dans `.env`).
+Extension station météo Netatmo (base, extérieur, pièces) : adaptateur, config optionnelle (`NETATMO_*`), page Air & météo faits ;
+détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
 
 ## Environnement et commandes
 - Outils gérés par **mise** (`mise.toml` : Python 3.12, Node 22, uv) : `mise install` à la racine.
@@ -38,6 +40,15 @@ détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS 
   `gateway.py`, `semantics.yaml` (chemins dans l'état, codes d'enum **persistés** : ne jamais les changer). Indépendant de Magellan
   (contrat import-linter). `app/application/composite.py` : Atlantic = principal (son erreur fait échouer le cycle), ThinQ =
   secondaire (sa panne est journalisée et ignorée). PAT refusé = arrêt définitif ; 1222 = appareil hors ligne (normal).
+- `backend/app/adapters/outbound/netatmo/` : Netatmo Connect (`read_station`), mêmes ports, secondaire comme ThinQ ; indépendant des deux
+  autres (contrat import-linter). Modules **découverts à chaque lecture** (`getstationsdata`), reconnus par `type`
+  (`NAMain`, `NAModule1` extérieur, `NAModule4` intérieur ; autres types ignorés tant qu'absents de `semantics.yaml`), nommés par
+  `module_name`, id stable `weather_<hash de l'adresse>` : une sonde ajoutée apparaît seule. Le refresh token **tourne** : persisté
+  en base (`provider_token`, port `TokenStore`) avant tout autre appel ; `NETATMO_REFRESH_TOKEN` n'amorce que le premier démarrage
+  (ou repart si le jeton enregistré est refusé) ; il contient un `|` : le guillemeter dans `.env`.
+  Historique : port `MeasurementHistory` + cas d'usage `BackfillMeasurements` : seuls les **intervalles sans point** de la fenêtre
+  (`NETATMO_HISTORY_DAYS`, 30) sont demandés à `getmeasure` (pages de 1024), au démarrage, chaque jour, après panne et dès qu'un
+  équipement nouveau apparaît ; un trou que Netatmo ne couvre pas reste un trou.
 - `backend/app/adapters/outbound/sqlite/` : **seul** accès `aiosqlite`/`sqlite3` ; migrations `migrations/NNNN_*.sql` + `PRAGMA user_version`.
 - `backend/app/adapters/outbound/fake/` : implémentations en mémoire pour les tests.
 - `backend/app/adapters/inbound/` : `http/` (**seul** import de FastAPI), `scheduler.py`, `cli.py`.
@@ -71,7 +82,7 @@ détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS 
 4. Côté front : couleur fixe dans `frontend/src/lib/palette.ts`, traduction d'enum dans `frontend/src/lib/format.ts` si besoin.
 
 ## API HTTP (lecture seule, `backend/app/adapters/inbound/http/routes.py`)
-`/api/health` (toujours 200, état dans le corps), `/api/equipment`, `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
+`/api/health` (toujours 200, état dans le corps), `/api/equipment` (avec `first_seen`), `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
 `/api/gaps`, `/api/energy`, `/api/energy/tariff-split` (404 si `OFF_PEAK_HOURS=off`), `/api/energy/power?day=` (puissance moyenne par intervalle de relevé, dérivée des compteurs 57/59 : `PowerDeriver`, rien n'est stocké ; intervalle > 1 h avec énergie = `watts` nul, jamais réparti), `/api/cycles`, `/api/schedule` (programme hebdo de `room_1`, 404 tant qu'il n'est pas reçu). Instants en secondes epoch UTC ; libellés et unités viennent de `MetricCatalog`, le front ne voit
 jamais de `capabilityId`. Repli SPA pour toute route non-API.
 
@@ -81,7 +92,10 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
   Énergie (`/energie`, toujours visible, état vide explicite) · Appareils (`/appareils` = `Home`, puces vers
   `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
-  Mobile : onglets Maison, Chauffage, Eau chaude, Énergie, Plus (`/plus` = `More` : appareils, historique, système, tablette).
+  Air & météo (`/meteo`, `pages/Weather`) : entre Énergie et Appareils, visible seulement si la station est connectée (modules Netatmo
+  découverts) ; une couleur **par module**, stable (rang de découverte `first_seen`, `lib/weather.ts`) ; CO₂ : sain ≤ 800 ppm,
+  à aérer ≤ 1 500, confiné au-delà. Carte « Air & météo » sur Maison. Les modules météo n'alertent jamais (bandeau, Système).
+  Mobile : onglets Maison, Chauffage, Eau chaude, Énergie, Plus (`/plus` = `More` : météo, appareils, historique, système, tablette).
   `/maison` redirige vers `/`.
   - Maison : salutation selon l'heure, `HouseScene` (coupe de la maison, ciel jour/nuit, phrase de résumé
     `lib/house.ts`, pastille « Tout fonctionne » via `useSystemState`, partagé avec le bandeau d'alerte), appareils à

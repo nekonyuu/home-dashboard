@@ -163,3 +163,14 @@ async def test_history_errors_surface_as_domain_errors(env):
 
 async def test_history_max_days(env):
     assert env[3].max_days == 30
+
+
+async def test_history_keeps_a_provider_hole_as_a_hole(env):
+    client, _, gw, history = env
+    outdoor = (await gw.list_equipment())[1].id
+    start = NOW.epoch - 3 * 86400
+    first, second = range(start, start + 4 * 1800, 1800), range(start + 20 * 1800, start + 24 * 1800, 1800)
+    client.series["device-2"] = [(t, [5.0, 90]) for t in [*first, *second]]
+    points = await history.fetch_measurements(outdoor, Instant(start - 1), NOW)
+    instants = sorted({p.instant.epoch for p in points})
+    assert instants == [*first, *second]  # rien n'est comblé ni décalé entre les deux plages

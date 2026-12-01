@@ -1,3 +1,5 @@
+import type { Series } from "../api/types";
+
 // Couleur fixe par mesure : une série garde sa couleur quels que soient les filtres
 // (règle « la couleur suit l'entité, jamais son rang »). Les consignes reprennent la
 // teinte de la mesure qu'elles pilotent, en pointillé.
@@ -30,10 +32,26 @@ const STYLES: Record<string, SeriesStyle> = {
   fridge_setpoint: { color: "--series-1", dashed: true },
   freezer_setpoint: { color: "--series-7", dashed: true },
   remaining_minutes: { color: "--series-3" },
+  // station Netatmo : la couleur d'un graphique suit le module (voir `lib/weather.ts`) ; ces teintes servent aux
+  // pages qui montrent la mesure seule (historique, tuiles)
+  temperature: { color: "--series-3" },
+  humidity: { color: "--series-1" },
+  co2: { color: "--series-4" },
+  noise: { color: "--series-7" },
+  pressure: { color: "--series-6" },
+  battery: { color: "--series-5" },
 };
 
 export function styleFor(metric: string): SeriesStyle {
   return STYLES[metric] ?? { color: "--series-1" };
+}
+
+/** Série tracée : `color` (variable CSS) remplace la teinte de la mesure quand la couleur suit une entité (un module). */
+export type ColoredSeries = Series & { color?: string };
+
+export function styleOf(s: { metric: string; color?: string }): SeriesStyle {
+  const base = styleFor(s.metric);
+  return s.color ? { ...base, color: s.color } : base;
 }
 
 export function cssVar(name: string): string {

@@ -81,6 +81,11 @@ export const IconOutdoor = (p: P) => (
     <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
   </Svg>
 );
+export const IconWeather = (p: P) => (
+  <Svg {...p}>
+    <path d="M7.5 18h9.8a3.7 3.7 0 0 0 .5-7.36A5.5 5.5 0 0 0 7.2 9.6 4.2 4.2 0 0 0 7.5 18Z" />
+  </Svg>
+);
 export const IconGauge = (p: P) => (
   <Svg {...p}>
     <path d="M4.5 17a8.5 8.5 0 1 1 15 0" />

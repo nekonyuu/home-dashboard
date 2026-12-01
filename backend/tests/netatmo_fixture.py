@@ -57,6 +57,11 @@ class FixtureClient:
             raise self.fail_with
         self.measure_calls.append((module_id or device_id, begin, end))
         rows = [(t, r) for t, r in self.series.get(module_id or device_id, []) if begin <= t <= end][:limit]
-        if not rows:
-            return []
-        return [{"beg_time": rows[0][0], "step_time": 1800, "value": [r for _, r in rows]}]
+        # comme l'API : un bloc par plage continue, `beg_time` repart après un trou
+        blocks: list[dict[str, Any]] = []
+        for t, row in rows:
+            if blocks and t == blocks[-1]["beg_time"] + len(blocks[-1]["value"]) * 1800:
+                blocks[-1]["value"].append(row)
+            else:
+                blocks.append({"beg_time": t, "step_time": 1800, "value": [row]})
+        return blocks

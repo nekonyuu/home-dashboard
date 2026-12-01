@@ -58,9 +58,9 @@ export function formatDuration(seconds: number): string {
   return `${Math.round(h / 24)} j`;
 }
 
-/** Nombre seul, avec la précision qui convient à son unité (°C et bar au dixième, sinon 2 décimales sous 100). */
+/** Nombre seul, avec la précision qui convient à son unité (°C, bar et hPa au dixième, sinon 2 décimales sous 100). */
 export function formatNumberOnly(value: number, unit?: string | null): string {
-  const digits = unit === "°C" || unit === "bar" ? 1 : Math.abs(value) >= 100 ? 0 : 2;
+  const digits = unit === "°C" || unit === "bar" || unit === "hPa" ? 1 : Math.abs(value) >= 100 ? 0 : 2;
   return num(digits).format(value);
 }
 

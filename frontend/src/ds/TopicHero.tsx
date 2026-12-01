@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 
-export type HeroTone = "heat" | "dhw" | "energy" | "home" | "history" | "system";
+export type HeroTone = "heat" | "dhw" | "energy" | "home" | "history" | "system" | "weather";
 
 // Couleur de chaque thème : celle de la mesure principale de la page (la couleur suit la mesure).
 const TONE_COLOR: Record<HeroTone, string> = {
@@ -8,6 +8,7 @@ const TONE_COLOR: Record<HeroTone, string> = {
   dhw: "--series-2",
   energy: "--series-1",
   home: "--series-7",
+  weather: "--series-1",
   history: "--series-1",
   system: "--text-3",
 };
@@ -59,6 +60,15 @@ function Art({ tone }: { tone: HeroTone }) {
           <line x1="112" y1="56" x2="176" y2="56" />
           <line x1="124" y1="30" x2="124" y2="44" className="strong" />
           <line x1="124" y1="68" x2="124" y2="90" className="strong" />
+        </svg>
+      );
+    case "weather":
+      return (
+        <svg {...common}>
+          <path d="M44 100h82a24 24 0 0 0 3-47.8A34 34 0 0 0 62 46a27 27 0 0 0-18 54z" />
+          <path d="M154 60V30a9 9 0 0 1 18 0v30a15 15 0 1 1-18 0z" />
+          <line x1="163" y1="44" x2="163" y2="72" className="strong" />
+          <path d="M60 116v10M84 116v14M108 116v10" className="strong" />
         </svg>
       );
     case "history":

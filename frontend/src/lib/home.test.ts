@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Equipment, Latest } from "../api/types";
 import { cyclePhase, cycleProgress, delayedStartMinutes, formatMinutes, homeAppliances, isHomeKind, isNoteworthy } from "./home";
 
-const eq = (id: string, kind: string): Equipment => ({ id, label: id, kind, available: true, last_seen: 0, metrics: [] });
+const eq = (id: string, kind: string): Equipment => ({ id, label: id, kind, available: true, first_seen: 0, last_seen: 0, metrics: [] });
 
 describe("cyclePhase", () => {
   it("classe les codes d'état par phase", () => {
@@ -70,7 +70,7 @@ describe("delayedStartMinutes", () => {
 });
 
 describe("isNoteworthy", () => {
-  const eq = (kind: string, available: boolean | null = true): Equipment => ({ id: kind, label: kind, kind, available, last_seen: null, metrics: [] });
+  const eq = (kind: string, available: boolean | null = true): Equipment => ({ id: kind, label: kind, kind, available, first_seen: null, last_seen: null, metrics: [] });
   const values = (v: Record<string, unknown>) => (m: string) => (m in v ? ({ value: v[m] } as Latest) : undefined);
   it("signale un lavage en cours, terminé, en erreur ou différé", () => {
     for (const code of [2, 4, 5, 9]) expect(isNoteworthy(eq("washer"), values({ run_state: code }))).toBe(true);
