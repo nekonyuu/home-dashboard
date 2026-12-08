@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import itertools
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
@@ -173,23 +173,34 @@ class SeriesAggregator:
                 spans = any(g.overlaps(prev.instant, cur.instant) for g in gaps)
                 increments.append((cur.instant.epoch, inc, spans))
 
+        # Segments et mesures sont triés : un balayage linéaire (pointeur + bisect) suffit,
+        # là où parcourir toute la série pour chaque bucket est quadratique (30 j en pas d'1 h).
+        sample_times = [m.instant.epoch for m in series]
+        increment_times = [t for t, _, _ in increments]
         buckets = []
+        first = 0
         for lo, hi in bucket_bounds(start, end, size, self._tz):
             weighted = covered = 0.0
             values: list[float] = []
             last: float | None = None
-            for s in segments:
+            while first < len(segments) and segments[first].end <= lo.epoch:
+                first += 1
+            for s in itertools.islice(segments, first, None):
+                if s.start >= hi.epoch:
+                    break
                 a, b = max(s.start, lo.epoch), min(s.end, hi.epoch)
                 if b > a:
                     weighted += s.value * (b - a)
                     covered += b - a
                     values.append(s.value)
                     last = s.value
-            samples = sum(1 for m in series if lo <= m.instant < hi)
+            samples = bisect_left(sample_times, hi.epoch) - bisect_left(sample_times, lo.epoch)
             delta: float | None = None
             spans_gap = False
             if cumulative:
-                inside = [(inc, sp) for t, inc, sp in increments if lo.epoch <= t < hi.epoch]
+                i0 = bisect_left(increment_times, lo.epoch)
+                i1 = bisect_left(increment_times, hi.epoch)
+                inside = [(inc, sp) for _, inc, sp in increments[i0:i1]]
                 if inside:
                     delta = round(sum(inc for inc, _ in inside), 9)
                     spans_gap = any(sp for _, sp in inside)
