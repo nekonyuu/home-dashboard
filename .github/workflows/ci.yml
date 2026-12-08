@@ -81,6 +81,24 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Les `RUN --mount=type=cache` du Dockerfile ne sont pas exportés par `cache-to: type=gha` :
+      # on les restaure/sauvegarde via actions/cache, injectés dans BuildKit par buildkit-cache-dance.
+      - id: mount-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            npm-cache
+            uv-cache
+          key: buildkit-mounts-${{ hashFiles('frontend/package-lock.json', 'backend/uv.lock', 'Dockerfile') }}
+          restore-keys: buildkit-mounts-
+      - uses: reproducible-containers/buildkit-cache-dance@v3
+        with:
+          cache-map: |
+            {
+              "npm-cache": "/root/.npm",
+              "uv-cache": "/root/.cache/uv"
+            }
+          skip-extraction: ${{ steps.mount-cache.outputs.cache-hit }}
       # amd64 pour les NAS Ugreen DXP (x86-64) ; arm64 si le modèle est ARM.
       # Les PR construisent l'image sans la publier.
       - uses: docker/build-push-action@v6
