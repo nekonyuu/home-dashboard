@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom";
 
-import { REFRESH_MS } from "./api/hooks";
+import { makeQueryClient } from "./api/queryClient";
 import { Layout } from "./components/Layout";
 import { Appliance } from "./pages/Appliance";
 import { DesignSystem } from "./pages/DesignSystem";
@@ -16,19 +16,6 @@ import { Overview } from "./pages/Overview";
 import { System } from "./pages/System";
 import { Tablet } from "./pages/Tablet";
 import { Weather } from "./pages/Weather";
-
-export function makeQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        refetchInterval: REFRESH_MS,
-        refetchOnWindowFocus: true,
-        staleTime: 30_000,
-        retry: 1,
-      },
-    },
-  });
-}
 
 export const routes = [
   {

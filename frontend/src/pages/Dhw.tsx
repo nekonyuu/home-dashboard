@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { useCycles, useEnergy, useLatest, useSeries } from "../api/hooks";
+import { useCycles, useEnergy, useLatest, useLiveRefresh, useSeries } from "../api/hooks";
 import { ChartCard } from "../components/charts";
 import { CyclesCard } from "../components/CyclesCard";
 import { IconClock, IconDrop, IconThermo } from "../components/icons";
@@ -25,6 +25,7 @@ const WEEK = 7;
 const DAY = 86_400;
 
 export function Dhw() {
+  useLiveRefresh();
   const latest = useLatest();
   const index = indexLatest(latest.data);
   const period = usePreset("24h");

@@ -1,8 +1,10 @@
 import "./Tablet.css";
 
+import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
+import { makeQueryClient } from "../api/queryClient";
 import { useCycles, useEnergy, useEquipment, useLatest } from "../api/hooks";
 import type { Latest } from "../api/types";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
@@ -21,6 +23,9 @@ import { latestEnergyDay } from "../lib/tablet";
 const clockFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" });
 const WEEK = 7 * 86_400;
+// La tablette ne déclenche aucune relève du cloud : elle relit seulement les données du serveur, toutes les 5 minutes.
+const TABLET_REFRESH_MS = 300_000;
+const tabletClient = makeQueryClient(TABLET_REFRESH_MS);
 
 function useNow(): Date {
   const [now, setNow] = useState(() => new Date());
@@ -51,6 +56,14 @@ function SystemStatus({ errors }: { errors: number }) {
 }
 
 export function Tablet() {
+  return (
+    <QueryClientProvider client={tabletClient}>
+      <TabletScreen />
+    </QueryClientProvider>
+  );
+}
+
+function TabletScreen() {
   const now = useNow();
   const latest = useLatest();
   const equipment = useEquipment();
