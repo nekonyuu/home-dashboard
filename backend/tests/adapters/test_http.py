@@ -510,3 +510,19 @@ def test_energy_power(world, client):
     assert past["to"] == paris(2026, 10, 18).epoch and past["series"][0]["intervals"] == []
     assert client.get("/api/energy/power", params={"day": "2026-10-19"}).status_code == 400
     assert client.get("/api/energy/power", params={"day": "nope"}).status_code == 400
+
+
+def test_refresh_delegates_with_minimum_age(world):
+    seen = []
+
+    async def refresh(min_age):
+        seen.append(min_age)
+        return "refreshed"
+
+    world.api.refresh = refresh
+    r = TestClient(world.app()).post("/api/refresh")
+    assert r.status_code == 200 and r.json() == {"status": "refreshed"} and seen == [60]
+
+
+def test_refresh_unavailable_without_scheduler(client):
+    assert client.post("/api/refresh").json() == {"status": "unavailable"}

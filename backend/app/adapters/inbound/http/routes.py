@@ -26,6 +26,7 @@ from app.adapters.inbound.http.schemas import (
     PowerIntervalOut,
     PowerOut,
     PowerSeriesOut,
+    RefreshOut,
     ScheduleDayOut,
     ScheduleOut,
     SeriesOut,
@@ -47,6 +48,8 @@ MAX_RANGE_DAYS = {BucketSize.FIVE_MINUTES: 7, BucketSize.HOUR: 400, BucketSize.D
 MAX_ENERGY_DAYS = 3660
 MAX_CYCLE_DAYS = 400
 MAX_TARIFF_DAYS = 400
+# une page qui s'ouvre ne déclenche pas de relève si la dernière date de moins de 60 s
+REFRESH_MIN_AGE = 60
 
 Api = Annotated[HttpApi, Depends(api)]
 
@@ -137,6 +140,14 @@ async def health(a: Api) -> HealthOut:
         db_size_bytes=h.db_size_bytes,
         recent_gaps=[gap_out(g) for g in h.recent_gaps],
     )
+
+
+@router.post("/refresh", response_model=RefreshOut)
+async def refresh(a: Api) -> RefreshOut:
+    """Relève immédiate du cloud (ouverture de la Maison ou du Chauffage), limitée à une par minute."""
+    if a.refresh is None:
+        return RefreshOut(status="unavailable")
+    return RefreshOut(status=await a.refresh(REFRESH_MIN_AGE))
 
 
 @router.get("/equipment", response_model=list[EquipmentOut])

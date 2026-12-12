@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { useCycles, useEnergy, useEquipment, useLatest } from "../api/hooks";
+import { useCycles, useEnergy, useEquipment, useLatest, useLiveRefresh } from "../api/hooks";
 import type { Equipment, Latest } from "../api/types";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
 import { IconBolt, IconDrop, IconFlame, IconWeather } from "../components/icons";
@@ -281,6 +281,7 @@ function NoteworthyAppliances({ index, appliances }: { index: Map<string, Latest
 }
 
 export function Overview() {
+  useLiveRefresh();
   const latest = useLatest();
   const equipment = useEquipment();
   const index = indexLatest(latest.data);
