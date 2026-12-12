@@ -181,3 +181,48 @@ async def test_backfill_failure_does_not_stop_collection():
     s, collect, *_ = make([], backfill=Job(fail=True), max_cycles=2)
     await run_until_done(s)
     assert collect.calls == 2
+
+
+def refreshable(outcomes=(), *, now=None):
+    """Scheduler dont la boucle n'a pas démarré : on pilote refresh() à la main."""
+    s, collect, *_ = make(list(outcomes))
+    clock = now if now is not None else {"t": 1000.0}
+    s._monotonic = lambda: clock["t"]
+    s.state.running = True
+    return s, collect, clock
+
+
+async def test_refresh_collects_then_throttles_within_min_age():
+    s, collect, clock = refreshable()
+    assert await s.refresh(60) == "refreshed"
+    clock["t"] += 30
+    assert await s.refresh(60) == "recent"
+    clock["t"] += 31
+    assert await s.refresh(60) == "refreshed"
+    assert collect.calls == 2
+
+
+async def test_refresh_is_skipped_during_backoff_or_when_stopped():
+    s, collect, _ = refreshable()
+    s.state.consecutive_failures = 1
+    assert await s.refresh(60) == "unavailable"
+    s.state.consecutive_failures = 0
+    s.state.stopped_reason = "credentials"
+    assert await s.refresh(60) == "unavailable"
+    assert collect.calls == 0
+
+
+async def test_refresh_failure_is_reported_not_raised_and_credentials_stop_for_good():
+    s, _, clock = refreshable([ProviderUnavailable("503")])
+    assert await s.refresh(60) == "failed"
+    clock["t"] += 100
+    s2, _, _ = refreshable([CredentialsRejected("invalid_grant")])
+    assert await s2.refresh(60) == "unavailable"
+    assert s2.state.stopped_reason == "credentials" and not s2.state.running
+    assert await s2.refresh(60) == "unavailable"
+
+
+async def test_concurrent_refreshes_collect_once():
+    s, collect, _ = refreshable()
+    results = await asyncio.gather(s.refresh(60), s.refresh(60))
+    assert sorted(results) == ["recent", "refreshed"] and collect.calls == 1

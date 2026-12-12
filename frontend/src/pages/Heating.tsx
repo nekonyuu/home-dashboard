@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 
-import { useLatest, usePower, useSchedule, useSeries, useTariffSplit } from "../api/hooks";
+import { useLatest, useLiveRefresh, usePower, useSchedule, useSeries, useTariffSplit } from "../api/hooks";
 import { ChartCard } from "../components/charts";
 import { HeatingPowerCard } from "../components/HeatingPowerCard";
 import { IconGauge, IconOutdoor, IconThermo } from "../components/icons";
@@ -67,6 +67,7 @@ function WaterCharts({ period }: { period: ReturnType<typeof usePreset> }) {
 }
 
 export function Heating() {
+  useLiveRefresh();
   const latest = useLatest();
   const index = indexLatest(latest.data);
   const period = usePreset("24h");

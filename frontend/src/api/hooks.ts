@@ -1,9 +1,31 @@
-import { keepPreviousData, useQueries, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { api } from "./client";
 import type { BucketSize, Series } from "./types";
 
 export const REFRESH_MS = 60_000;
+
+/**
+ * Relève le cloud à l'ouverture de la page (le serveur limite à une relève par minute et respecte
+ * ses temps d'attente), puis recharge les données affichées. Silencieux en cas d'échec : les
+ * dernières valeurs enregistrées restent affichées.
+ */
+export function useLiveRefresh() {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    let active = true;
+    api
+      .refresh()
+      .then((r) => {
+        if (active && r.status === "refreshed") void queryClient.invalidateQueries();
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [queryClient]);
+}
 
 export const useHealth = () => useQuery({ queryKey: ["health"], queryFn: api.health });
 export const useEquipment = () => useQuery({ queryKey: ["equipment"], queryFn: api.equipment });

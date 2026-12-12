@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import logging
 import random
+import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -66,6 +67,7 @@ class Scheduler:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         rand: Callable[[], float] = random.random,
         today: Callable[[], date] = lambda: datetime.now(PARIS).date(),
+        monotonic: Callable[[], float] = time.monotonic,
     ) -> None:
         self._collect = collect
         self._catch_up = catch_up
@@ -76,6 +78,9 @@ class Scheduler:
         self._sleep = sleep
         self._rand = rand
         self._today = today
+        self._monotonic = monotonic
+        self._last_attempt: float | None = None
+        self._refresh_lock = asyncio.Lock()
         self._last_daily: date | None = None
         self._task: asyncio.Task[None] | None = None
         self.state = SchedulerState()
@@ -109,6 +114,7 @@ class Scheduler:
         while True:
             error: BaseException | None = None
             try:
+                self._last_attempt = self._monotonic()
                 result = await self._collect.run()
                 daily = self._last_daily != self._today()
                 if result.recovered_after_failure or daily:
@@ -141,6 +147,38 @@ class Scheduler:
             delay *= 1 + JITTER * (2 * self._rand() - 1)
             self.state.next_delay_seconds = delay
             await self._sleep(delay)
+
+    async def refresh(self, min_age: float) -> str:
+        """Relève le cloud tout de suite (chargement d'une page), sans jamais forcer la main au fournisseur.
+
+        « recent » : une relève a eu lieu il y a moins de ``min_age`` s (ou une est en cours), rien n'est refait.
+        « unavailable » : collecte arrêtée, ou en attente après un échec (backoff / 429 à respecter).
+        « failed » : la relève a échoué (déjà journalisée) ; la boucle reprend sa politique de retry.
+        """
+        if not self.state.running or self.state.stopped_reason or self.state.consecutive_failures > 0:
+            return "unavailable"
+        if self._refresh_lock.locked():
+            return "recent"
+        async with self._refresh_lock:
+            now = self._monotonic()
+            if self._last_attempt is not None and now - self._last_attempt < min_age:
+                return "recent"
+            self._last_attempt = now
+            try:
+                await self._collect.run()
+            except CredentialsRejected:
+                log.error("Identifiants Cozytouch refusés : collecte arrêtée, aucune nouvelle tentative")
+                self.state.stopped_reason = "credentials"
+                self.state.running = False
+                if self._task is not None:
+                    self._task.cancel()
+                return "unavailable"
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                log.warning("Relève à la demande en échec : %s", exc)
+                return "failed"
+            return "refreshed"
 
     async def _guarded(self, name: str, job: Awaitable[object]) -> None:
         """Une tâche annexe en échec est journalisée sans interrompre la collecte."""

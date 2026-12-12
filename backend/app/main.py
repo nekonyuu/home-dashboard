@@ -302,6 +302,7 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
             get_schedule=container.get_schedule,
             scheduler_state=lambda: container.scheduler.state,
             clock=container.clock,
+            refresh=container.scheduler.refresh,
         )
         if start_scheduler:
             container.scheduler.start()

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -40,6 +40,8 @@ class HttpApi:
     # renvoie un objet avec running, stopped_reason, consecutive_failures, next_delay_seconds
     scheduler_state: Callable[[], Any]
     clock: Clock
+    # relève à la demande (min_age en secondes) -> refreshed | recent | unavailable | failed
+    refresh: Callable[[float], Awaitable[str]] | None = None
 
 
 def api(request: Request) -> HttpApi:

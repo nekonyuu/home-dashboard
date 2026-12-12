@@ -26,7 +26,19 @@ async function get<T>(path: string, params: Record<string, string | number | und
   return res.json() as Promise<T>;
 }
 
+async function post<T>(path: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: { Accept: "application/json" } });
+  } catch {
+    throw new ApiError(0, "Serveur injoignable");
+  }
+  if (!res.ok) throw new ApiError(res.status, `Erreur HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
 export const api = {
+  refresh: () => post<{ status: "refreshed" | "recent" | "unavailable" | "failed" }>("/api/refresh"),
   health: () => get<Health>("/api/health"),
   equipment: () => get<Equipment[]>("/api/equipment"),
   latest: (equipment?: string) => get<Latest[]>("/api/latest", { equipment }),

@@ -25,6 +25,10 @@ class PollerOut(BaseModel):
     next_poll_in_seconds: float | None
 
 
+class RefreshOut(BaseModel):
+    status: str
+
+
 class LastErrorOut(BaseModel):
     at: int
     message: str | None
