@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import Request
 
 from app.application.ports import Clock
+from app.application.usecases.assignments import GetAssignments, SetAssignment
 from app.application.usecases.queries import (
     GetCycles,
     GetEnergy,
@@ -37,6 +38,8 @@ class HttpApi:
     get_power: GetPower
     get_metrics: GetMetrics
     get_schedule: GetSchedule
+    get_assignments: GetAssignments
+    set_assignment: SetAssignment
     # renvoie un objet avec running, stopped_reason, consecutive_failures, next_delay_seconds
     scheduler_state: Callable[[], Any]
     clock: Clock

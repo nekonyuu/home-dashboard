@@ -5,6 +5,8 @@
   et dernières valeurs réalistes.
 - Station Netatmo SYNTHÉTIQUE (base, extérieur, deux pièces) : 30 jours rattrapés par le vrai chemin de
   rattrapage (`BackfillMeasurements`), avec un trou volontaire de l'extérieur.
+- Prises Meross de démonstration (fixture de la sonde, renommées) : les deux premières sont associées au lave-linge et au
+  lave-vaisselle, avec une puissance SYNTHÉTIQUE calée sur leurs cycles de lavage.
 - 7 jours d'historique SYNTHÉTIQUE (courbes plausibles) et un trou volontaire, pour
   voir les graphiques et les zones hachurées ; température extérieure et consommations
   journalières sur ~75 jours (comparaison mois/mois, degrés-jours). Ces données n'ont rien de réel.
@@ -32,6 +34,7 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 import app.main as main_module  # noqa: E402
+from app.adapters.outbound.meross.mapping import equipment_id_of  # noqa: E402
 from app.config import Settings  # noqa: E402
 from app.domain.model import Gap, GapCause  # noqa: E402
 from app.domain.values import (  # noqa: E402
@@ -45,7 +48,7 @@ from app.domain.values import (  # noqa: E402
     Tariff,
 )
 from app.main import create_app  # noqa: E402
-from tests import magellan_fixture, netatmo_fixture, thinq_fixture  # noqa: E402
+from tests import magellan_fixture, meross_fixture, netatmo_fixture, thinq_fixture  # noqa: E402
 
 DAY = 86400
 PARIS = ZoneInfo("Europe/Paris")
@@ -183,6 +186,43 @@ class DemoNetatmoClient(netatmo_fixture.FixtureClient):
             node["dashboard_data"] = {"time_utc": now - 120, **dict(zip(types, current, strict=False))}
 
 
+# prises de démonstration (uuid de la fixture) associées aux appareils LG de la démo
+DEMO_PLUGS = {"washer": "device-1", "dishwasher": "device-2"}
+DEMO_PLUG_NAMES = {
+    "device-1": "Prise lave-linge",
+    "device-2": "Prise lave-vaisselle",
+    "device-6": "Prise bureau",
+    "device-7": "Prise télévision",
+}
+
+
+class DemoMerossClient(meross_fixture.FixtureClient):
+    """Prises Meross de démonstration : la fixture de la sonde, noms de démo, horodatages ramenés à maintenant."""
+
+    def __init__(self, now: int) -> None:
+        super().__init__()
+        self.now = now
+        for device in self.device_list:
+            device["devName"] = DEMO_PLUG_NAMES.get(device["uuid"], device["devName"])
+
+    async def read(self, uuids, namespaces):
+        out = await super().read(uuids, namespaces)
+        shift = self.now - 30 - meross_fixture.NOW_EPOCH
+        for replies in out.values():
+            for reply in replies.values():
+                reply["header"]["timestamp"] += shift
+                for entry in reply["payload"].get("consumptionx", []):
+                    entry["time"] += shift
+        return out
+
+
+def plug_power(eq: str, minute: int, rnd: random.Random) -> float:
+    """Puissance SYNTHÉTIQUE d'un lavage : chauffe de l'eau (pics), puis moteur ou pompe."""
+    if eq == "washer":
+        return 2050.0 + rnd.gauss(0, 40) if minute < 25 else 180.0 + rnd.gauss(0, 60) + (900 if minute % 30 < 4 else 0)
+    return 1900.0 + rnd.gauss(0, 30) if 8 <= minute < 22 or 38 <= minute < 48 else 95.0 + rnd.gauss(0, 15)
+
+
 def outdoor_base(now: int, t: int) -> float:
     """Température extérieure moyenne SYNTHÉTIQUE d'un instant : ~9 °C aujourd'hui, ~14 °C il y a 75 jours."""
     return 9.0 + (now - t) / DAY * 0.07 + 1.5 * math.sin((now - t) / DAY / 5)
@@ -220,6 +260,10 @@ def home_synthetic(now: int) -> list[Measurement]:
                 for k in range(0, total, 10):
                     out.append(_m(eq, "remaining_minutes", t0 + k * 60, float(total - k), "min"))
                 out.append(_m(eq, "remaining_minutes", t0 + total * 60, 0.0, "min"))
+                plug = equipment_id_of(DEMO_PLUGS[eq]).value
+                for k in range(0, total, 5):
+                    out.append(_m(plug, "power", t0 + k * 60, round(max(plug_power(eq, k, rnd), 0.5), 1), "W"))
+                out.append(_m(plug, "power", t0 + total * 60, 0.6, "W"))
                 # code d'état (semantics.yaml ThinQ) : 2 = en cours, 4 = terminé, 0 = éteint
                 for dt, code in ((0, 2), (total * 60, 4), (total * 60 + 1800, 0)):
                     out.append(_m(eq, "run_state", t0 + dt, code, None))
@@ -262,6 +306,8 @@ async def seed(app) -> None:
     repo = c.collect._measurements  # démo uniquement
     await repo.append(synthetic(now, gap))
     await repo.append(home_synthetic(now))
+    for appliance, uuid in DEMO_PLUGS.items():  # réglage de l'utilisateur, comme depuis le panneau de la page Appareils
+        await c.set_assignment.run(equipment_id_of(uuid), EquipmentId(appliance))
     await c.catch_up._energy.upsert(energy_synthetic(now))  # démo uniquement
     await c.collect._gaps.add(Gap(Instant(gap[0]), Instant(gap[1]), GapCause.PROVIDER_ERROR))
     await c.collect._poll_log.add(PollOutcome.success(Instant(now), 120, 0))
@@ -282,6 +328,8 @@ def main() -> None:
     now = int(datetime.now(PARIS).timestamp())
     netatmo = DemoNetatmoClient(now)
     main_module.NetatmoClient = lambda *a, **k: netatmo  # type: ignore[assignment]
+    meross = DemoMerossClient(now)
+    main_module.MerossClient = lambda *a, **k: meross  # type: ignore[assignment]
     settings = Settings(
         username="demo",
         password="demo",
@@ -292,6 +340,8 @@ def main() -> None:
         thinq_client_id="11111111-2222-4333-8444-555555555555",
         netatmo_client_id="demo",
         netatmo_client_secret="demo",
+        meross_email="demo",
+        meross_password="demo",
         off_peak_hours=((98, 398), (848, 1028)),
     )
     app = create_app(settings, start_scheduler=False)

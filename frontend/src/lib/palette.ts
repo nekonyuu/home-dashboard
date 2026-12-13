@@ -32,6 +32,11 @@ const STYLES: Record<string, SeriesStyle> = {
   fridge_setpoint: { color: "--series-1", dashed: true },
   freezer_setpoint: { color: "--series-7", dashed: true },
   remaining_minutes: { color: "--series-3" },
+  // prises connectées (Meross) : puissance instantanée et consommation du jour
+  power: { color: "--series-6" },
+  voltage: { color: "--series-7" },
+  current: { color: "--series-5" },
+  energy_day: { color: "--series-1" },
   // station Netatmo : la couleur d'un graphique suit le module (voir `lib/weather.ts`) ; ces teintes servent aux
   // pages qui montrent la mesure seule (historique, tuiles)
   temperature: { color: "--series-3" },

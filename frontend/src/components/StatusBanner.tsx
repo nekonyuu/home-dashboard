@@ -1,6 +1,7 @@
 import { useEquipment, useHealth, useLatest } from "../api/hooks";
 import { formatAge, formatDuration, GAP_CAUSES } from "../lib/format";
 import { homeAppliances } from "../lib/home";
+import { plugsOf } from "../lib/plugs";
 import { weatherModules } from "../lib/weather";
 import { freshest } from "../lib/latest";
 import { Alert } from "./ui";
@@ -61,8 +62,10 @@ export function useSystemState(): SystemState {
       },
     };
   }
-  // Un lave-linge éteint ou une sonde météo muette n'est pas une panne : seul l'équipement Atlantic alerte.
-  const home = new Set([...homeAppliances(equipment.data), ...weatherModules(equipment.data)].map((e) => e.id));
+  // Un lave-linge éteint, une sonde météo ou une prise muette n'est pas une panne : seul l'équipement Atlantic alerte.
+  const home = new Set(
+    [...homeAppliances(equipment.data), ...weatherModules(equipment.data), ...plugsOf(equipment.data)].map((e) => e.id),
+  );
   const off = h.equipment.filter((e) => e.available === false && !home.has(e.id));
   if (off.length) {
     return {

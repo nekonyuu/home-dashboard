@@ -90,3 +90,41 @@ def test_lifespan_wires_netatmo_without_network(tmp_path):
     with TestClient(app) as client:
         assert client.get("/api/health").status_code == 200
         assert app.state.container.backfill is not None
+
+
+def test_meross_is_optional_and_secrets_stay_out_of_repr():
+    assert not Settings.from_env(ENV).meross_enabled
+    s = Settings.from_env({**ENV, "MEROSS_EMAIL": "me@example.invalid", "MEROSS_PASSWORD": "pw-789"})
+    assert s.meross_enabled and s.meross_region == "eu"
+    assert not any(x in repr(s) for x in ("me@example.invalid", "pw-789"))
+    assert (
+        Settings.from_env({**ENV, "MEROSS_EMAIL": "a", "MEROSS_PASSWORD": "b", "MEROSS_REGION": "US"}).meross_region
+        == "us"
+    )
+
+
+@pytest.mark.parametrize(
+    "override",
+    [
+        {"MEROSS_EMAIL": "me@example.invalid"},
+        {"MEROSS_PASSWORD": "pw"},
+        {"MEROSS_EMAIL": "a", "MEROSS_PASSWORD": "b", "MEROSS_REGION": "mars"},
+    ],
+)
+def test_invalid_meross_config(override):
+    with pytest.raises(ConfigError):
+        Settings.from_env({**ENV, **override})
+
+
+def test_lifespan_wires_meross_without_network(tmp_path):
+    env = {
+        **ENV,
+        "DB_PATH": str(tmp_path / "pac.db"),
+        "BACKUP_DIR": str(tmp_path / "b"),
+        "MEROSS_EMAIL": "me@example.invalid",
+        "MEROSS_PASSWORD": "pw",
+    }
+    app = create_app(Settings.from_env(env), start_scheduler=False)
+    with TestClient(app) as client:
+        assert client.get("/api/health").status_code == 200
+        assert app.state.container.backfill is not None

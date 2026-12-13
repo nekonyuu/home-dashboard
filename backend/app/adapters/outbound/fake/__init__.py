@@ -1,4 +1,5 @@
 from app.adapters.outbound.fake.repositories import (
+    InMemoryAssignmentRepository,
     InMemoryEnergyRepository,
     InMemoryEquipmentRepository,
     InMemoryGapRepository,
@@ -23,6 +24,7 @@ __all__ = [
     "FakeMeasurementHistory",
     "FakeMetricCatalog",
     "FakeStorageStats",
+    "InMemoryAssignmentRepository",
     "InMemoryEnergyRepository",
     "InMemoryEquipmentRepository",
     "InMemoryGapRepository",

@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Protocol
 
-from app.domain.model import Equipment, Gap
+from app.domain.model import Equipment, Gap, PlugAssignment
 from app.domain.values import Bucket, EnergyDay, EquipmentId, Instant, Measurement, MetricKey, PollOutcome
 
 
@@ -78,3 +78,12 @@ class EnergyRepository(Protocol):
     async def range(self, since: date, until: date) -> list[EnergyDay]: ...
 
     async def latest_day(self) -> date | None: ...
+
+
+class AssignmentRepository(Protocol):
+    async def all(self) -> list[PlugAssignment]: ...
+
+    async def assign(self, plug_id: EquipmentId, appliance_id: EquipmentId | None) -> None:
+        """Associe la prise à l'appareil, ou la dissocie (``None``). Une prise et un appareil n'ont chacun qu'une
+        association : en créer une nouvelle remplace celles qui les concernaient."""
+        ...

@@ -1,5 +1,6 @@
 import { useEquipment, useLatest } from "../api/hooks";
 import { ApplianceCard, ApplianceSwitcher, metricsOf } from "../components/home";
+import { PlugSettings } from "../components/PlugSettings";
 import { Alert, ErrorState, PageHeader } from "../components/ui";
 import { Status, TopicHero } from "../ds";
 import { applianceFacts, appliancesSentence } from "../lib/appliances";
@@ -60,6 +61,7 @@ export function Home() {
             ))}
           </div>
         )}
+        <PlugSettings />
       </div>
     </>
   );

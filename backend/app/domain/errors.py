@@ -29,3 +29,7 @@ class ProviderUnavailable(ProviderError):
     """Panne, maintenance, timeout ou réponse inexploitable : backoff exponentiel."""
 
     kind = ErrorKind.UNAVAILABLE
+
+
+class InvalidAssignment(ValueError):
+    """Association prise / appareil refusée : équipement inconnu ou de mauvais type."""

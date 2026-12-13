@@ -32,6 +32,19 @@ class Equipment:
         self.available = available
 
 
+# Une prise connectée (mesure d'énergie) peut être associée à un appareil de la maison : lave-linge ou lave-vaisselle.
+PLUG_KIND = "smart_plug"
+PLUG_APPLIANCE_KINDS = ("washer", "dishwasher")
+
+
+@dataclass(frozen=True, slots=True)
+class PlugAssignment:
+    """Choix de l'utilisateur : la prise ``plug_id`` alimente l'appareil ``appliance_id`` (une prise par appareil)."""
+
+    plug_id: EquipmentId
+    appliance_id: EquipmentId
+
+
 @dataclass(slots=True)
 class Installation:
     """Agrégat racine : l'ensemble PAC + ballon et ses équipements."""

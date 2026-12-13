@@ -9,11 +9,14 @@ import pytest
 from app.adapters.outbound.fake import FakeEquipmentGateway
 from app.adapters.outbound.magellan.gateway import MagellanGateway
 from app.adapters.outbound.magellan.mapping import Semantics
+from app.adapters.outbound.meross.gateway import MerossGateway
+from app.adapters.outbound.meross.mapping import Semantics as MerossSemantics
 from app.adapters.outbound.system import FixedClock
 from app.domain.errors import ProviderError, ProviderUnavailable
 from app.domain.model import Equipment
 from app.domain.values import EquipmentId, Instant
 from tests import magellan_fixture as fx
+from tests import meross_fixture as meross_fx
 from tests.builders import m
 
 NOW = Instant(fx.fixture()["setupview_1"]["at"])
@@ -34,9 +37,15 @@ def make_magellan():
     return gw, lambda exc: setattr(client, "fail_with", exc)
 
 
-@pytest.fixture(params=["fake", "magellan"])
+def make_meross():
+    client = meross_fx.FixtureClient()
+    gw = MerossGateway(client, MerossSemantics.load(), FixedClock(Instant(meross_fx.NOW_EPOCH)))
+    return gw, lambda exc: setattr(client, "fail_with", exc)
+
+
+@pytest.fixture(params=["fake", "magellan", "meross"])
 def gateway(request):
-    return {"fake": make_fake, "magellan": make_magellan}[request.param]()
+    return {"fake": make_fake, "magellan": make_magellan, "meross": make_meross}[request.param]()
 
 
 async def test_lists_equipment_with_unique_safe_ids(gateway):
@@ -61,8 +70,9 @@ async def test_measurements_belong_to_listed_equipment(gateway):
 
 async def test_measurements_can_be_filtered(gateway):
     gw, _ = gateway
-    ms = await gw.read_measurements([EquipmentId("dhw")])
-    assert ms and {x.equipment_id for x in ms} == {EquipmentId("dhw")}
+    wanted = next(m.equipment_id for m in await gw.read_measurements())
+    ms = await gw.read_measurements([wanted])
+    assert ms and {x.equipment_id for x in ms} == {wanted}
 
 
 async def test_availability_covers_known_equipment(gateway):

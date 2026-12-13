@@ -6,10 +6,23 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
-from app.domain.model import Equipment, Gap
+from app.domain.model import Equipment, Gap, PlugAssignment
 from app.domain.values import Bucket, EnergyDay, EquipmentId, Instant, Measurement, MetricKey, PollOutcome
 
 _SeriesKey = tuple[EquipmentId, MetricKey]
+
+
+class InMemoryAssignmentRepository:
+    def __init__(self) -> None:
+        self._items: dict[EquipmentId, EquipmentId] = {}
+
+    async def all(self) -> list[PlugAssignment]:
+        return [PlugAssignment(p, a) for p, a in self._items.items()]
+
+    async def assign(self, plug_id: EquipmentId, appliance_id: EquipmentId | None) -> None:
+        self._items = {p: a for p, a in self._items.items() if p != plug_id and a != appliance_id}
+        if appliance_id is not None:
+            self._items[plug_id] = appliance_id
 
 
 class InMemoryEquipmentRepository:

@@ -7,6 +7,7 @@ import { Card, PageHeader, Status } from "../components/ui";
 import { Figure, TopicHero } from "../ds";
 import { formatAge, formatBytes, formatDateTime, formatDuration, GAP_CAUSES } from "../lib/format";
 import { isHomeKind } from "../lib/home";
+import { isPlugKind } from "../lib/plugs";
 import { isWeatherKind } from "../lib/weather";
 import { systemSentence } from "../lib/system";
 
@@ -19,7 +20,7 @@ function EquipmentCard() {
     <Card title="Équipements" subtitle="Disponibilité vue par le cloud Atlantic">
       <ul className="list">
         {[...(data ?? [])]
-          .filter((e) => !isHomeKind(e.kind) && !isWeatherKind(e.kind))
+          .filter((e) => !isHomeKind(e.kind) && !isWeatherKind(e.kind) && !isPlugKind(e.kind))
           .sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind))
           .map((e) => (
             <li key={e.id}>
@@ -103,7 +104,7 @@ export function System() {
   const health = useHealth();
   const equipment = useEquipment();
   const h = health.data;
-  const atlantic = (equipment.data ?? []).filter((e) => !isHomeKind(e.kind) && !isWeatherKind(e.kind));
+  const atlantic = (equipment.data ?? []).filter((e) => !isHomeKind(e.kind) && !isWeatherKind(e.kind) && !isPlugKind(e.kind));
   const online = atlantic.filter((e) => e.available !== false).length;
   const gaps = h?.recent_gaps ?? [];
   const last = h?.poller.last_success ?? null;

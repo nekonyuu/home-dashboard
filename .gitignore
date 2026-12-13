@@ -17,3 +17,6 @@ backend/backup/
 backend/discover_thinq_output.json
 backend/discover_netatmo_output.json
 backend/.netatmo_refresh_token
+backend/discover_meross_output.json
+backend/.meross_session
+backend/discover_meross_sample.json
