@@ -26,6 +26,7 @@ détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiant
 - CLI (dans le conteneur : `docker compose exec pac-dashboard python -m app.adapters.inbound.cli ...`) :
   `discover` (1 cycle réel), `catch-up [--since AAAA-MM-JJ]`, `backup`.
 - Sonde LG ThinQ : `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_thinq.py` (même principe).
+- Sonde Meross (prises MSS315, `docs/meross-discovery.md`) : `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_meross.py [--mqtt]`.
 - Sonde phase 0 (appels réels, identifiants dans `../.env`, jamais en ligne de commande) :
   `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_magellan.py` ;
   `--refixture` régénère la fixture anonymisée depuis le dump sans appel réseau.
