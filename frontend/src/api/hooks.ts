@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } f
 import { useEffect } from "react";
 
 import { api } from "./client";
-import type { BucketSize, Series } from "./types";
+import type { BucketSize, Prices, Series } from "./types";
 
 export const REFRESH_MS = 60_000;
 
@@ -72,6 +72,20 @@ export const useCycles = (from: number, to: number) =>
   useQuery({ queryKey: ["cycles", from, to], queryFn: () => api.cycles(from, to), placeholderData: keepPreviousData });
 
 export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api.schedule, retry: false });
+
+export const usePlugEnergy = (from: string, to: string) =>
+  useQuery({ queryKey: ["plug-energy", from, to], queryFn: () => api.plugEnergy(from, to) });
+
+export const usePrices = () => useQuery({ queryKey: ["prices"], queryFn: api.prices });
+
+/** Enregistre les prix du kWh (`null` efface un prix) ; la réponse est la valeur enregistrée. */
+export function useSetPrices() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (prices: Prices) => api.setPrices(prices),
+    onSuccess: (data) => queryClient.setQueryData(["prices"], data),
+  });
+}
 
 export const useAssignments = () => useQuery({ queryKey: ["assignments"], queryFn: api.assignments });
 

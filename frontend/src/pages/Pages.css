@@ -134,10 +134,7 @@
   }
 }
 
-/* ---------- Réglage des prises connectées (page Appareils) ---------- */
-details.tech.plug-settings {
-  padding-bottom: 16px;
-}
+/* ---------- Réglages : prises connectées et prix du kWh ---------- */
 .plug-hint {
   margin: 4px 0 12px;
   color: var(--text-2);
@@ -191,5 +188,57 @@ details.tech.plug-settings {
   .plug-row {
     grid-template-columns: 1fr;
     gap: 4px;
+  }
+}
+
+.price-form {
+  display: grid;
+  gap: 14px;
+}
+.price-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.price-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 550;
+}
+.price-field .meta {
+  font-weight: 400;
+}
+.price-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.price-input input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.price-input input[aria-invalid="true"] {
+  border-color: var(--critical, #c0392b);
+}
+.price-input .unit {
+  color: var(--text-2);
+  white-space: nowrap;
+  font-weight: 400;
+}
+.price-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+@media (max-width: 700px) {
+  .price-fields {
+    grid-template-columns: 1fr;
   }
 }

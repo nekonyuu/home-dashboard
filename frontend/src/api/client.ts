@@ -1,4 +1,4 @@
-import type { Assignment, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
+import type { Assignment, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -68,6 +68,9 @@ export const api = {
   tariffSplit: (from: string, to: string) => get<TariffSplit>("/api/energy/tariff-split", { from, to }),
   energyPower: (day: string) => get<PowerDay>("/api/energy/power", { day }),
   schedule: () => get<Schedule>("/api/schedule"),
+  plugEnergy: (from: string, to: string) => get<PlugEnergyDay[]>("/api/plugs/energy", { from, to }),
+  prices: () => get<Prices>("/api/settings/prices"),
+  setPrices: (prices: Prices) => put<Prices>("/api/settings/prices", prices),
   assignments: () => get<Assignment[]>("/api/assignments"),
   assign: (plugId: string, applianceId: string | null) =>
     put<Assignment[]>(`/api/assignments/${encodeURIComponent(plugId)}`, { appliance_id: applianceId }),

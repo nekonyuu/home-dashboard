@@ -15,6 +15,7 @@ import {
   IconMoon,
   IconMore,
   IconServer,
+  IconSliders,
   IconSun,
   IconTablet,
   IconWeather,
@@ -76,7 +77,7 @@ const NAV: NavItem[] = [
 
 /** Mobile : quatre onglets principaux, le reste derrière « Plus ». */
 const TABS: NavItem[] = [...NAV.slice(0, 4), { to: "/plus", label: "Plus", short: "Plus", icon: <IconMore /> }];
-const MORE_PATHS = ["/plus", "/meteo", "/appareils", "/historique", "/systeme", "/tablette"];
+const MORE_PATHS = ["/plus", "/meteo", "/appareils", "/historique", "/reglages", "/systeme", "/tablette"];
 
 function CollectStatus() {
   const { data, isError } = useHealth();
@@ -117,6 +118,10 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-foot">
+          <NavLink to="/reglages" className="nav-link">
+            <IconSliders />
+            Réglages
+          </NavLink>
           <NavLink to="/systeme" className="nav-link">
             <IconServer />
             Système

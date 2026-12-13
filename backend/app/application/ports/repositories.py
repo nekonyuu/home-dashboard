@@ -80,6 +80,16 @@ class EnergyRepository(Protocol):
     async def latest_day(self) -> date | None: ...
 
 
+class SettingsRepository(Protocol):
+    """Réglages de l'utilisateur, en clé / valeur texte."""
+
+    async def get(self, key: str) -> str | None: ...
+
+    async def put(self, key: str, value: str | None) -> None:
+        """Enregistre la valeur ; ``None`` efface le réglage."""
+        ...
+
+
 class AssignmentRepository(Protocol):
     async def all(self) -> list[PlugAssignment]: ...
 

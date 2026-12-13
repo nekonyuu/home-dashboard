@@ -1,4 +1,4 @@
-"""Routes REST : lecture seule, sauf ``POST /api/refresh`` et ``PUT /api/assignments/{plug_id}`` (PLAN.md §9)."""
+"""Routes REST : lecture seule, sauf ``POST /api/refresh`` et les ``PUT`` d'association de prise et de prix du kWh."""
 
 from __future__ import annotations
 
@@ -23,11 +23,14 @@ from app.adapters.inbound.http.schemas import (
     MetricMetaOut,
     NextTransitionOut,
     OverrideOut,
+    PlugEnergyDayOut,
     PointOut,
     PollerOut,
     PowerIntervalOut,
     PowerOut,
     PowerSeriesOut,
+    PricesIn,
+    PricesOut,
     RefreshOut,
     ScheduleDayOut,
     ScheduleOut,
@@ -38,7 +41,7 @@ from app.adapters.inbound.http.schemas import (
     TransitionOut,
 )
 from app.application.ports import MetricInfo
-from app.domain.errors import InvalidAssignment
+from app.domain.errors import InvalidAssignment, InvalidSetting
 from app.domain.model import Gap, PlugAssignment
 from app.domain.services import PARIS
 from app.domain.values import BucketSize, EquipmentId, Instant, MeasurementValue, MetricKey, ValueType
@@ -416,6 +419,49 @@ async def schedule(a: Api) -> ScheduleOut:
         else None,
         updated_at=view.updated_at.epoch,
     )
+
+
+@router.get("/plugs/energy", response_model=list[PlugEnergyDayOut])
+async def plug_energy(
+    a: Api, from_: Annotated[str | None, Query(alias="from")] = None, to: str | None = None
+) -> list[PlugEnergyDayOut]:
+    """Énergie de chaque prise par jour (kWh), répartie heures creuses / pleines quand les relevés le permettent."""
+    today = datetime.fromtimestamp(a.clock.now().epoch, PARIS).date()
+    until = parse_day(to, "to", today)
+    since = parse_day(from_, "from", until - timedelta(days=30))
+    if since > until:
+        raise bad_request("« from » doit être antérieur ou égal à « to »")
+    if (until - since).days + 1 > MAX_TARIFF_DAYS:
+        raise bad_request(f"période trop longue (maximum {MAX_TARIFF_DAYS} jours)")
+    kwh = lambda wh: None if wh is None else round(wh / 1000, 3)  # noqa: E731
+    return [
+        PlugEnergyDayOut(
+            plug_id=str(d.plug_id),
+            day=d.day.isoformat(),
+            kwh=round(d.wh / 1000, 3),
+            off_peak_kwh=kwh(d.off_peak_wh),
+            peak_kwh=kwh(d.peak_wh),
+            unassigned_kwh=round(d.unassigned_wh / 1000, 3),
+        )
+        for d in await a.get_plug_energy.run(since, until)
+    ]
+
+
+@router.get("/settings/prices", response_model=PricesOut)
+async def prices(a: Api) -> PricesOut:
+    """Prix du kWh en heures creuses et pleines (réglage de l'utilisateur)."""
+    p = await a.get_prices.run()
+    return PricesOut(off_peak=p.off_peak, peak=p.peak)
+
+
+@router.put("/settings/prices", response_model=PricesOut)
+async def set_prices(body: PricesIn, a: Api) -> PricesOut:
+    """Enregistre les prix du kWh ; ``null`` efface un prix. 400 s'il est hors limites (0 à 10 €)."""
+    try:
+        p = await a.set_prices.run(body.off_peak, body.peak)
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    return PricesOut(off_peak=p.off_peak, peak=p.peak)
 
 
 def assignment_out(a: PlugAssignment) -> AssignmentOut:

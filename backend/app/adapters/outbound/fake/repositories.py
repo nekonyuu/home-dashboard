@@ -12,6 +12,20 @@ from app.domain.values import Bucket, EnergyDay, EquipmentId, Instant, Measureme
 _SeriesKey = tuple[EquipmentId, MetricKey]
 
 
+class InMemorySettingsRepository:
+    def __init__(self) -> None:
+        self._items: dict[str, str] = {}
+
+    async def get(self, key: str) -> str | None:
+        return self._items.get(key)
+
+    async def put(self, key: str, value: str | None) -> None:
+        if value is None:
+            self._items.pop(key, None)
+        else:
+            self._items[key] = value
+
+
 class InMemoryAssignmentRepository:
     def __init__(self) -> None:
         self._items: dict[EquipmentId, EquipmentId] = {}

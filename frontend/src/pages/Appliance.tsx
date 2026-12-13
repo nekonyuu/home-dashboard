@@ -202,7 +202,7 @@ export function Appliance() {
         <History equipment={current} plug={plug} />
         {hasFreePlug && (
           <p className="meta">
-            Aucune prise associée à cet appareil. <Link to="/appareils">Réglage des prises</Link>
+            Aucune prise associée à cet appareil. <Link to="/reglages">Régler les prises</Link>
           </p>
         )}
       </div>

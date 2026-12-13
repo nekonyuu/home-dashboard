@@ -3,12 +3,12 @@ import type { Equipment } from "../api/types";
 import { indexLatest } from "../lib/latest";
 import { applianceFor, assignableAppliances, formatPower, plugChoiceLabel, plugFor, plugReadings, plugsOf } from "../lib/plugs";
 import { metricsOf } from "./home";
-import { ErrorState } from "./ui";
+import { Card, ErrorState } from "./ui";
 
 const NONE = "";
 
 /**
- * Réglage des prises connectées : à quel lave-linge ou lave-vaisselle chaque prise est branchée.
+ * Réglage des prises connectées (page Réglages) : à quel lave-linge ou lave-vaisselle chaque prise est branchée.
  * Le choix est enregistré par le serveur dès qu'on change la liste ; la puissance en direct aide à reconnaître une prise
  * (allumer l'appareil, regarder laquelle consomme).
  */
@@ -19,7 +19,7 @@ export function PlugSettings() {
   const assign = useAssign();
   const appliances = assignableAppliances(equipment.data);
   const plugs = plugsOf(equipment.data);
-  if (equipment.isPending || appliances.length === 0) return null;
+  if (equipment.isPending) return <div className="card skeleton" style={{ minHeight: 160 }} />;
 
   const index = indexLatest(latest.data);
   const powerOf = (plug: Equipment) => plugReadings(plug, metricsOf(index, plug.id)).power;
@@ -27,15 +27,14 @@ export function PlugSettings() {
   const configured = (assignments.data ?? []).length;
 
   return (
-    <details className="card tech plug-settings" open={plugs.length > 0 && configured === 0}>
-      <summary>
-        <span className="tech-title">Réglage des prises</span>
-        <span className="tech-hint">
-          {plugs.length === 0
-            ? "aucune prise détectée"
-            : `${configured} sur ${appliances.length} appareil${appliances.length > 1 ? "s" : ""} équipé${appliances.length > 1 ? "s" : ""}`}
-        </span>
-      </summary>
+    <Card
+      title="Prises connectées"
+      subtitle={
+        plugs.length === 0
+          ? "Aucune prise détectée"
+          : `${configured} sur ${appliances.length} appareil${appliances.length > 1 ? "s" : ""} équipé${appliances.length > 1 ? "s" : ""}`
+      }
+    >
       {plugs.length === 0 ? (
         <p className="plug-hint">
           Aucune prise connectée n'est détectée. Renseignez MEROSS_EMAIL et MEROSS_PASSWORD dans le fichier .env puis
@@ -95,6 +94,6 @@ export function PlugSettings() {
         </>
       )}
       {assign.isError && <ErrorState error={assign.error} />}
-    </details>
+    </Card>
   );
 }

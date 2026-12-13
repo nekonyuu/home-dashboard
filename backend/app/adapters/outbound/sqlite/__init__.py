@@ -9,6 +9,7 @@ from app.adapters.outbound.sqlite.repositories import (
     SqliteGapRepository,
     SqliteMeasurementRepository,
     SqlitePollLogRepository,
+    SqliteSettingsRepository,
     SqliteTokenStore,
 )
 from app.adapters.outbound.sqlite.system import SqliteBackupService, SqliteStorageStats
@@ -23,6 +24,7 @@ __all__ = [
     "SqliteGapRepository",
     "SqliteMeasurementRepository",
     "SqlitePollLogRepository",
+    "SqliteSettingsRepository",
     "SqliteStorageStats",
     "SqliteTokenStore",
     "StorageNotWritable",

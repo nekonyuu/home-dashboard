@@ -203,6 +203,30 @@ class ScheduleOut(BaseModel):
     updated_at: int
 
 
+class PricesOut(BaseModel):
+    """Prix du kWh (€) en heures creuses et pleines ; ``null`` = non renseigné."""
+
+    off_peak: float | None
+    peak: float | None
+
+
+class PricesIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    off_peak: float | None = None
+    peak: float | None = None
+
+
+class PlugEnergyDayOut(BaseModel):
+    plug_id: str
+    day: str
+    kwh: float
+    # nuls sans plages d'heures creuses (OFF_PEAK_HOURS=off)
+    off_peak_kwh: float | None
+    peak_kwh: float | None
+    unassigned_kwh: float
+
+
 class AssignmentOut(BaseModel):
     plug_id: str
     appliance_id: str

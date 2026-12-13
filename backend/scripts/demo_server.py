@@ -274,6 +274,30 @@ def home_synthetic(now: int) -> list[Measurement]:
     return out
 
 
+def plug_energy_synthetic(now: int) -> list[Measurement]:
+    """Compteur « énergie du jour » SYNTHÉTIQUE des prises sur 40 jours : repart de zéro à minuit, un relevé toutes les
+    10 minutes pendant un lavage (jamais de point inventé hors lavage, hors celui de 23:59)."""
+    rnd = random.Random(23)
+    out: list[Measurement] = []
+    midnight_today = int(datetime.fromtimestamp(now, PARIS).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    for k in range(40, 0, -1):  # pas aujourd'hui : le relevé du jour vient de la prise de démonstration
+        day0 = midnight_today - k * DAY
+        for eq, total, hours, chance in (("washer", 90, (8, 20), 0.55), ("dishwasher", 59, (13, 22), 0.7)):
+            plug = equipment_id_of(DEMO_PLUGS[eq]).value
+            if rnd.random() > chance:
+                continue
+            t0 = day0 + rnd.randint(*hours) * 3600
+            wh = 0.0
+            out.append(_m(plug, "energy_day", t0, 0.0, "Wh"))
+            for step in range(10, total + 10, 10):
+                wh += (rnd.uniform(1100, 1500) if eq == "washer" else rnd.uniform(900, 1300)) / 6 * min(1.0, (total - step + 10) / 10)
+                t = t0 + min(step, total) * 60
+                if t < now:
+                    out.append(_m(plug, "energy_day", t, round(wh, 1), "Wh"))
+            out.append(_m(plug, "energy_day", day0 + DAY - 60, round(wh, 1), "Wh"))
+    return out
+
+
 def _b(eq: str, key: str, t: int, v: bool) -> Measurement:
     return Measurement(
         equipment_id=EquipmentId(eq),
@@ -306,6 +330,8 @@ async def seed(app) -> None:
     repo = c.collect._measurements  # démo uniquement
     await repo.append(synthetic(now, gap))
     await repo.append(home_synthetic(now))
+    await repo.append(plug_energy_synthetic(now))
+    await c.set_prices.run(0.1696, 0.2146)  # réglage de l'utilisateur : ceux de l'énergie synthétique ci-dessus
     for appliance, uuid in DEMO_PLUGS.items():  # réglage de l'utilisateur, comme depuis le panneau de la page Appareils
         await c.set_assignment.run(equipment_id_of(uuid), EquipmentId(appliance))
     await c.catch_up._energy.upsert(energy_synthetic(now))  # démo uniquement

@@ -5,6 +5,7 @@ from app.adapters.outbound.fake.repositories import (
     InMemoryGapRepository,
     InMemoryMeasurementRepository,
     InMemoryPollLogRepository,
+    InMemorySettingsRepository,
 )
 from app.adapters.outbound.fake.services import (
     FakeBackupService,
@@ -30,6 +31,7 @@ __all__ = [
     "InMemoryGapRepository",
     "InMemoryMeasurementRepository",
     "InMemoryPollLogRepository",
+    "InMemorySettingsRepository",
     "InMemoryTokenStore",
     "NullHistorySource",
 ]

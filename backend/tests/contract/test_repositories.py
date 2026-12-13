@@ -31,6 +31,7 @@ class Repos:
     energy: object
     tokens: object
     assignments: object
+    settings: object
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -44,6 +45,7 @@ async def repos(request, tmp_path):
             fake.InMemoryEnergyRepository(),
             fake.InMemoryTokenStore(),
             fake.InMemoryAssignmentRepository(),
+            fake.InMemorySettingsRepository(),
         )
         return
     db = await sqlite.Database.open(tmp_path / "pac.db")
@@ -55,6 +57,7 @@ async def repos(request, tmp_path):
         sqlite.SqliteEnergyRepository(db),
         sqlite.SqliteTokenStore(db),
         sqlite.SqliteAssignmentRepository(db),
+        sqlite.SqliteSettingsRepository(db),
     )
     await db.close()
 
@@ -259,3 +262,13 @@ async def test_assignments_keep_one_plug_per_appliance_and_survive_reassignment(
     await repos.assignments.assign(b, None)
     await repos.assignments.assign(a, None)  # dissocier ce qui ne l'est pas : sans effet
     assert await repos.assignments.all() == []
+
+
+async def test_settings_roundtrip_overwrite_and_clear(repos):
+    assert await repos.settings.get("price_peak") is None
+    await repos.settings.put("price_peak", "0.25")
+    await repos.settings.put("price_peak", "0.26")
+    assert await repos.settings.get("price_peak") == "0.26"
+    await repos.settings.put("price_peak", None)
+    assert await repos.settings.get("price_peak") is None
+    await repos.settings.put("price_peak", None)  # effacer l'absent est sans effet
