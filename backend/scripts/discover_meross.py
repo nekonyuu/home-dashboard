@@ -198,24 +198,30 @@ async def _post(session: aiohttp.ClientSession, url: str, secret: str, token: st
 async def login(session: aiohttp.ClientSession, secret: str, email: str, password: str, region: str) -> dict[str, Any]:
     """Un login ; une redirection de région (apiStatus 1030) est suivie une seule fois, tout le reste arrête."""
     domain = API_DOMAINS[region]
-    params = {"email": email, "password": password, "encryption": 1, "accountCountryCode": "--"}
+    params = {"email": email, "password": md5(password), "encryption": 1, "accountCountryCode": "--"}
     for attempt in range(2):
         reply = await _post(session, f"{_base(domain)}/v1/Auth/signIn", secret, "", params)
         status, data = reply.get("apiStatus"), reply.get("data") or {}
         if status == 0 and data.get("token"):
-            return {
-                "token": data["token"],
-                "key": data["key"],
-                "userId": str(data["userId"]),
-                "api": domain,
-                "mqtt": data.get("mqttDomain") or data.get("domain"),
-            }
+            # Réponse brute enregistrée AVANT toute analyse : une erreur de format ne coûte pas un second login.
+            save_session({"api": domain, "raw": data})
+            return parse_session({"api": domain, "raw": data})
         redirect = data.get("apiDomain") or data.get("domain")
         if status == 1030 and redirect and attempt == 0:
             domain = redirect.removeprefix("https://")
             continue
         raise Stop(f"connexion refusée (apiStatus {status}, {reply.get('info')})")
     raise Stop("redirection de région en boucle")
+
+
+def parse_session(stored: dict[str, Any]) -> dict[str, Any]:
+    """Extrait jeton, clé, identifiant et broker de la réponse de login ; n'affiche que les NOMS de champs si l'un manque."""
+    raw = stored["raw"]
+    user_id = raw.get("userId", raw.get("userid", raw.get("uid")))
+    mqtt = raw.get("mqttDomain") or raw.get("mqtt") or raw.get("domain")
+    if not (raw.get("token") and raw.get("key") and user_id is not None and mqtt):
+        raise Stop(f"réponse de login inattendue, champs reçus : {sorted(raw)} (session conservée dans {SESSION_FILE.name})")
+    return {"token": raw["token"], "key": raw["key"], "userId": str(user_id), "api": stored["api"], "mqtt": mqtt}
 
 
 def save_session(sess: dict[str, Any]) -> None:
@@ -308,7 +314,7 @@ async def discover() -> int:
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as session:
         try:
             if SESSION_FILE.exists():
-                sess = json.loads(SESSION_FILE.read_text())
+                sess = parse_session(json.loads(SESSION_FILE.read_text()))
                 print("Session enregistrée réutilisée (pas de nouveau login).")
             else:
                 email, password = os.environ.get("MEROSS_EMAIL"), os.environ.get("MEROSS_PASSWORD")
@@ -316,7 +322,6 @@ async def discover() -> int:
                     print("MEROSS_EMAIL / MEROSS_PASSWORD requis", file=sys.stderr)
                     return 2
                 sess = await login(session, secret, email, password, region)
-                save_session(sess)
             out["cloud"] = {"api": sess["api"], "mqtt": sess["mqtt"]}
 
             devices = await list_devices(session, secret, sess)

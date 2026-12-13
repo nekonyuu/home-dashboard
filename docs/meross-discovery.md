@@ -1,7 +1,6 @@
 # Prises Meross MSS315 : découverte
 
-Statut : **sonde écrite, jamais exécutée** (`backend/scripts/discover_meross.py`). Aucun adaptateur tant que le dump n'a pas
-confirmé la mesure d'énergie. Ne modifie pas `PLAN.md` (réservé au propriétaire).
+Statut : **sonde exécutée le 13/12/2026, mesure d'énergie confirmée via MQTT cloud** (`backend/scripts/discover_meross.py`). Pas encore d'adaptateur. Ne modifie pas `PLAN.md` (réservé au propriétaire).
 
 ## 1. Ce qui est supposé (à confirmer par la sonde)
 
@@ -12,7 +11,8 @@ sans copie de code.
   timestamp, nonce}`, `sign = md5(secret + timestamp + nonce + params)`. Réponse : `token`, `key`, `userId`, `mqttDomain`.
   `apiStatus` 1030 = mauvaise région (la sonde suit la redirection une fois). Le secret de signature est une constante de
   l'appli mobile : si le login est refusé, c'est la première chose à vérifier (`MEROSS_APP_SECRET`).
-  Le mot de passe est envoyé en clair avec `encryption: 1` : **incertain**, un seul essai est fait.
+  Le mot de passe est envoyé en clair avec `encryption: 1` : **refusé** (1004 « Wrong password » au premier essai, mot de passe
+  du `.env` correct). Hypothèse suivante : `encryption: 1` signifie mot de passe haché en MD5, d'où `md5(password)`.
 - Liste : `POST /v1/Device/devList` → `uuid`, `deviceType` (attendu `mss315`), `onlineStatus`, `fmwareVersion`…
 - Paquets prise (via le broker MQTT du cloud ; **l'accès local HTTP est écarté**, choix du propriétaire) : `header.sign = md5(messageId + key + timestamp)` où `key` vient
   du login. Espaces de noms interrogés en GET : `Appliance.System.All`, `Appliance.System.Ability`,
@@ -36,6 +36,22 @@ cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt pyth
 - Sorties : `backend/discover_meross_output.json` (brut, 600, hors git) et `backend/tests/fixtures/meross_anonymized.json`
   (uuid, MAC, IP, nom, serveurs masqués ou pseudonymisés). **Relire la fixture avant tout partage ou commit.**
   `--refixture` la régénère sans réseau.
+
+## 2bis. Constaté par la sonde (cloud MQTT, une seule connexion)
+
+- Login : mot de passe **haché en MD5** avec `encryption: 1` (en clair = 1004 « Wrong password »). Le secret de signature du script
+  est accepté. La réponse ne contient pas `userId` sous ce nom exact : la sonde enregistre désormais la réponse brute avant de
+  l'analyser (`parse_session`, tolère `userId`/`userid`/`uid`).
+- 7 appareils dans le compte : **4 `mss315` en ligne** (firmware 9.5.48/9.5.60, sous-type `eu`) et **3 `mss425f`** (multiprises,
+  24 capacités, `ToggleX` seulement : **aucune mesure d'énergie**), dont un hors ligne (`onlineStatus` 2, sans réponse).
+  Les 4 MSS315 ont répondu aux 4 requêtes.
+- Les MSS315 annoncent 38 capacités dont `Electricity`, `ConsumptionX`, `ConsumptionH`, `ConsumptionConfig`, `ToggleX`.
+- `Appliance.Control.Electricity` répond par MQTT : `{channel, current, voltage, power, config{voltageRatio, electricityRatio,
+  maxElectricityCurrent}}`. Valeurs vues : tension 2350 (= 235,0 V, donc **0,1 V**), puissance 8879, courant 120. Unités
+  mW et mA **plausibles mais à confirmer** en comparant avec l'appli et un appareil de puissance connue.
+- `Appliance.Control.ConsumptionX` : jusqu'à 31 entrées `{date, time, value}` (`value` en Wh supposé), **non triées** et
+  **creuses** (seuls les jours présents sont listés, jusqu'à ~6 mois en arrière) : un jour absent est un trou, jamais un zéro.
+- Pas de réponse `ConsumptionH` demandée (non interrogée) ; fréquence de rafraîchissement et limites non mesurées.
 
 ## 3. Ce que la sonde doit trancher
 
