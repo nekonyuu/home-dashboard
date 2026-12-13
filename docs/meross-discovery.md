@@ -1,6 +1,6 @@
 # Prises Meross MSS315 : découverte
 
-Statut : **sonde exécutée le 13/12/2026, mesure d'énergie confirmée via MQTT cloud** (`backend/scripts/discover_meross.py`). Pas encore d'adaptateur. Ne modifie pas `PLAN.md` (réservé au propriétaire).
+Statut : **sonde exécutée le 13/12/2026, mesure d'énergie confirmée via MQTT cloud** (`backend/scripts/discover_meross.py`, `--sample`) ; fréquence et limites relevées. Adaptateur en cours. Ne modifie pas `PLAN.md` (réservé au propriétaire).
 
 ## 1. Ce qui est supposé (à confirmer par la sonde)
 
