@@ -13,6 +13,7 @@ from pathlib import Path
 import aiohttp
 from fastapi import FastAPI
 
+from app.adapters.inbound.alerts import AlertLoop
 from app.adapters.inbound.http import HttpApi, mount_spa, router
 from app.adapters.inbound.scheduler import Scheduler
 from app.adapters.outbound.magellan.client import MagellanClient
@@ -25,8 +26,10 @@ from app.adapters.outbound.meross.mapping import Semantics as MerossSemantics
 from app.adapters.outbound.netatmo.client import NetatmoClient
 from app.adapters.outbound.netatmo.gateway import NetatmoGateway, NetatmoHistorySource
 from app.adapters.outbound.netatmo.mapping import Semantics as NetatmoSemantics
+from app.adapters.outbound.ntfy.notifier import NtfyNotifier
 from app.adapters.outbound.sqlite import (
     Database,
+    SqliteAlertStateRepository,
     SqliteAssignmentRepository,
     SqliteBackupService,
     SqliteCatalogueStore,
@@ -45,11 +48,17 @@ from app.adapters.outbound.thinq.client import ThinQClient
 from app.adapters.outbound.thinq.gateway import ThinQGateway
 from app.adapters.outbound.thinq.mapping import Semantics as ThinQSemantics
 from app.application.composite import CompositeGateway, CompositeHistory
+from app.application.usecases.alerts import AlertSources, EvaluateAlerts
 from app.application.usecases.assignments import GetAssignments, SetAssignment
 from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
 from app.application.usecases.collect import CollectSamples
+from app.application.usecases.notifications import (
+    GetNotificationSettings,
+    SendTestNotification,
+    SetNotificationSettings,
+)
 from app.application.usecases.plug_energy import GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.purge import PurgeRaw
@@ -106,6 +115,10 @@ class Container:
     get_prices: GetTariffPrices
     set_prices: SetTariffPrices
     get_plug_energy: GetPlugEnergy
+    get_notifications: GetNotificationSettings
+    set_notifications: SetNotificationSettings
+    send_test_notification: SendTestNotification
+    alert_loop: AlertLoop
     get_latest: GetLatest
     get_series: GetSeries
     get_gaps: GetGaps
@@ -122,6 +135,7 @@ class Container:
 
     async def close(self) -> None:
         await self.scheduler.stop()
+        await self.alert_loop.stop()
         await self.session.close()
         await self.db.close()
 
@@ -144,6 +158,8 @@ async def build(settings: Settings) -> Container:
     energy = SqliteEnergyRepository(db)
     assignments = SqliteAssignmentRepository(db)
     user_settings = SqliteSettingsRepository(db)
+    notifier = NtfyNotifier(session)
+    get_notifications = GetNotificationSettings(user_settings)
 
     client = MagellanClient(session, settings.username, settings.password)
     gateway = MagellanGateway(client, semantics, clock, SqliteCatalogueStore(db))
@@ -241,6 +257,33 @@ async def build(settings: Settings) -> Container:
         interval=settings.poll_interval,
         backfill=backfill,
     )
+    # Notifications : réglées dans l'application (ntfy), évaluées chaque minute, indépendamment de la collecte.
+    alert_loop = AlertLoop(
+        EvaluateAlerts(
+            sources=AlertSources(
+                dhw=EquipmentId("dhw"),
+                dhw_temperature=MetricKey("dhw_temperature"),
+                dhw_status=MetricKey("dhw_status"),
+                dhw_enabled=MetricKey("dhw_on"),
+                generator=EquipmentId("generator"),
+                pressure=MetricKey("water_pressure"),
+                co2_kind="weather_indoor",
+                co2=MetricKey("co2"),
+                appliance_kinds=("washer", "dishwasher"),
+                run_state=MetricKey("run_state"),
+                run_done_code=4,  # thinq/semantics.yaml : END = « Terminé »
+            ),
+            settings=get_notifications,
+            state=SqliteAlertStateRepository(db),
+            notifier=notifier,
+            measurements=measurements,
+            equipment=equipment,
+            gaps=gaps,
+            poll_log=poll_log,
+            clock=clock,
+            writer_lock=lock,
+        )
+    )
     return Container(
         settings=settings,
         db=db,
@@ -258,6 +301,10 @@ async def build(settings: Settings) -> Container:
         set_assignment=SetAssignment(equipment, assignments, lock),
         get_prices=GetTariffPrices(user_settings),
         set_prices=SetTariffPrices(user_settings, lock),
+        get_notifications=get_notifications,
+        set_notifications=SetNotificationSettings(user_settings, lock),
+        send_test_notification=SendTestNotification(get_notifications, notifier),
+        alert_loop=alert_loop,
         get_plug_energy=GetPlugEnergy(
             equipment=equipment,
             measurements=measurements,
@@ -346,6 +393,9 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
             get_prices=container.get_prices,
             set_prices=container.set_prices,
             get_plug_energy=container.get_plug_energy,
+            get_notifications=container.get_notifications,
+            set_notifications=container.set_notifications,
+            send_test_notification=container.send_test_notification,
             get_latest=container.get_latest,
             get_series=container.get_series,
             get_gaps=container.get_gaps,
@@ -361,6 +411,7 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
         )
         if start_scheduler:
             container.scheduler.start()
+            container.alert_loop.start()
         log.info("Démarrage : poll toutes les %d s", resolved.poll_interval)
         try:
             yield

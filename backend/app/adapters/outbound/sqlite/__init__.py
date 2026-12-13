@@ -2,6 +2,7 @@
 
 from app.adapters.outbound.sqlite.connection import Database, StorageNotWritable, migrate
 from app.adapters.outbound.sqlite.repositories import (
+    SqliteAlertStateRepository,
     SqliteAssignmentRepository,
     SqliteCatalogueStore,
     SqliteEnergyRepository,
@@ -16,6 +17,7 @@ from app.adapters.outbound.sqlite.system import SqliteBackupService, SqliteStora
 
 __all__ = [
     "Database",
+    "SqliteAlertStateRepository",
     "SqliteAssignmentRepository",
     "SqliteBackupService",
     "SqliteCatalogueStore",

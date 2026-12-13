@@ -1,4 +1,5 @@
-"""Routes REST : lecture seule, sauf ``POST /api/refresh`` et les ``PUT`` d'association de prise et de prix du kWh."""
+"""Routes REST : lecture seule, sauf ``POST /api/refresh``, la notification d'essai et les ``PUT`` de réglages
+(association de prise, prix du kWh, notifications)."""
 
 from __future__ import annotations
 
@@ -22,6 +23,9 @@ from app.adapters.inbound.http.schemas import (
     LatestOut,
     MetricMetaOut,
     NextTransitionOut,
+    NotificationSettingsIn,
+    NotificationSettingsOut,
+    NotificationTestOut,
     OverrideOut,
     PlugEnergyDayOut,
     PointOut,
@@ -41,7 +45,8 @@ from app.adapters.inbound.http.schemas import (
     TransitionOut,
 )
 from app.application.ports import MetricInfo
-from app.domain.errors import InvalidAssignment, InvalidSetting
+from app.domain.alerts import NotificationSettings, Rule
+from app.domain.errors import InvalidAssignment, InvalidSetting, NotificationFailed
 from app.domain.model import Gap, PlugAssignment
 from app.domain.services import PARIS
 from app.domain.values import BucketSize, EquipmentId, Instant, MeasurementValue, MetricKey, ValueType
@@ -484,3 +489,40 @@ async def assign(plug_id: str, body: AssignmentIn, a: Api) -> list[AssignmentOut
     except InvalidAssignment as exc:
         raise bad_request(str(exc)) from None
     return [assignment_out(x) for x in updated]
+
+
+def notification_settings_out(s: NotificationSettings) -> NotificationSettingsOut:
+    return NotificationSettingsOut(
+        enabled=s.enabled, url=s.url, topic=s.topic, rules={r.value: r in s.rules for r in Rule}
+    )
+
+
+@router.get("/settings/notifications", response_model=NotificationSettingsOut)
+async def notification_settings(a: Api) -> NotificationSettingsOut:
+    """Réglages des notifications (serveur ntfy, sujet, règles actives) ; désactivées tant que rien n'est enregistré."""
+    return notification_settings_out(await a.get_notifications.run())
+
+
+@router.put("/settings/notifications", response_model=NotificationSettingsOut)
+async def set_notification_settings(body: NotificationSettingsIn, a: Api) -> NotificationSettingsOut:
+    """Enregistre les réglages d'un bloc. 400 si l'adresse ou le sujet est invalide, ou si une règle est inconnue."""
+    unknown = sorted(set(body.rules) - {r.value for r in Rule})
+    if unknown:
+        raise bad_request(f"règle inconnue : {', '.join(unknown)}")
+    try:
+        saved = await a.set_notifications.run(
+            enabled=body.enabled, url=body.url, topic=body.topic, rules=[Rule(k) for k, on in body.rules.items() if on]
+        )
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    return notification_settings_out(saved)
+
+
+@router.post("/notifications/test", response_model=NotificationTestOut)
+async def test_notification(a: Api) -> NotificationTestOut:
+    """Notification d'essai au serveur et au sujet enregistrés ; l'échec est dans le corps, jamais en erreur HTTP."""
+    try:
+        await a.send_test_notification.run()
+    except (InvalidSetting, NotificationFailed) as exc:
+        return NotificationTestOut(ok=False, error=str(exc))
+    return NotificationTestOut(ok=True)

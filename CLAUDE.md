@@ -13,7 +13,9 @@ détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS 
 Extension station météo Netatmo (base, extérieur, pièces) : adaptateur, config optionnelle (`NETATMO_*`), page Air & météo faits ;
 détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`).
 Extension prises Meross MSS315 : adaptateur, config optionnelle (`MEROSS_*`), association prise ↔ lave-linge/lave-vaisselle (panneau « Réglage des prises »
-de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
+de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`).
+Notifications ntfy auto-hébergé (service `ntfy` du compose, port 8081) : règles, état anti-doublon, adaptateur, réglages dans la page Réglages faits ;
+reste : déploiement NAS (dossier `/volume1/docker/ntfy`, `NTFY_BASE_URL`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
 
 ## Environnement et commandes
 - Outils gérés par **mise** (`mise.toml` : Python 3.12, Node 22, uv) : `mise install` à la racine.
@@ -62,6 +64,16 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   (absente du cycle, jamais de valeur inventée). Mesures : `power` (W, brut en mW), `voltage` (V, 0,1 V), `current` (A, mA), `energy_day` (Wh, dernier
   jour de `ConsumptionX`). Historique des jours passés = `MerossHistorySource`, **sans appel de plus** (`ConsumptionX` en donne ~31 par lecture),
   branché avec Netatmo derrière `CompositeHistory` (`app/application/composite.py`). Unités mW/mA : plausibles, à confirmer contre une charge connue.
+- Notifications (`domain/alerts.py` pur, `usecases/alerts.py` = `EvaluateAlerts`, `usecases/notifications.py`, `adapters/outbound/ntfy/`, `adapters/inbound/alerts.py` = `AlertLoop`) :
+  **activation, adresse ntfy (`http://ntfy:80` vu du conteneur), sujet et règles actives vivent dans la table `setting`** (clés `notify_*`), jamais en variable d'environnement
+  (seul `NTFY_BASE_URL` du compose concerne ntfy lui-même). Boucle indépendante de la collecte (1 min, ne lit que la base : elle voit aussi une collecte arrêtée).
+  Règles (`Rule`) : `collection` (aucun relevé depuis 30 min, identifiants refusés = dernier cycle `CREDENTIALS`), `dhw` (< 40 °C depuis 1 h ; aucune chauffe depuis 48 h, et non 24 h :
+  ~1 chauffe/jour avec des jours sans), `pressure` (< 0,8 bar), `appliance` (`run_state` = 4 « Terminé » sur `washer`/`dishwasher`), `co2` (> 1 500 ppm depuis 15 min, par pièce).
+  Seuils = constantes de `domain/alerts.py`. Alerte d'état : annoncée à l'apparition puis au rétablissement (hystérésis), état mémorisé dans `alert_state` (migration 0005,
+  un redémarrage n'annonce rien) ; `active=None` = inconnu (trou, pas de donnée, ECS désactivée) : l'état est conservé, rien n'est deviné. Les règles Atlantic (`dhw`, `pressure`)
+  ne jugent pas pendant une panne de collecte ; après un trou, une durée ne compte qu'à partir de sa fin. Événement d'appareil : curseur (`appliance:<id>`) posé sans notifier au
+  premier passage, fin de cycle de plus de 3 h jamais annoncée. Envoi échoué = rien de mémorisé, nouvel essai à la minute suivante. Désactiver (ou retirer une règle) oublie l'état.
+  `NtfyNotifier` : API JSON (`POST /`), erreurs sans adresse ni sujet ; indépendant des autres fournisseurs (contrat import-linter).
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).
 - Énergie des prises : `GetPlugEnergy` (`usecases/plug_energy.py`) répartit HC/HP le compteur `energy_day` de chaque prise, jour par jour, avec un zéro à minuit
@@ -101,9 +113,10 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 3. Vérifier `tests/adapters/test_magellan_mapping.py` (toute capacité décrite doit exister dans la fixture et le catalogue).
 4. Côté front : couleur fixe dans `frontend/src/lib/palette.ts`, traduction d'enum dans `frontend/src/lib/format.ts` si besoin.
 
-## API HTTP (lecture seule sauf `POST /api/refresh`, `PUT /api/assignments/{plug_id}` et `PUT /api/settings/prices`, `backend/app/adapters/inbound/http/routes.py`)
+## API HTTP (lecture seule sauf `POST /api/refresh`, `PUT /api/assignments/{plug_id}`, `PUT /api/settings/prices`, `PUT /api/settings/notifications` et `POST /api/notifications/test`, `backend/app/adapters/inbound/http/routes.py`)
 `POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage et Eau chaude (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
 `GET`/`PUT /api/settings/prices` (`{off_peak, peak}` en €/kWh, `null` = non renseigné, 400 hors de 0–10 €) ; `GET /api/plugs/energy?from&to` (kWh par prise et par jour, `off_peak_kwh`/`peak_kwh` nuls sans `OFF_PEAK_HOURS`).
+`GET`/`PUT /api/settings/notifications` (`{enabled, url, topic, rules: {collection,dhw,pressure,appliance,co2: bool}}`, 400 si adresse/sujet invalide, sujet requis à l'activation) ; `POST /api/notifications/test` (`{ok, error}`, jamais d'erreur HTTP, part vers le sujet **enregistré**).
 `GET /api/assignments` (`[{plug_id, appliance_id}]`) ; `PUT /api/assignments/{plug_id}` corps `{"appliance_id": "…" | null}` (null = dissocier), renvoie la liste à jour, 400 si prise ou appareil inconnu ou de mauvais type.
 `/api/health` (toujours 200, état dans le corps), `/api/equipment` (avec `first_seen`), `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
 `/api/gaps`, `/api/energy`, `/api/energy/tariff-split` (404 si `OFF_PEAK_HOURS=off`), `/api/energy/power?day=` (puissance moyenne par intervalle de relevé, dérivée des compteurs 57/59 : `PowerDeriver`, rien n'est stocké ; intervalle > 1 h avec énergie = `watts` nul, jamais réparti), `/api/cycles`, `/api/schedule` (programme hebdo de `room_1`, 404 tant qu'il n'est pas reçu). Instants en secondes epoch UTC ; libellés et unités viennent de `MetricCatalog`, le front ne voit
@@ -115,7 +128,7 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
   Énergie (`/energie`, toujours visible, état vide explicite) · Appareils (`/appareils` = `Home`, puces vers
   `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
-  Réglages (`/reglages`, `pages/Settings`, pied de barre latérale et « Plus ») : prix du kWh (`components/PriceSettings`, aide « Atlantic facture en moyenne… » déduite des jours Atlantic, `lib/plugEnergy.ts`) et « Prises connectées » (`components/PlugSettings`, puissance en direct pour reconnaître chaque prise) ; sur la page d'un
+  Réglages (`/reglages`, `pages/Settings`, pied de barre latérale et « Plus ») : prix du kWh (`components/PriceSettings`, aide « Atlantic facture en moyenne… » déduite des jours Atlantic, `lib/plugEnergy.ts`) et « Prises connectées » (`components/PlugSettings`, puissance en direct pour reconnaître chaque prise) et « Notifications » (`components/NotificationSettings`, `lib/notifications.ts` : sujet aléatoire, adresse du serveur vue du téléphone, essai grisé tant que des modifications ne sont pas enregistrées) ; sur la page d'un
   appareil associé, chiffre « Consommation » (W + Wh du jour) et graphique de puissance (`lib/plugs.ts`). Les prises (`smart_plug`) n'apparaissent ni dans Système
   ni dans le bandeau d'alerte (une prise hors ligne est grise, jamais rouge).
   Énergie : sélecteur de périmètre Pompe à chaleur / Prises / Tout (`components/PlugEnergy.tsx` : `PlugsEnergy`, `AllEnergy`) ; « Tout » compare PAC et prises sur les jours
@@ -159,7 +172,7 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
 - Image unique (front compilé servi par FastAPI) : `Dockerfile` multi-stage, non-root uid 1000, healthcheck Python.
 - CI `.github/workflows/ci.yml` : lint + tests backend/frontend, puis image `linux/amd64` + `linux/arm64` publiée sur
   `ghcr.io/nekonyuu/home-dashboard` depuis `main` (`latest`, `sha-…`) et les tags `vX.Y.Z`. Dépôt et image **privés**.
-- NAS : `docker-compose.yml` (image via `PAC_IMAGE`), volume `/data` sur disque **local** (jamais SMB/NFS), dossier
+- NAS : `docker-compose.yml` (image via `PAC_IMAGE` ; service `ntfy` sur le port 8081, dashboard sur 8080, pas de reverse proxy : Tailscale joint les deux ports), volume `/data` sur disque **local** (jamais SMB/NFS), dossier
   appartenant à l'UID:GID de `user:` (sinon « Stockage inaccessible » au démarrage). Détails dans `README.md`.
 
 ## Règles impératives

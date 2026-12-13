@@ -238,3 +238,26 @@ class AssignmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     appliance_id: str | None = None
+
+
+class NotificationSettingsOut(BaseModel):
+    """Réglages des notifications ; ``rules`` : une entrée par règle (vrai = active)."""
+
+    enabled: bool
+    url: str
+    topic: str
+    rules: dict[str, bool]
+
+
+class NotificationSettingsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    enabled: bool
+    url: str
+    topic: str = ""
+    rules: dict[str, bool] = Field(default_factory=dict)
+
+
+class NotificationTestOut(BaseModel):
+    ok: bool
+    error: str | None = None

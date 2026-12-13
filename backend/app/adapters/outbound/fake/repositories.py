@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from dataclasses import replace
 from datetime import date
 
+from app.domain.alerts import AlertState
 from app.domain.model import Equipment, Gap, PlugAssignment
 from app.domain.values import Bucket, EnergyDay, EquipmentId, Instant, Measurement, MetricKey, PollOutcome
 
@@ -169,3 +170,21 @@ class InMemoryEnergyRepository:
 
     async def latest_day(self) -> date | None:
         return max((d.day for d in self._days.values()), default=None)
+
+
+class InMemoryAlertStateRepository:
+    def __init__(self) -> None:
+        self._items: dict[str, AlertState] = {}
+
+    async def all(self) -> list[AlertState]:
+        return sorted(self._items.values(), key=lambda s: s.key)
+
+    async def put(self, state: AlertState) -> None:
+        self._items[state.key] = state
+
+    async def delete(self, keys: Sequence[str]) -> None:
+        for key in keys:
+            self._items.pop(key, None)
+
+    async def clear(self) -> None:
+        self._items.clear()

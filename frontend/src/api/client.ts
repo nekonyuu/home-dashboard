@@ -1,4 +1,4 @@
-import type { Assignment, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
+import type { Assignment, NotificationSettings, NotificationTest, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -71,6 +71,10 @@ export const api = {
   plugEnergy: (from: string, to: string) => get<PlugEnergyDay[]>("/api/plugs/energy", { from, to }),
   prices: () => get<Prices>("/api/settings/prices"),
   setPrices: (prices: Prices) => put<Prices>("/api/settings/prices", prices),
+  notificationSettings: () => get<NotificationSettings>("/api/settings/notifications"),
+  setNotificationSettings: (settings: NotificationSettings) =>
+    put<NotificationSettings>("/api/settings/notifications", settings),
+  testNotification: () => post<NotificationTest>("/api/notifications/test"),
   assignments: () => get<Assignment[]>("/api/assignments"),
   assign: (plugId: string, applianceId: string | null) =>
     put<Assignment[]>(`/api/assignments/${encodeURIComponent(plugId)}`, { appliance_id: applianceId }),

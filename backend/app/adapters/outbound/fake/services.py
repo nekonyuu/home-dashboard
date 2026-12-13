@@ -7,6 +7,8 @@ from datetime import UTC, date, datetime
 
 from app.application.ports.history import HistoryCapabilities
 from app.application.ports.metrics import MetricInfo
+from app.domain.alerts import Notification, NotifyTarget
+from app.domain.errors import NotificationFailed
 from app.domain.model import Equipment
 from app.domain.values import EnergyDay, EquipmentId, Instant, Measurement, MetricKey
 
@@ -129,3 +131,20 @@ class FakeMeasurementHistory:
         if self.fail_with is not None:
             raise self.fail_with
         return [p for p in self.points if p.equipment_id == equipment_id and since < p.instant < until]
+
+
+class FakeNotifier:
+    """Notifier qui garde ce qu'on lui envoie ; ``fail`` simule un serveur injoignable."""
+
+    def __init__(self) -> None:
+        self.sent: list[tuple[NotifyTarget, Notification]] = []
+        self.fail = False
+
+    async def send(self, target: NotifyTarget, notification: Notification) -> None:
+        if self.fail:
+            raise NotificationFailed("serveur injoignable")
+        self.sent.append((target, notification))
+
+    @property
+    def titles(self) -> list[str]:
+        return [n.title for _, n in self.sent]

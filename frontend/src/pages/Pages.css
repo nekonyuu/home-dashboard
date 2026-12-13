@@ -202,6 +202,7 @@
 }
 .price-field {
   display: grid;
+  align-content: start;
   gap: 6px;
   font-weight: 550;
 }
@@ -236,6 +237,48 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
+}
+
+.notify-toggle,
+.notify-rule {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.notify-toggle input,
+.notify-rule input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  accent-color: var(--accent, currentColor);
+}
+.notify-rule span {
+  display: grid;
+  gap: 2px;
+}
+.notify-rule .meta {
+  font-weight: 400;
+}
+.notify-rules {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.notify-rules legend {
+  padding: 0 6px;
+  font-weight: 550;
+}
+.plug-hint code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
 }
 @media (max-width: 700px) {
   .price-fields {

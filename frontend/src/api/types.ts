@@ -109,6 +109,23 @@ export interface Prices {
   peak: number | null;
 }
 
+/** Règles de notification que l'on active ou non (clés du serveur). */
+export type NotificationRule = "collection" | "dhw" | "pressure" | "appliance" | "co2";
+
+/** Réglages des notifications : serveur ntfy (adresse vue du conteneur), sujet, règles actives. */
+export interface NotificationSettings {
+  enabled: boolean;
+  url: string;
+  topic: string;
+  rules: Record<NotificationRule, boolean>;
+}
+
+/** Résultat d'une notification d'essai ; l'échec est dans le corps, jamais en erreur HTTP. */
+export interface NotificationTest {
+  ok: boolean;
+  error: string | null;
+}
+
 /** Énergie d'une prise sur un jour ; la répartition creuses/pleines est nulle sans plages configurées. */
 export interface PlugEnergyDay {
   plug_id: string;

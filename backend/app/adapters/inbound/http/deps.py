@@ -10,6 +10,11 @@ from fastapi import Request
 
 from app.application.ports import Clock
 from app.application.usecases.assignments import GetAssignments, SetAssignment
+from app.application.usecases.notifications import (
+    GetNotificationSettings,
+    SendTestNotification,
+    SetNotificationSettings,
+)
 from app.application.usecases.plug_energy import GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.queries import (
@@ -45,6 +50,9 @@ class HttpApi:
     get_prices: GetTariffPrices
     set_prices: SetTariffPrices
     get_plug_energy: GetPlugEnergy
+    get_notifications: GetNotificationSettings
+    set_notifications: SetNotificationSettings
+    send_test_notification: SendTestNotification
     # renvoie un objet avec running, stopped_reason, consecutive_failures, next_delay_seconds
     scheduler_state: Callable[[], Any]
     clock: Clock

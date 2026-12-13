@@ -1,4 +1,5 @@
 import { PageHeader } from "../components/ui";
+import { NotificationSettings } from "../components/NotificationSettings";
 import { PlugSettings } from "../components/PlugSettings";
 import { PriceSettings } from "../components/PriceSettings";
 
@@ -6,10 +7,11 @@ import { PriceSettings } from "../components/PriceSettings";
 export function Settings() {
   return (
     <>
-      <PageHeader title="Réglages" subtitle="Prix de l'électricité et prises connectées" />
+      <PageHeader title="Réglages" subtitle="Prix de l'électricité, prises connectées et notifications" />
       <div className="stack">
         <PriceSettings />
         <PlugSettings />
+        <NotificationSettings />
       </div>
     </>
   );

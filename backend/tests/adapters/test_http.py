@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from app.adapters.inbound.http import HttpApi, mount_spa, router
 from app.adapters.outbound.fake import (
     FakeMetricCatalog,
+    FakeNotifier,
     FakeStorageStats,
     InMemoryAssignmentRepository,
     InMemoryEnergyRepository,
@@ -25,6 +26,11 @@ from app.adapters.outbound.fake import (
 from app.adapters.outbound.system import FixedClock
 from app.application.ports import MetricInfo
 from app.application.usecases.assignments import GetAssignments, SetAssignment
+from app.application.usecases.notifications import (
+    GetNotificationSettings,
+    SendTestNotification,
+    SetNotificationSettings,
+)
 from app.application.usecases.plug_energy import GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.queries import (
@@ -75,6 +81,7 @@ class World:
         self.energy = InMemoryEnergyRepository()
         self.assignments = InMemoryAssignmentRepository()
         self.user_settings = InMemorySettingsRepository()
+        self.notifier = FakeNotifier()
         self.catalog = FakeMetricCatalog(
             [
                 MetricInfo(DHW, TEMP, "Température ECS", "°C"),
@@ -140,6 +147,9 @@ class World:
                 off_peak=[TimeWindow(60, 360)],
                 clock=self.clock,
             ),
+            get_notifications=GetNotificationSettings(self.user_settings),
+            set_notifications=SetNotificationSettings(self.user_settings, asyncio.Lock()),
+            send_test_notification=SendTestNotification(GetNotificationSettings(self.user_settings), self.notifier),
             scheduler_state=lambda: self.state,
             clock=self.clock,
         )
@@ -634,6 +644,67 @@ def test_prices_out_of_range_are_refused(client, body):
 
 def test_prices_reject_unknown_fields(client):
     assert client.put("/api/settings/prices", json={"peak": 0.2, "x": 1}).status_code == 422
+
+
+# -- notifications ---------------------------------------------------------------------------------------------------
+
+
+def notif_body(**over):
+    body = {"enabled": True, "url": "http://ntfy:80", "topic": "maison-x1", "rules": {"collection": True, "co2": False}}
+    return body | over
+
+
+def test_notification_settings_start_disabled_with_every_rule_on(client):
+    got = client.get("/api/settings/notifications").json()
+    assert got["enabled"] is False and got["topic"] == "" and got["url"] == "http://ntfy:80"
+    assert got["rules"] == {"collection": True, "dhw": True, "pressure": True, "appliance": True, "co2": True}
+
+
+def test_notification_settings_roundtrip(client):
+    r = client.put("/api/settings/notifications", json=notif_body(url="http://nas:8081/"))
+    assert r.status_code == 200
+    saved = r.json()
+    assert saved["enabled"] and saved["url"] == "http://nas:8081" and saved["topic"] == "maison-x1"
+    assert saved["rules"] == {"collection": True, "dhw": False, "pressure": False, "appliance": False, "co2": False}
+    assert client.get("/api/settings/notifications").json() == saved
+
+
+@pytest.mark.parametrize(
+    "over",
+    [
+        {"topic": ""},  # activé sans sujet
+        {"topic": "un sujet"},
+        {"url": "ntfy:80"},
+        {"url": "ftp://nas"},
+        {"rules": {"inconnue": True}},
+    ],
+)
+def test_notification_settings_invalid_are_refused_without_changes(client, over):
+    assert client.put("/api/settings/notifications", json=notif_body(**over)).status_code == 400
+    assert client.get("/api/settings/notifications").json()["enabled"] is False
+
+
+def test_notification_settings_can_be_saved_disabled_without_topic(client):
+    r = client.put("/api/settings/notifications", json=notif_body(enabled=False, topic=""))
+    assert r.status_code == 200 and r.json()["enabled"] is False
+
+
+def test_test_notification_needs_a_saved_topic_then_sends(client, world):
+    assert client.post("/api/notifications/test").json() == {"ok": False, "error": "enregistrez d'abord un sujet"}
+    client.put("/api/settings/notifications", json=notif_body(enabled=False))  # l'essai marche même désactivé
+    assert client.post("/api/notifications/test").json() == {"ok": True, "error": None}
+    target, notification = world.notifier.sent[0]
+    assert (target.url, target.topic) == (
+        "http://ntfy:80",
+        "maison-x1",
+    ) and notification.title == "Notification d'essai"
+
+
+def test_test_notification_reports_failure_in_the_body(client, world):
+    client.put("/api/settings/notifications", json=notif_body())
+    world.notifier.fail = True
+    r = client.post("/api/notifications/test")
+    assert r.status_code == 200 and r.json() == {"ok": False, "error": "serveur injoignable"}
 
 
 def test_plug_energy_lists_days_per_plug(home, world):

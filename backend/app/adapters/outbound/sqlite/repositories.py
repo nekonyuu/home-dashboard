@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from app.adapters.outbound.sqlite.connection import Database
+from app.domain.alerts import AlertState, Rule
 from app.domain.model import Equipment, Gap, GapCause, PlugAssignment
 from app.domain.values import (
     Bucket,
@@ -405,3 +406,29 @@ class SqliteAssignmentRepository:
                     "INSERT INTO plug_assignment (plug_id, appliance_id, updated_at) VALUES (?, ?, ?)",
                     (str(plug_id), str(appliance_id), int(time.time())),
                 )
+
+
+class SqliteAlertStateRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    async def all(self) -> list[AlertState]:
+        async with self._db.reader.execute("SELECT key, rule, since FROM alert_state ORDER BY key") as cur:
+            rows = await cur.fetchall()
+        return [AlertState(key, Rule(rule), Instant(since)) for key, rule, since in rows]
+
+    async def put(self, state: AlertState) -> None:
+        async with self._db.transaction() as conn:
+            await conn.execute(
+                "INSERT INTO alert_state (key, rule, since) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET rule = excluded.rule, since = excluded.since",
+                (state.key, state.rule.value, state.since.epoch),
+            )
+
+    async def delete(self, keys: Sequence[str]) -> None:
+        async with self._db.transaction() as conn:
+            await conn.executemany("DELETE FROM alert_state WHERE key = ?", [(k,) for k in keys])
+
+    async def clear(self) -> None:
+        async with self._db.transaction() as conn:
+            await conn.execute("DELETE FROM alert_state")

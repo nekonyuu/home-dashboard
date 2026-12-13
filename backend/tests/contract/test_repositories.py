@@ -8,6 +8,7 @@ from datetime import date
 import pytest
 
 from app.adapters.outbound import fake, sqlite
+from app.domain.alerts import AlertState, Rule
 from app.domain.model import Equipment, Gap, GapCause
 from app.domain.values import (
     Bucket,
@@ -32,6 +33,7 @@ class Repos:
     tokens: object
     assignments: object
     settings: object
+    alert_state: object
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -46,6 +48,7 @@ async def repos(request, tmp_path):
             fake.InMemoryTokenStore(),
             fake.InMemoryAssignmentRepository(),
             fake.InMemorySettingsRepository(),
+            fake.InMemoryAlertStateRepository(),
         )
         return
     db = await sqlite.Database.open(tmp_path / "pac.db")
@@ -58,6 +61,7 @@ async def repos(request, tmp_path):
         sqlite.SqliteTokenStore(db),
         sqlite.SqliteAssignmentRepository(db),
         sqlite.SqliteSettingsRepository(db),
+        sqlite.SqliteAlertStateRepository(db),
     )
     await db.close()
 
@@ -272,3 +276,19 @@ async def test_settings_roundtrip_overwrite_and_clear(repos):
     await repos.settings.put("price_peak", None)
     assert await repos.settings.get("price_peak") is None
     await repos.settings.put("price_peak", None)  # effacer l'absent est sans effet
+
+
+async def test_alert_state_put_replace_delete_and_clear(repos):
+    store = repos.alert_state
+    assert await store.all() == []
+    await store.put(AlertState("dhw_cold", Rule.DHW, Instant(100)))
+    await store.put(AlertState("appliance:washer", Rule.APPLIANCE, Instant(200)))
+    await store.put(AlertState("dhw_cold", Rule.DHW, Instant(300)))  # remplace
+    assert await store.all() == [
+        AlertState("appliance:washer", Rule.APPLIANCE, Instant(200)),
+        AlertState("dhw_cold", Rule.DHW, Instant(300)),
+    ]
+    await store.delete(["dhw_cold", "absent"])
+    assert [s.key for s in await store.all()] == ["appliance:washer"]
+    await store.clear()
+    assert await store.all() == []

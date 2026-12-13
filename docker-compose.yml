@@ -17,3 +17,36 @@ services:
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+
+  # Serveur de notifications (ntfy) : le dashboard lui envoie les alertes, le téléphone s'y abonne.
+  # Le dashboard le joint par son nom de service (http://ntfy:80, réglé dans Réglages > Notifications) ;
+  # le téléphone, lui, passe par le port publié 8081 (8080 est pris par le dashboard), par Tailscale.
+  # Pas de reverse proxy nécessaire : un second port sur le NAS suffit.
+  ntfy:
+    image: ${NTFY_IMAGE:-binwiederhier/ntfy:latest}
+    container_name: ntfy
+    restart: unless-stopped
+    command: serve
+    user: "1000:10"                 # même UID:GID que le dashboard
+    environment:
+      TZ: Europe/Paris
+      # adresse du serveur vue du téléphone (Tailscale) : http://<nom-du-NAS>:8081
+      NTFY_BASE_URL: ${NTFY_BASE_URL:-http://localhost:8081}
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 72h      # messages relivables par un téléphone resté hors ligne
+      # iPhone seulement : sans relais, iOS ne reçoit pas les notifications instantanément. Décommentez
+      # pour passer par ntfy.sh (seul un identifiant de message y transite, jamais le contenu).
+      # NTFY_UPSTREAM_BASE_URL: https://ntfy.sh
+    ports:
+      - "8081:80"
+    volumes:
+      - /volume1/docker/ntfy:/var/lib/ntfy    # disque LOCAL, dossier appartenant à l'UID:GID de `user:`
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --tries=1 http://localhost:80/v1/health -O - | grep -Eo '\"healthy\"\\s*:\\s*true' || exit 1"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

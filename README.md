@@ -7,6 +7,7 @@ plus lisible que l'application Cozytouch, avec un **historique durable**.
 - Historique dans SQLite, trous de collecte rendus visibles et jamais comblés par des valeurs inventées.
 - Rattrapage des consommations électriques journalières (environ 32 jours) fournies par Atlantic.
 - Un seul conteneur Docker (API FastAPI + front React), prévu pour un NAS, accessible sur le LAN.
+- Notifications sur le téléphone (pannes, eau chaude, pression, fin de cycle, CO₂) par un serveur ntfy auto-hébergé.
 
 > L'API Magellan n'est pas officielle : elle peut changer sans préavis. Tout ce qui en dépend est isolé dans
 > `backend/app/adapters/outbound/magellan/` (voir `PLAN.md`, `docs/phase0-findings.md`).
@@ -18,10 +19,11 @@ plus lisible que l'application Cozytouch, avec un **historique durable**.
 3. [Mise à jour](#mise-à-jour)
 4. [Sauvegarde et restauration](#sauvegarde-et-restauration)
 5. [Commandes d'exploitation](#commandes-dexploitation)
-6. [Développement](#développement)
-7. [Image Docker et CI](#image-docker-et-ci)
-8. [Sécurité](#sécurité)
-9. [Dépannage](#dépannage)
+6. [Notifications](#notifications)
+7. [Développement](#développement)
+8. [Image Docker et CI](#image-docker-et-ci)
+9. [Sécurité](#sécurité)
+10. [Dépannage](#dépannage)
 
 ## Déploiement sur le NAS
 
@@ -134,6 +136,46 @@ Le catch-up s'exécute aussi tout seul au démarrage, une fois par jour et aprè
 
 `GET /api/health` répond toujours 200 tant que le process vit ; l'état de la collecte est dans le corps
 (`poller.stale`, dernière collecte réussie, erreurs par type, trous récents).
+
+## Notifications
+
+Le compose lance aussi **ntfy** (serveur de notifications auto-hébergé) à côté du dashboard. Les alertes
+partent du dashboard vers ntfy, et le téléphone s'abonne à ntfy.
+
+**Ports** : dashboard `8080`, ntfy `8081`. Par Tailscale, le téléphone joint `http://<nom-du-NAS>:8081` :
+aucun reverse proxy (Traefik ou autre) n'est nécessaire, un second port suffit. Un proxy ne servirait qu'à
+avoir du HTTPS ou des noms d'hôte.
+
+1. **Dossier de données de ntfy**, comme pour le dashboard (disque local, propriétaire = `user:` du compose) :
+   ```sh
+   sudo mkdir -p /volume1/docker/ntfy && sudo chown -R 1000:10 /volume1/docker/ntfy
+   ```
+2. Dans `.env`, `NTFY_BASE_URL=http://<nom-du-NAS>:8081` (adresse vue du téléphone), puis
+   `docker compose up -d`.
+3. Dans le dashboard : **Réglages > Notifications**. Cliquez **Générer** pour obtenir un sujet aléatoire,
+   cochez *Activer*, choisissez les règles, **Enregistrer**. L'adresse du serveur reste `http://ntfy:80`
+   (le dashboard joint ntfy par le réseau du compose).
+4. Sur le téléphone, application **ntfy** : *Ajouter un abonnement*, serveur `http://<nom-du-NAS>:8081`,
+   sujet affiché dans Réglages. **Envoyer une notification d'essai** vérifie le chemin complet.
+
+Rien d'autre que `NTFY_BASE_URL` ne se règle dans `.env` : activation, sujet et règles sont des réglages de
+l'application (stockés en base, donc dans les sauvegardes).
+
+| Notification | Condition | Rétablissement |
+|---|---|---|
+| Collecte en panne | aucun relevé depuis 30 min ; ou identifiants Atlantic refusés (collecte arrêtée, urgent) | oui |
+| Eau chaude | ballon sous 40 °C depuis plus d'une heure ; ou aucune chauffe depuis 48 h | oui |
+| Pression du circuit | pression d'eau sous 0,8 bar (rétablie à 1 bar) | oui |
+| Fin de cycle | lave-linge ou lave-vaisselle passé à « Terminé » | sans objet |
+| Air confiné | CO₂ au-dessus de 1 500 ppm depuis 15 min, pièce par pièce (rétabli sous 1 000 ppm) | oui |
+
+Une alerte n'est envoyée qu'une fois à son apparition, puis une fois à son rétablissement. Rien n'est jamais
+déduit d'un trou de collecte : tant que les données manquent, la règle ne dit rien, et les règles qui lisent
+des données d'Atlantic se taisent pendant une panne de collecte (déjà signalée). Si ntfy est arrêté,
+l'envoi est retenté chaque minute. Les seuils sont des constantes de `backend/app/domain/alerts.py`.
+
+**Sécurité** : ntfy est ouvert (sans compte) et son port est publié sur le NAS ; le **sujet tient lieu de
+mot de passe**, gardez celui généré. **iPhone** : décommentez `NTFY_UPSTREAM_BASE_URL` dans le compose.
 
 ## Développement
 

@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } f
 import { useEffect } from "react";
 
 import { api } from "./client";
-import type { BucketSize, Prices, Series } from "./types";
+import type { BucketSize, NotificationSettings, Prices, Series } from "./types";
 
 export const REFRESH_MS = 60_000;
 
@@ -86,6 +86,20 @@ export function useSetPrices() {
     onSuccess: (data) => queryClient.setQueryData(["prices"], data),
   });
 }
+
+export const useNotificationSettings = () =>
+  useQuery({ queryKey: ["notification-settings"], queryFn: api.notificationSettings });
+
+/** Enregistre les réglages des notifications d'un bloc ; la réponse est la valeur enregistrée. */
+export function useSetNotificationSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: NotificationSettings) => api.setNotificationSettings(settings),
+    onSuccess: (data) => queryClient.setQueryData(["notification-settings"], data),
+  });
+}
+
+export const useTestNotification = () => useMutation({ mutationFn: api.testNotification });
 
 export const useAssignments = () => useQuery({ queryKey: ["assignments"], queryFn: api.assignments });
 

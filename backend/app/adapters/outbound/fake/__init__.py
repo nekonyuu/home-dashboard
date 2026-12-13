@@ -1,4 +1,5 @@
 from app.adapters.outbound.fake.repositories import (
+    InMemoryAlertStateRepository,
     InMemoryAssignmentRepository,
     InMemoryEnergyRepository,
     InMemoryEquipmentRepository,
@@ -13,6 +14,7 @@ from app.adapters.outbound.fake.services import (
     FakeHistorySource,
     FakeMeasurementHistory,
     FakeMetricCatalog,
+    FakeNotifier,
     FakeStorageStats,
     InMemoryTokenStore,
     NullHistorySource,
@@ -24,7 +26,9 @@ __all__ = [
     "FakeHistorySource",
     "FakeMeasurementHistory",
     "FakeMetricCatalog",
+    "FakeNotifier",
     "FakeStorageStats",
+    "InMemoryAlertStateRepository",
     "InMemoryAssignmentRepository",
     "InMemoryEnergyRepository",
     "InMemoryEquipmentRepository",

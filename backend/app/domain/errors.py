@@ -37,3 +37,7 @@ class InvalidAssignment(ValueError):
 
 class InvalidSetting(ValueError):
     """Réglage refusé : valeur hors limites."""
+
+
+class NotificationFailed(Exception):
+    """Le serveur de notifications n'a pas pris l'envoi (injoignable, refusé). Le message est sans secret."""
