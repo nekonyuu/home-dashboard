@@ -30,6 +30,7 @@ class Repos:
     polls: object
     energy: object
     tokens: object
+    assignments: object
 
 
 @pytest.fixture(params=["memory", "sqlite"])
@@ -42,6 +43,7 @@ async def repos(request, tmp_path):
             fake.InMemoryPollLogRepository(),
             fake.InMemoryEnergyRepository(),
             fake.InMemoryTokenStore(),
+            fake.InMemoryAssignmentRepository(),
         )
         return
     db = await sqlite.Database.open(tmp_path / "pac.db")
@@ -52,6 +54,7 @@ async def repos(request, tmp_path):
         sqlite.SqlitePollLogRepository(db),
         sqlite.SqliteEnergyRepository(db),
         sqlite.SqliteTokenStore(db),
+        sqlite.SqliteAssignmentRepository(db),
     )
     await db.close()
 
@@ -242,3 +245,17 @@ async def test_token_store_roundtrip_and_replace(repos):
     await repos.tokens.save("autre", "x")
     assert await repos.tokens.load("netatmo") == "c|d"
     assert await repos.tokens.load("autre") == "x"
+
+
+async def test_assignments_keep_one_plug_per_appliance_and_survive_reassignment(repos):
+    a, b = EquipmentId("plug_a"), EquipmentId("plug_b")
+    washer, dish = EquipmentId("washer_1"), EquipmentId("dishwasher_1")
+    assert await repos.assignments.all() == []
+    await repos.assignments.assign(a, washer)
+    await repos.assignments.assign(b, dish)
+    assert {(x.plug_id, x.appliance_id) for x in await repos.assignments.all()} == {(a, washer), (b, dish)}
+    await repos.assignments.assign(b, washer)  # l'appareil change de prise ; l'ancienne association de la prise b aussi
+    assert [(x.plug_id, x.appliance_id) for x in await repos.assignments.all()] == [(b, washer)]
+    await repos.assignments.assign(b, None)
+    await repos.assignments.assign(a, None)  # dissocier ce qui ne l'est pas : sans effet
+    assert await repos.assignments.all() == []

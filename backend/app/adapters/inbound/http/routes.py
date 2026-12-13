@@ -1,4 +1,4 @@
-"""Routes REST en lecture seule (PLAN.md §9)."""
+"""Routes REST : lecture seule, sauf ``POST /api/refresh`` et ``PUT /api/assignments/{plug_id}`` (PLAN.md §9)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.adapters.inbound.http.deps import HttpApi, api
 from app.adapters.inbound.http.schemas import (
+    AssignmentIn,
+    AssignmentOut,
     CycleOut,
     EnergyOut,
     EquipmentOut,
@@ -36,7 +38,8 @@ from app.adapters.inbound.http.schemas import (
     TransitionOut,
 )
 from app.application.ports import MetricInfo
-from app.domain.model import Gap
+from app.domain.errors import InvalidAssignment
+from app.domain.model import Gap, PlugAssignment
 from app.domain.services import PARIS
 from app.domain.values import BucketSize, EquipmentId, Instant, MeasurementValue, MetricKey, ValueType
 
@@ -413,3 +416,25 @@ async def schedule(a: Api) -> ScheduleOut:
         else None,
         updated_at=view.updated_at.epoch,
     )
+
+
+def assignment_out(a: PlugAssignment) -> AssignmentOut:
+    return AssignmentOut(plug_id=str(a.plug_id), appliance_id=str(a.appliance_id))
+
+
+@router.get("/assignments", response_model=list[AssignmentOut])
+async def assignments(a: Api) -> list[AssignmentOut]:
+    """Prises connectées associées aux appareils de la maison (réglage de l'utilisateur)."""
+    return [assignment_out(x) for x in await a.get_assignments.run()]
+
+
+@router.put("/assignments/{plug_id}", response_model=list[AssignmentOut])
+async def assign(plug_id: str, body: AssignmentIn, a: Api) -> list[AssignmentOut]:
+    """Associe la prise à un lave-linge ou un lave-vaisselle, ou la dissocie (``appliance_id`` nul)."""
+    try:
+        updated = await a.set_assignment.run(
+            EquipmentId(plug_id), EquipmentId(body.appliance_id) if body.appliance_id else None
+        )
+    except InvalidAssignment as exc:
+        raise bad_request(str(exc)) from None
+    return [assignment_out(x) for x in updated]

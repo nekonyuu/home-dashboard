@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from datetime import date
 
 from app.adapters.outbound.sqlite.connection import Database
-from app.domain.model import Equipment, Gap, GapCause
+from app.domain.model import Equipment, Gap, GapCause, PlugAssignment
 from app.domain.values import (
     Bucket,
     EnergyDay,
@@ -361,3 +361,26 @@ class SqliteTokenStore:
                 """,
                 (provider, token, int(time.time())),
             )
+
+
+class SqliteAssignmentRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    async def all(self) -> list[PlugAssignment]:
+        async with self._db.reader.execute("SELECT plug_id, appliance_id FROM plug_assignment") as cur:
+            rows = await cur.fetchall()
+        return [PlugAssignment(EquipmentId(p), EquipmentId(a)) for p, a in rows]
+
+    async def assign(self, plug_id: EquipmentId, appliance_id: EquipmentId | None) -> None:
+        async with self._db.transaction() as conn:
+            # une prise par appareil, un appareil par prise : l'ancienne association de l'un ou de l'autre disparaît
+            await conn.execute(
+                "DELETE FROM plug_assignment WHERE plug_id = ? OR appliance_id = ?",
+                (str(plug_id), str(appliance_id) if appliance_id else None),
+            )
+            if appliance_id is not None:
+                await conn.execute(
+                    "INSERT INTO plug_assignment (plug_id, appliance_id, updated_at) VALUES (?, ?, ?)",
+                    (str(plug_id), str(appliance_id), int(time.time())),
+                )

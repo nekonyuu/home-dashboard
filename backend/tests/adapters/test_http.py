@@ -14,6 +14,7 @@ from app.adapters.inbound.http import HttpApi, mount_spa, router
 from app.adapters.outbound.fake import (
     FakeMetricCatalog,
     FakeStorageStats,
+    InMemoryAssignmentRepository,
     InMemoryEnergyRepository,
     InMemoryEquipmentRepository,
     InMemoryGapRepository,
@@ -22,6 +23,7 @@ from app.adapters.outbound.fake import (
 )
 from app.adapters.outbound.system import FixedClock
 from app.application.ports import MetricInfo
+from app.application.usecases.assignments import GetAssignments, SetAssignment
 from app.application.usecases.queries import (
     CycleSources,
     GetCycles,
@@ -68,6 +70,7 @@ class World:
         self.gaps = InMemoryGapRepository()
         self.poll_log = InMemoryPollLogRepository()
         self.energy = InMemoryEnergyRepository()
+        self.assignments = InMemoryAssignmentRepository()
         self.catalog = FakeMetricCatalog(
             [
                 MetricInfo(DHW, TEMP, "Température ECS", "°C"),
@@ -123,6 +126,8 @@ class World:
             ),
             get_metrics=GetMetrics(self.catalog),
             get_schedule=GetSchedule(self.measurements, self.clock, ROOM),
+            get_assignments=GetAssignments(self.assignments),
+            set_assignment=SetAssignment(self.equipment, self.assignments, asyncio.Lock()),
             scheduler_state=lambda: self.state,
             clock=self.clock,
         )
@@ -526,3 +531,73 @@ def test_refresh_delegates_with_minimum_age(world):
 
 def test_refresh_unavailable_without_scheduler(client):
     assert client.post("/api/refresh").json() == {"status": "unavailable"}
+
+
+# -- association prises / appareils -----------------------------------------------------------------------------------
+
+PLUG_A, PLUG_B = EquipmentId("plug_a"), EquipmentId("plug_b")
+WASHER, DISHWASHER, FRIDGE = EquipmentId("washer_1"), EquipmentId("dishwasher_1"), EquipmentId("fridge_1")
+
+
+@pytest.fixture
+def home(world: World, client):
+    run(
+        world.equipment.upsert(
+            [
+                Equipment(PLUG_A, "Prise A", "smart_plug", available=True),
+                Equipment(PLUG_B, "Prise B", "smart_plug", available=True),
+                Equipment(WASHER, "Lave-linge", "washer", available=True),
+                Equipment(DISHWASHER, "Lave-vaisselle", "dishwasher", available=True),
+                Equipment(FRIDGE, "Frigo", "fridge", available=True),
+            ]
+        )
+    )
+    return client
+
+
+def test_assignments_start_empty(home):
+    assert home.get("/api/assignments").json() == []
+
+
+def test_a_plug_is_assigned_then_listed(home):
+    r = home.put("/api/assignments/plug_a", json={"appliance_id": "washer_1"})
+    assert r.status_code == 200 and r.json() == [{"plug_id": "plug_a", "appliance_id": "washer_1"}]
+    assert home.get("/api/assignments").json() == r.json()
+
+
+def test_one_plug_per_appliance_and_one_appliance_per_plug(home):
+    home.put("/api/assignments/plug_a", json={"appliance_id": "washer_1"})
+    # l'appareil change de prise : l'ancienne association disparaît
+    r = home.put("/api/assignments/plug_b", json={"appliance_id": "washer_1"})
+    assert r.json() == [{"plug_id": "plug_b", "appliance_id": "washer_1"}]
+    # la prise change d'appareil
+    r = home.put("/api/assignments/plug_b", json={"appliance_id": "dishwasher_1"})
+    assert r.json() == [{"plug_id": "plug_b", "appliance_id": "dishwasher_1"}]
+
+
+def test_a_plug_is_unassigned_with_null(home):
+    home.put("/api/assignments/plug_a", json={"appliance_id": "washer_1"})
+    home.put("/api/assignments/plug_b", json={"appliance_id": "dishwasher_1"})
+    r = home.put("/api/assignments/plug_a", json={"appliance_id": None})
+    assert r.json() == [{"plug_id": "plug_b", "appliance_id": "dishwasher_1"}]
+    assert home.put("/api/assignments/plug_a", json={}).status_code == 200  # déjà dissociée : sans effet
+
+
+@pytest.mark.parametrize(
+    ("plug", "body"),
+    [
+        ("nope", {"appliance_id": "washer_1"}),  # prise inconnue
+        ("washer_1", {"appliance_id": "dishwasher_1"}),  # un appareil n'est pas une prise
+        ("plug_a", {"appliance_id": "nope"}),  # appareil inconnu
+        ("plug_a", {"appliance_id": "fridge_1"}),  # seuls lave-linge et lave-vaisselle
+        ("plug_a", {"appliance_id": "plug_b"}),
+    ],
+)
+def test_invalid_assignments_are_refused_without_effect(home, plug, body):
+    r = home.put(f"/api/assignments/{plug}", json=body)
+    assert r.status_code == 400 and r.json()["detail"]
+    assert home.get("/api/assignments").json() == []
+
+
+def test_unknown_body_fields_are_rejected(home):
+    assert home.put("/api/assignments/plug_a", json={"appliance_id": "washer_1", "x": 1}).status_code == 422

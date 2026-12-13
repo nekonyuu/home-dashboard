@@ -201,3 +201,16 @@ class ScheduleOut(BaseModel):
     next: NextTransitionOut | None
     override: OverrideOut | None
     updated_at: int
+
+
+class AssignmentOut(BaseModel):
+    plug_id: str
+    appliance_id: str
+
+
+class AssignmentIn(BaseModel):
+    """Corps de ``PUT /api/assignments/{plug_id}`` : l'appareil visé, ``null`` pour dissocier la prise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    appliance_id: str | None = None

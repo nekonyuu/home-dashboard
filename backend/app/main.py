@@ -27,6 +27,7 @@ from app.adapters.outbound.netatmo.gateway import NetatmoGateway, NetatmoHistory
 from app.adapters.outbound.netatmo.mapping import Semantics as NetatmoSemantics
 from app.adapters.outbound.sqlite import (
     Database,
+    SqliteAssignmentRepository,
     SqliteBackupService,
     SqliteCatalogueStore,
     SqliteEnergyRepository,
@@ -43,6 +44,7 @@ from app.adapters.outbound.thinq.client import ThinQClient
 from app.adapters.outbound.thinq.gateway import ThinQGateway
 from app.adapters.outbound.thinq.mapping import Semantics as ThinQSemantics
 from app.application.composite import CompositeGateway, CompositeHistory
+from app.application.usecases.assignments import GetAssignments, SetAssignment
 from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
@@ -96,6 +98,8 @@ class Container:
     backup: RunBackup
     purge: PurgeRaw
     get_equipment: GetEquipment
+    get_assignments: GetAssignments
+    set_assignment: SetAssignment
     get_latest: GetLatest
     get_series: GetSeries
     get_gaps: GetGaps
@@ -132,6 +136,7 @@ async def build(settings: Settings) -> Container:
     gaps = SqliteGapRepository(db)
     poll_log = SqlitePollLogRepository(db)
     energy = SqliteEnergyRepository(db)
+    assignments = SqliteAssignmentRepository(db)
 
     client = MagellanClient(session, settings.username, settings.password)
     gateway = MagellanGateway(client, semantics, clock, SqliteCatalogueStore(db))
@@ -242,6 +247,8 @@ async def build(settings: Settings) -> Container:
         scheduler=scheduler,
         semantics=semantics,
         get_equipment=GetEquipment(equipment),
+        get_assignments=GetAssignments(assignments),
+        set_assignment=SetAssignment(equipment, assignments, lock),
         get_latest=GetLatest(measurements, clock),
         get_series=GetSeries(
             measurements=measurements,
@@ -319,6 +326,8 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
         app.state.api = HttpApi(
             get_health=container.get_health,
             get_equipment=container.get_equipment,
+            get_assignments=container.get_assignments,
+            set_assignment=container.set_assignment,
             get_latest=container.get_latest,
             get_series=container.get_series,
             get_gaps=container.get_gaps,
