@@ -14,27 +14,25 @@ sans copie de code.
   l'appli mobile : si le login est refusé, c'est la première chose à vérifier (`MEROSS_APP_SECRET`).
   Le mot de passe est envoyé en clair avec `encryption: 1` : **incertain**, un seul essai est fait.
 - Liste : `POST /v1/Device/devList` → `uuid`, `deviceType` (attendu `mss315`), `onlineStatus`, `fmwareVersion`…
-- Paquets prise (HTTP local `POST http://<ip>/config`, ou MQTT) : `header.sign = md5(messageId + key + timestamp)` où `key` vient
+- Paquets prise (via le broker MQTT du cloud ; **l'accès local HTTP est écarté**, choix du propriétaire) : `header.sign = md5(messageId + key + timestamp)` où `key` vient
   du login. Espaces de noms interrogés en GET : `Appliance.System.All`, `Appliance.System.Ability`,
   `Appliance.Control.Electricity`, `Appliance.Control.ConsumptionX`.
 - Unités attendues, **non vérifiées** : puissance en mW, tension en 0,1 V, courant en mA, consommation journalière en Wh.
-- MQTT cloud : broker `mqttDomain:443` TLS, identifiant `app:<id>`, utilisateur `userId`, mot de passe `md5(userId + key)`.
-- Le chemin local est préférable pour l'adaptateur (pas de MQTT, pas de dépendance, pas de risque de verrouillage), mais il
-  suppose des IP fixes et un firmware qui répond en HTTP : c'est ce que la sonde va dire.
+- MQTT cloud (seul chemin retenu) : broker `mqttDomain:443` TLS, identifiant `app:<id>`, utilisateur `userId`, mot de passe `md5(userId + key)`.
+- Conséquence pour l'adaptateur : dépendance à un client MQTT (`paho-mqtt` ou équivalent, à justifier) et au cloud Meross ; pas
+  de découverte d'IP ni de réglage réseau.
 
 ## 2. Lancer la sonde (sur votre machine, pas dans le conteneur)
 
-Dans `.env` (voir `.env.example`) : `MEROSS_EMAIL`, `MEROSS_PASSWORD`, éventuellement `MEROSS_REGION` et `MEROSS_DEVICE_HOSTS`.
+Dans `.env` (voir `.env.example`) : `MEROSS_EMAIL`, `MEROSS_PASSWORD`, éventuellement `MEROSS_REGION`.
 
 ```
-cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_meross.py
-# ajouter --mqtt (et `uv run --with paho-mqtt`) pour interroger aussi via le cloud
+cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt python scripts/discover_meross.py
+# paho-mqtt n'est pas une dépendance du projet : `--with` l'ajoute pour cette exécution seulement
 ```
 
 - Un seul login ; le jeton est gardé dans `backend/.meross_session` (600, hors git) et réutilisé. Toute erreur d'API arrête la
   sonde sans nouvelle tentative. **Ne pas relancer en boucle** : le cloud peut verrouiller le compte.
-- Sans `MEROSS_DEVICE_HOSTS` ni `--mqtt`, on obtient seulement la liste des appareils : suffisant pour vérifier que les MSS315
-  sont vues, pas pour la mesure.
 - Sorties : `backend/discover_meross_output.json` (brut, 600, hors git) et `backend/tests/fixtures/meross_anonymized.json`
   (uuid, MAC, IP, nom, serveurs masqués ou pseudonymisés). **Relire la fixture avant tout partage ou commit.**
   `--refixture` la régénère sans réseau.
@@ -45,7 +43,7 @@ cd backend && set -a && source ../.env && set +a && uv run python scripts/discov
 2. `System.Ability` annonce-t-il `Appliance.Control.Electricity` et `Appliance.Control.ConsumptionX` ?
 3. Valeurs et unités réelles (comparer à l'affichage de l'appli Meross avec un appareil branché) ; profondeur de
    `ConsumptionX` (jours, trous).
-4. Le HTTP local répond-il ? Sinon, MQTT.
+4. Les réponses MQTT arrivent-elles pour les quatre espaces de noms, et dans quel délai ?
 5. Fréquence de mise à jour raisonnable et limites observées.
 
 ## 4. Suite si la mesure est confirmée (même modèle que Netatmo)

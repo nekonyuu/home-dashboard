@@ -4,14 +4,12 @@ Voir docs/meross-discovery.md. L'API Meross n'est pas documentée : le protocole
 espaces de noms) vient de mémoire des projets communautaires et est À CONFIRMER par cette sonde, rien n'est supposé.
 
 Usage (depuis backend/, identifiants dans ../.env, jamais en ligne de commande) :
-    set -a && source ../.env && set +a && uv run python scripts/discover_meross.py
-    # avec le chemin cloud MQTT (nécessite paho-mqtt, non ajouté au projet) :
-    set -a && source ../.env && set +a && uv run --with paho-mqtt python scripts/discover_meross.py --mqtt
+    set -a && source ../.env && set +a && uv run --with paho-mqtt python scripts/discover_meross.py
+(paho-mqtt n'est pas une dépendance du projet : `--with` l'ajoute pour cette seule exécution.)
 
 Variables :
 - MEROSS_EMAIL, MEROSS_PASSWORD   compte Meross (l'appli mobile)
 - MEROSS_REGION                   eu (défaut), us ou ap : domaine d'API ; une redirection de région est suivie une fois
-- MEROSS_DEVICE_HOSTS             optionnel : adresses IP locales des prises, séparées par des virgules (chemin local HTTP)
 - MEROSS_APP_SECRET               optionnel : constante de signature de l'appli, si celle du script est refusée
 
 Prudence : le cloud Meross limite les connexions et peut verrouiller un compte. La sonde ne fait qu'UN login, enregistre
@@ -20,7 +18,7 @@ sonde immédiatement, sans nouvelle tentative : ne pas relancer en boucle.
 
 Appels, espacés :
 - POST /v1/Auth/signIn (une fois, sauf session enregistrée), POST /v1/Device/devList
-- par prise, en local (HTTP) et/ou via MQTT : Appliance.System.All, Appliance.System.Ability,
+- par prise, via le broker MQTT du cloud (pas d'accès local) : Appliance.System.All, Appliance.System.Ability,
   Appliance.Control.Electricity, Appliance.Control.ConsumptionX (tous en GET)
 
 Sorties : discover_meross_output.json (BRUT, hors git, 600) et tests/fixtures/meross_anonymized.json
@@ -116,7 +114,7 @@ def cloud_body(secret: str, params: dict[str, Any]) -> dict[str, Any]:
 
 
 def device_packet(key: str, namespace: str, from_: str, method: str = "GET", payload: dict | None = None) -> dict:
-    """Paquet adressé à une prise (HTTP local ou MQTT) : signature = md5(messageId + clé + timestamp)."""
+    """Paquet adressé à une prise (via MQTT) : signature = md5(messageId + clé + timestamp)."""
     message_id = md5(secrets.token_hex(16))
     ts = int(time.time())
     return {
@@ -237,20 +235,6 @@ async def list_devices(session: aiohttp.ClientSession, secret: str, sess: dict[s
 # --- interrogation des prises ---------------------------------------------------------------------------------
 
 
-async def query_local(session: aiohttp.ClientSession, host: str, key: str) -> dict[str, Any]:
-    out: dict[str, Any] = {}
-    url = f"http://{host}/config"
-    for ns in QUERIES:
-        await asyncio.sleep(1.0)
-        try:
-            async with session.post(url, json=device_packet(key, ns, url)) as r:
-                out[ns] = await r.json(content_type=None) if r.ok else {"error": f"HTTP {r.status}"}
-        except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
-            out[ns] = {"error": type(exc).__name__}
-            break  # prise injoignable en local : inutile d'insister
-    return out
-
-
 def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, Any]]:
     """Interroge les prises via le broker Meross (paho-mqtt requis). Bloquant : lancé dans un thread."""
     try:
@@ -312,10 +296,9 @@ def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, An
 # --- orchestration --------------------------------------------------------------------------------------------
 
 
-async def discover(use_mqtt: bool) -> int:
+async def discover() -> int:
     secret = os.environ.get("MEROSS_APP_SECRET") or DEFAULT_APP_SECRET
     region = (os.environ.get("MEROSS_REGION") or "eu").lower()
-    hosts = [h.strip() for h in (os.environ.get("MEROSS_DEVICE_HOSTS") or "").split(",") if h.strip()]
     if region not in API_DOMAINS:
         print(f"MEROSS_REGION doit valoir {', '.join(API_DOMAINS)}", file=sys.stderr)
         return 2
@@ -341,21 +324,9 @@ async def discover(use_mqtt: bool) -> int:
             print(f"{len(devices)} appareil(s) dans le compte.")
 
             responses: dict[str, dict[str, Any]] = {d["uuid"]: {} for d in devices if d.get("uuid")}
-            for host in hosts:
-                # Local : la prise ne se désigne que par son IP ; la première à répondre à System.All donne son uuid.
-                local = await query_local(session, host, sess["key"])
-                all_reply = local.get("Appliance.System.All") or {}
-                system = ((all_reply.get("payload") or {}).get("all") or {}).get("system") or {}
-                uuid = (system.get("hardware") or {}).get("uuid")
-                if uuid in responses:
-                    responses[uuid].update({f"local:{ns}": v for ns, v in local.items()})
-                else:
-                    print(f"{host} : pas de réponse exploitable en local.", file=sys.stderr)
-            if use_mqtt:
-                online = [d["uuid"] for d in devices if d.get("uuid") and d.get("onlineStatus") == 1]
-                mqtt_results = await asyncio.to_thread(query_mqtt, sess, online or list(responses))
-                for uuid, per_ns in mqtt_results.items():
-                    responses[uuid].update({f"mqtt:{ns}": v for ns, v in per_ns.items()})
+            online = [d["uuid"] for d in devices if d.get("uuid") and d.get("onlineStatus") == 1]
+            for uuid, per_ns in (await asyncio.to_thread(query_mqtt, sess, online)).items():
+                responses[uuid].update({f"mqtt:{ns}": v for ns, v in per_ns.items()})
             out["responses"] = responses
         except Stop as exc:
             out["stopped"] = str(exc)
@@ -382,7 +353,7 @@ def _print_summary(out: dict[str, Any]) -> None:
     for uuid, per_ns in (out.get("responses") or {}).items():
         print(f"{uuid[:6]}… :")
         if not per_ns:
-            print("  aucune réponse (hors ligne, ou ni IP locale ni --mqtt fournis)")
+            print("  aucune réponse (prise hors ligne ou muette)")
         for ns, packet in per_ns.items():
             payload = (packet or {}).get("payload") or {}
             if ns.endswith("Electricity"):
@@ -400,13 +371,12 @@ def _print_summary(out: dict[str, Any]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--mqtt", action="store_true", help="interroge aussi les prises via le broker cloud (paho-mqtt)")
     parser.add_argument("--refixture", action="store_true", help="régénère la fixture depuis le dump, sans réseau")
     args = parser.parse_args()
     if args.refixture:
         write_fixture(json.loads(RAW_OUTPUT.read_text()))
         return 0
-    return asyncio.run(discover(args.mqtt))
+    return asyncio.run(discover())
 
 
 if __name__ == "__main__":
