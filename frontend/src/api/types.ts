@@ -38,6 +38,12 @@ export interface MetricMeta {
   enum: Record<string, string>;
 }
 
+/** Prise connectée associée à un appareil de la maison (réglage de l'utilisateur). */
+export interface Assignment {
+  plug_id: string;
+  appliance_id: string;
+}
+
 export interface Equipment {
   id: string;
   label: string;

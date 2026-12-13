@@ -1,4 +1,4 @@
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { api } from "./client";
@@ -72,3 +72,14 @@ export const useCycles = (from: number, to: number) =>
   useQuery({ queryKey: ["cycles", from, to], queryFn: () => api.cycles(from, to), placeholderData: keepPreviousData });
 
 export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api.schedule, retry: false });
+
+export const useAssignments = () => useQuery({ queryKey: ["assignments"], queryFn: api.assignments });
+
+/** Associe une prise à un appareil (ou la dissocie avec `null`) ; la réponse est la liste complète à jour. */
+export function useAssign() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { plugId: string; applianceId: string | null }) => api.assign(v.plugId, v.applianceId),
+    onSuccess: (data) => queryClient.setQueryData(["assignments"], data),
+  });
+}

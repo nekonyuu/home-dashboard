@@ -11,7 +11,9 @@ Phase 6 (commandes) optionnelle.
 Extension LG ThinQ (lave-linge, lave-vaisselle, frigo) : adaptateur, config optionnelle (`THINQ_*`), pages Maison faits ;
 détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS (PAT dans `.env`).
 Extension station météo Netatmo (base, extérieur, pièces) : adaptateur, config optionnelle (`NETATMO_*`), page Air & météo faits ;
-détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
+détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`).
+Extension prises Meross MSS315 : adaptateur, config optionnelle (`MEROSS_*`), association prise ↔ lave-linge/lave-vaisselle (panneau « Réglage des prises »
+de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
 
 ## Environnement et commandes
 - Outils gérés par **mise** (`mise.toml` : Python 3.12, Node 22, uv) : `mise install` à la racine.
@@ -26,7 +28,8 @@ détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiant
 - CLI (dans le conteneur : `docker compose exec pac-dashboard python -m app.adapters.inbound.cli ...`) :
   `discover` (1 cycle réel), `catch-up [--since AAAA-MM-JJ]`, `backup`.
 - Sonde LG ThinQ : `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_thinq.py` (même principe).
-- Sonde Meross (prises MSS315, `docs/meross-discovery.md`) : `cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt python scripts/discover_meross.py`.
+- Sonde Meross (prises MSS315, `docs/meross-discovery.md`) : `cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt python scripts/discover_meross.py` ;
+  `--sample` mesure fréquence et limites (session enregistrée, aucun login) ; `--refixture` régénère la fixture sans réseau.
 - Sonde phase 0 (appels réels, identifiants dans `../.env`, jamais en ligne de commande) :
   `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_magellan.py` ;
   `--refixture` régénère la fixture anonymisée depuis le dump sans appel réseau.
@@ -50,6 +53,18 @@ détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiant
   Historique : port `MeasurementHistory` + cas d'usage `BackfillMeasurements` : seuls les **intervalles sans point** de la fenêtre
   (`NETATMO_HISTORY_DAYS`, 30) sont demandés à `getmeasure` (pages de 1024), au démarrage, chaque jour, après panne et dès qu'un
   équipement nouveau apparaît ; un trou que Netatmo ne couvre pas reste un trou.
+- `backend/app/adapters/outbound/meross/` : prises Meross (cloud HTTP `devList` + **MQTT** via `aiomqtt`, seul module qui l'importe : `broker.py`),
+  secondaire comme ThinQ et Netatmo, indépendant des autres (contrat import-linter). `protocol.py` (signatures, paquets, pur), `client.py`
+  (login, session), `mapping.py`, `gateway.py`, `semantics.yaml`. Appareils reconnus par `deviceType` (`mss315` = `smart_plug` ; les `mss425f`
+  n'ont aucune mesure et sont ignorés), id stable `plug_<hash de l'uuid>`. **Un seul login** : la session (jeton + clé) est persistée en base
+  (`provider_token`, `TokenStore`) et réutilisée ; tout refus de login = arrêt définitif (risque de verrouillage) ; session périmée = reconnexion,
+  au plus une par heure. Mot de passe envoyé **haché en MD5** (`encryption: 1`). Une connexion MQTT par lecture, réponses perdues = prise muette
+  (absente du cycle, jamais de valeur inventée). Mesures : `power` (W, brut en mW), `voltage` (V, 0,1 V), `current` (A, mA), `energy_day` (Wh, dernier
+  jour de `ConsumptionX`). Historique des jours passés = `MerossHistorySource`, **sans appel de plus** (`ConsumptionX` en donne ~31 par lecture),
+  branché avec Netatmo derrière `CompositeHistory` (`app/application/composite.py`). Unités mW/mA : plausibles, à confirmer contre une charge connue.
+- Association prise ↔ appareil (réglage de l'utilisateur, `PLUG_APPLIANCE_KINDS` = lave-linge et lave-vaisselle) : table `plug_assignment`
+  (une prise par appareil, un appareil par prise, associer remplace), port `AssignmentRepository`, cas d'usage `GetAssignments`/`SetAssignment`
+  (`usecases/assignments.py`). Seule écriture de l'API avec `POST /api/refresh`.
 - `backend/app/adapters/outbound/sqlite/` : **seul** accès `aiosqlite`/`sqlite3` ; migrations `migrations/NNNN_*.sql` + `PRAGMA user_version`.
 - `backend/app/adapters/outbound/fake/` : implémentations en mémoire pour les tests.
 - `backend/app/adapters/inbound/` : `http/` (**seul** import de FastAPI), `scheduler.py`, `cli.py`.
@@ -82,8 +97,9 @@ détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiant
 3. Vérifier `tests/adapters/test_magellan_mapping.py` (toute capacité décrite doit exister dans la fixture et le catalogue).
 4. Côté front : couleur fixe dans `frontend/src/lib/palette.ts`, traduction d'enum dans `frontend/src/lib/format.ts` si besoin.
 
-## API HTTP (lecture seule sauf `POST /api/refresh`, `backend/app/adapters/inbound/http/routes.py`)
+## API HTTP (lecture seule sauf `POST /api/refresh` et `PUT /api/assignments/{plug_id}`, `backend/app/adapters/inbound/http/routes.py`)
 `POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage et Eau chaude (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
+`GET /api/assignments` (`[{plug_id, appliance_id}]`) ; `PUT /api/assignments/{plug_id}` corps `{"appliance_id": "…" | null}` (null = dissocier), renvoie la liste à jour, 400 si prise ou appareil inconnu ou de mauvais type.
 `/api/health` (toujours 200, état dans le corps), `/api/equipment` (avec `first_seen`), `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
 `/api/gaps`, `/api/energy`, `/api/energy/tariff-split` (404 si `OFF_PEAK_HOURS=off`), `/api/energy/power?day=` (puissance moyenne par intervalle de relevé, dérivée des compteurs 57/59 : `PowerDeriver`, rien n'est stocké ; intervalle > 1 h avec énergie = `watts` nul, jamais réparti), `/api/cycles`, `/api/schedule` (programme hebdo de `room_1`, 404 tant qu'il n'est pas reçu). Instants en secondes epoch UTC ; libellés et unités viennent de `MetricCatalog`, le front ne voit
 jamais de `capabilityId`. Repli SPA pour toute route non-API.
@@ -94,6 +110,9 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
   Énergie (`/energie`, toujours visible, état vide explicite) · Appareils (`/appareils` = `Home`, puces vers
   `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
+  Prises : « Réglage des prises » (`components/PlugSettings`, panneau replié sur `/appareils`, puissance en direct pour reconnaître chaque prise) ; sur la page d'un
+  appareil associé, chiffre « Consommation » (W + Wh du jour) et graphique de puissance (`lib/plugs.ts`). Les prises (`smart_plug`) n'apparaissent ni dans Système
+  ni dans le bandeau d'alerte (une prise hors ligne est grise, jamais rouge).
   Air & météo (`/meteo`, `pages/Weather`) : entre Énergie et Appareils, visible seulement si la station est connectée (modules Netatmo
   découverts) ; une couleur **par module**, stable (rang de découverte `first_seen`, `lib/weather.ts`) ; CO₂ : sain ≤ 800 ppm,
   à aérer ≤ 1 500, confiné au-delà. Carte « Air & météo » sur Maison. Les modules météo n'alertent jamais (bandeau, Système).

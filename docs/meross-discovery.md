@@ -1,6 +1,6 @@
 # Prises Meross MSS315 : découverte
 
-Statut : **sonde exécutée le 13/12/2026, mesure d'énergie confirmée via MQTT cloud** (`backend/scripts/discover_meross.py`, `--sample`) ; fréquence et limites relevées. Adaptateur en cours. Ne modifie pas `PLAN.md` (réservé au propriétaire).
+Statut : **intégration faite** (adaptateur `adapters/outbound/meross/`, association aux appareils, page Appareils) ; reste le déploiement NAS (`MEROSS_*` dans `.env`). Sonde exécutée le 13/12/2026 : mesure d'énergie confirmée via MQTT cloud. Ne modifie pas `PLAN.md` (réservé au propriétaire).
 
 ## 1. Ce qui est supposé (à confirmer par la sonde)
 
@@ -75,3 +75,14 @@ cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt pyth
 `application/composite.py`, config optionnelle `MEROSS_*`, contrat import-linter d'indépendance, puissance (W) en mesure et
 consommation journalière comme source d'énergie, carte « Prises » dans Appareils. Les prises se reconnaissent par `deviceType`
 et `uuid`, jamais par le nom saisi par l'utilisateur.
+
+## 5. Intégration (faite)
+
+- Adaptateur secondaire, mêmes ports que ThinQ et Netatmo ; `aiomqtt` (dépendance justifiée : client MQTT asyncio, seul `broker.py` l'importe).
+- Un login, session persistée en base ; un refus de login (quel que soit le code `apiStatus`) arrête définitivement les tentatives.
+- Chaque cycle (5 min) : `devList` (HTTP) puis `Electricity` et `ConsumptionX` des prises en ligne (MQTT, ~0,2 s de latence, aucune limite
+  atteinte lors du test à 88 requêtes en 5 min). Prise muette = absente du cycle.
+- Équipements : `smart_plug`, id `plug_<hash>`, libellé = nom saisi dans l'app Meross (affichage seulement, jamais l'identité).
+- Association à un lave-linge / lave-vaisselle : réglage de l'utilisateur stocké en base (`plug_assignment`), modifiable depuis le panneau
+  « Réglage des prises » de la page Appareils ; la conso apparaît sur la page de l'appareil.
+- Non fait : `ConsumptionH` (aucune réponse à un GET vide), multiprises `mss425f` (aucune mesure), commandes (marche/arrêt).

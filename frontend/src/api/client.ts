@@ -1,4 +1,4 @@
-import type { BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
+import type { Assignment, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -37,6 +37,24 @@ async function post<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function put<T>(path: string, body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, {
+      method: "PUT",
+      headers: { Accept: "application/json", "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError(0, "Serveur injoignable");
+  }
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new ApiError(res.status, detail?.detail ?? `Erreur HTTP ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
 export const api = {
   refresh: () => post<{ status: "refreshed" | "recent" | "unavailable" | "failed" }>("/api/refresh"),
   health: () => get<Health>("/api/health"),
@@ -50,4 +68,7 @@ export const api = {
   tariffSplit: (from: string, to: string) => get<TariffSplit>("/api/energy/tariff-split", { from, to }),
   energyPower: (day: string) => get<PowerDay>("/api/energy/power", { day }),
   schedule: () => get<Schedule>("/api/schedule"),
+  assignments: () => get<Assignment[]>("/api/assignments"),
+  assign: (plugId: string, applianceId: string | null) =>
+    put<Assignment[]>(`/api/assignments/${encodeURIComponent(plugId)}`, { appliance_id: applianceId }),
 };

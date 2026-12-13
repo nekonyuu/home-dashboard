@@ -1,15 +1,16 @@
 import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import { useEquipment, useLatest, useSeries } from "../api/hooks";
+import { useAssignments, useEquipment, useLatest, useSeries } from "../api/hooks";
 import type { Equipment, Latest } from "../api/types";
 import { ChartCard } from "../components/charts";
 import { ApplianceSwitcher, metricsOf, summaryOf } from "../components/home";
-import { IconClock, IconDoor, IconThermo } from "../components/icons";
+import { IconBolt, IconClock, IconDoor, IconThermo } from "../components/icons";
 import { ErrorState, PageHeader, Segmented } from "../components/ui";
 import { Figure, ProgressRing, Status, TopicHero } from "../ds";
 import { applianceFacts, applianceSentence } from "../lib/appliances";
 import { formatAge, formatNumberOnly, formatValue } from "../lib/format";
+import { formatEnergyDay, formatPower, plugFor, plugReadings, plugsOf } from "../lib/plugs";
 import { RESERVED, homeAppliances } from "../lib/home";
 import { indexLatest } from "../lib/latest";
 import { usePreset } from "../lib/usePreset";
@@ -64,7 +65,35 @@ function figuresFor(equipment: Equipment, get: Get): Fig[] {
   ];
 }
 
-function Hero({ equipment, get, loading }: { equipment: Equipment; get: Get; loading: boolean }) {
+/** Consommation de la prise associée : puissance en direct et énergie du jour, « — » si la prise ne répond pas. */
+function PlugFigure({ plug, get, loading }: { plug: Equipment; get: Get; loading: boolean }) {
+  const { power, energyDay } = plugReadings(plug, get);
+  const energy = energyDay === null ? null : formatEnergyDay(energyDay);
+  return (
+    <Figure
+      label="Consommation"
+      icon={<IconBolt size={15} />}
+      value={power === null ? "—" : formatPower(power)}
+      unit={power === null ? null : "W"}
+      meta={energy ? `${energy.value} ${energy.unit} aujourd'hui` : `prise ${plug.label}`}
+      loading={loading}
+    />
+  );
+}
+
+function Hero({
+  equipment,
+  get,
+  loading,
+  plug,
+  plugGet,
+}: {
+  equipment: Equipment;
+  get: Get;
+  loading: boolean;
+  plug?: Equipment;
+  plugGet?: Get;
+}) {
   const s = summaryOf(equipment, get);
   const offline = equipment.available === false;
   const anchor = get("run_state") ?? get("door_open");
@@ -85,11 +114,12 @@ function Hero({ equipment, get, loading }: { equipment: Equipment; get: Get; loa
         const p = parts(offline && !f.stable ? undefined : get(f.metric));
         return <Figure key={f.metric} label={f.label} icon={f.icon} value={p.value} unit={p.unit} meta={f.meta} loading={loading} />;
       })}
+      {plug && plugGet && <PlugFigure plug={plug} get={plugGet} loading={loading} />}
     </TopicHero>
   );
 }
 
-function History({ equipment }: { equipment: Equipment }) {
+function History({ equipment, plug }: { equipment: Equipment; plug?: Equipment }) {
   const fridge = equipment.kind === "fridge";
   const period = usePreset(fridge ? "30j" : "7j");
   const requests = fridge
@@ -99,6 +129,8 @@ function History({ equipment }: { equipment: Equipment }) {
       ]
     : [{ equipment: equipment.id, metric: "remaining_minutes" }];
   const { series, loading, error } = useSeries(requests, period.range);
+  // une seule unité par graphique : la puissance de la prise a le sien
+  const electricity = useSeries(plug ? [{ equipment: plug.id, metric: "power" }] : [], period.range);
   return (
     <>
       {error ? <ErrorState error={error} /> : null}
@@ -114,6 +146,17 @@ function History({ equipment }: { equipment: Equipment }) {
         height={260}
         actions={<Segmented label="Période" options={period.options} value={period.id} onChange={period.setId} />}
       />
+      {plug && (
+        <ChartCard
+          title="Consommation électrique"
+          subtitle={`Puissance mesurée par la prise « ${plug.label} » : chaque pic est un lavage, les trous sont des périodes sans donnée`}
+          series={electricity.series}
+          loading={electricity.loading}
+          height={220}
+          step
+          yFromZero
+        />
+      )}
     </>
   );
 }
@@ -125,6 +168,7 @@ export function Appliance() {
   const appliances = homeAppliances(equipment.data);
   const current = appliances.find((a) => a.id === id);
   const index = indexLatest(latest.data);
+  const assignments = useAssignments();
 
   if (equipment.isPending) {
     return <div className="card skeleton" style={{ minHeight: 220 }} />;
@@ -142,6 +186,9 @@ export function Appliance() {
     );
   }
   const get = metricsOf(index, current.id);
+  const plugId = plugFor(assignments.data, current.id);
+  const plug = plugId ? (equipment.data ?? []).find((e) => e.id === plugId) : undefined;
+  const hasFreePlug = !plug && plugsOf(equipment.data).length > 0 && current.kind !== "fridge";
   return (
     <>
       <PageHeader
@@ -151,8 +198,13 @@ export function Appliance() {
       <ApplianceSwitcher appliances={appliances} />
       {latest.isError && <ErrorState error={latest.error} />}
       <div className="stack pg-detail">
-        <Hero equipment={current} get={get} loading={latest.isPending} />
-        <History equipment={current} />
+        <Hero equipment={current} get={get} loading={latest.isPending} plug={plug} plugGet={plug ? metricsOf(index, plug.id) : undefined} />
+        <History equipment={current} plug={plug} />
+        {hasFreePlug && (
+          <p className="meta">
+            Aucune prise associée à cet appareil. <Link to="/appareils">Réglage des prises</Link>
+          </p>
+        )}
       </div>
     </>
   );
