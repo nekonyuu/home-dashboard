@@ -182,7 +182,7 @@
       "region": "eu",
       "fmwareVersion": "3.1.2",
       "hdwareVersion": "3.0.0",
-      "userDevIcon": "https://s3.aws.com/merossapp-userfiles-mobilehub-2004915005/public/device-icon/823366/device-5/1641733780644.jpg",
+      "userDevIcon": "MASKED",
       "iconType": 2,
       "domain": "MASKED",
       "reservedDomain": "MASKED",
@@ -379,7 +379,7 @@
               },
               "online": {
                 "status": 1,
-                "bindId": "POG2k7oy3bS8osNL",
+                "bindId": "MASKED",
                 "who": 1
               },
               "upgradeStatus": 1
@@ -801,7 +801,7 @@
               },
               "online": {
                 "status": 1,
-                "bindId": "2pDVKOVNKRwnzgKu",
+                "bindId": "MASKED",
                 "who": 1
               }
             },
@@ -1259,17 +1259,17 @@
               "timerx": [
                 {
                   "channel": 3,
-                  "id": "f52704wwzrlsg7sc",
+                  "id": "MASKED",
                   "count": 4
                 },
                 {
                   "channel": 0,
-                  "id": "omjg5lv504o720zf",
+                  "id": "MASKED",
                   "count": 5
                 },
                 {
                   "channel": 4,
-                  "id": "5dixd3gztfotc6we",
+                  "id": "MASKED",
                   "count": 3
                 }
               ]
@@ -1502,22 +1502,22 @@
               "timerx": [
                 {
                   "channel": 0,
-                  "id": "8msnaj4taycnwkpy",
+                  "id": "MASKED",
                   "count": 6
                 },
                 {
                   "channel": 1,
-                  "id": "gy693o9wfcdkji9q",
+                  "id": "MASKED",
                   "count": 8
                 },
                 {
                   "channel": 2,
-                  "id": "zttnjto1pc98repv",
+                  "id": "MASKED",
                   "count": 5
                 },
                 {
                   "channel": 3,
-                  "id": "1p0x04dyvku9hxhm",
+                  "id": "MASKED",
                   "count": 3
                 }
               ]
@@ -1714,7 +1714,7 @@
               },
               "online": {
                 "status": 1,
-                "bindId": "pq36Y6b2v0SZ8hMb",
+                "bindId": "MASKED",
                 "who": 1
               },
               "upgradeStatus": 1
@@ -2136,7 +2136,7 @@
               },
               "online": {
                 "status": 1,
-                "bindId": "uQe62bmI1I8g6rV6",
+                "bindId": "MASKED",
                 "who": 1
               },
               "upgradeStatus": 1

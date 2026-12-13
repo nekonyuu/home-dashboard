@@ -36,6 +36,9 @@ class Settings:
     netatmo_client_secret: str = field(default="", repr=False)
     netatmo_refresh_token: str | None = field(default=None, repr=False)
     netatmo_history_days: int = 30
+    meross_email: str = field(default="", repr=False)
+    meross_password: str = field(default="", repr=False)
+    meross_region: str = "eu"
     off_peak_hours: tuple[tuple[int, int], ...] = ()
 
     @property
@@ -45,6 +48,10 @@ class Settings:
     @property
     def netatmo_enabled(self) -> bool:
         return bool(self.netatmo_client_id and self.netatmo_client_secret)
+
+    @property
+    def meross_enabled(self) -> bool:
+        return bool(self.meross_email and self.meross_password)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> Settings:
@@ -79,6 +86,13 @@ class Settings:
         netatmo_days = _int(env, "NETATMO_HISTORY_DAYS", 30)
         if not 1 <= netatmo_days <= 365:
             raise ConfigError("NETATMO_HISTORY_DAYS doit être compris entre 1 et 365")
+        meross_email = env.get("MEROSS_EMAIL", "").strip()
+        meross_password = env.get("MEROSS_PASSWORD", "")
+        if bool(meross_email) != bool(meross_password):
+            raise ConfigError("MEROSS_EMAIL et MEROSS_PASSWORD vont ensemble")
+        meross_region = env.get("MEROSS_REGION", "eu").strip().lower() or "eu"
+        if meross_region not in ("eu", "us", "ap"):
+            raise ConfigError("MEROSS_REGION doit valoir eu, us ou ap")
         return cls(
             username=username,
             password=password,
@@ -97,6 +111,9 @@ class Settings:
             netatmo_client_secret=netatmo_secret,
             netatmo_refresh_token=env.get("NETATMO_REFRESH_TOKEN", "").strip() or None,
             netatmo_history_days=netatmo_days,
+            meross_email=meross_email,
+            meross_password=meross_password,
+            meross_region=meross_region,
             off_peak_hours=parse_hour_ranges(env.get("OFF_PEAK_HOURS", "").strip() or DEFAULT_OFF_PEAK_HOURS),
         )
 

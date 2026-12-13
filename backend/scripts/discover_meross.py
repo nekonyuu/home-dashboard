@@ -83,6 +83,8 @@ _SENSITIVE_KEYS = {
     "sign",
     "messageId",
     "bindTime",
+    "bindId",
+    "userDevIcon",
     "timezone",
 }
 _UUID = re.compile(r"\b[0-9a-fA-F]{32}\b")
@@ -146,7 +148,11 @@ def anonymize(node: Any, pseudo: dict[str, str] | None = None) -> Any:
 
     if isinstance(node, dict):
         return {
-            k: ("MASKED" if k in _SENSITIVE_KEYS and v not in (None, "") else anonymize(v, pseudo))
+            k: (
+                "MASKED"
+                if (k in _SENSITIVE_KEYS or (k == "id" and isinstance(v, str))) and v not in (None, "")
+                else anonymize(v, pseudo)
+            )
             for k, v in node.items()
         }
     if isinstance(node, list):

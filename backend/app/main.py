@@ -18,6 +18,10 @@ from app.adapters.inbound.scheduler import Scheduler
 from app.adapters.outbound.magellan.client import MagellanClient
 from app.adapters.outbound.magellan.gateway import MagellanGateway, MagellanHistorySource
 from app.adapters.outbound.magellan.mapping import Semantics
+from app.adapters.outbound.meross.broker import MqttBroker
+from app.adapters.outbound.meross.client import MerossClient
+from app.adapters.outbound.meross.gateway import MerossGateway, MerossHistorySource
+from app.adapters.outbound.meross.mapping import Semantics as MerossSemantics
 from app.adapters.outbound.netatmo.client import NetatmoClient
 from app.adapters.outbound.netatmo.gateway import NetatmoGateway, NetatmoHistorySource
 from app.adapters.outbound.netatmo.mapping import Semantics as NetatmoSemantics
@@ -38,7 +42,7 @@ from app.adapters.outbound.system import SystemClock
 from app.adapters.outbound.thinq.client import ThinQClient
 from app.adapters.outbound.thinq.gateway import ThinQGateway
 from app.adapters.outbound.thinq.mapping import Semantics as ThinQSemantics
-from app.application.composite import CompositeGateway
+from app.application.composite import CompositeGateway, CompositeHistory
 from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
@@ -150,7 +154,7 @@ async def build(settings: Settings) -> Container:
         secondaries.append(thinq)
         catalogs.append(thinq)
     # Netatmo (station météo) : optionnel, secondaire ; modules détectés à chaque lecture, historique par trous.
-    backfill = None
+    histories = []
     if settings.netatmo_enabled:
         netatmo_client = NetatmoClient(
             session,
@@ -162,14 +166,38 @@ async def build(settings: Settings) -> Container:
         netatmo = NetatmoGateway(netatmo_client, NetatmoSemantics.load(), clock)
         secondaries.append(netatmo)
         catalogs.append(netatmo)
-        backfill = BackfillMeasurements(
-            history=NetatmoHistorySource(netatmo_client, netatmo, clock, max_days=settings.netatmo_history_days),
+        histories.append(NetatmoHistorySource(netatmo_client, netatmo, clock, max_days=settings.netatmo_history_days))
+    # Meross (prises MSS315, mesure d'énergie) : optionnel, secondaire ; prises détectées à chaque lecture. Les jours
+    # passés viennent de la même lecture (ConsumptionX) : aucun appel de rattrapage en plus.
+    if settings.meross_enabled:
+        meross_semantics = MerossSemantics.load()
+        meross = MerossGateway(
+            MerossClient(
+                session,
+                settings.meross_email,
+                settings.meross_password,
+                settings.meross_region,
+                SqliteTokenStore(db),
+                MqttBroker(),
+            ),
+            meross_semantics,
+            clock,
+        )
+        secondaries.append(meross)
+        catalogs.append(meross)
+        histories.append(MerossHistorySource(meross, meross_semantics, clock))
+    backfill = (
+        BackfillMeasurements(
+            history=CompositeHistory(histories),
             equipment=equipment,
             measurements=measurements,
             clock=clock,
             writer_lock=lock,
             retention_days=settings.retention_days_raw,
         )
+        if histories
+        else None
+    )
     sources = CompositeGateway(gateway, secondaries, catalogs)
 
     collect = CollectSamples(

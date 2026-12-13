@@ -1,0 +1,23 @@
+# Correspondance Meross -> domaine, établie sur le dump de la sonde (docs/meross-discovery.md §2bis).
+#
+# Un appareil est reconnu par son `deviceType` (jamais par son nom, modifiable dans l'app Meross) ; un type absent d'ici
+# est ignoré (multiprises mss425f : interrupteurs seulement, aucune mesure). Les appareils sont découverts à chaque
+# lecture (`devList`) : une prise ajoutée apparaît seule. Les clés (`key`) sont persistées : ne jamais les changer.
+#
+# `electricity` : champs de `Appliance.Control.Electricity` ; valeur = brut / `divisor`.
+#   power en mW, voltage en 0,1 V, current en mA (tension et courant confirmés par `maxElectricityCurrent` = 17000 mA et
+#   230 V secteur ; mW plausible, à confirmer contre un appareil de puissance connue).
+# `daily_energy` : `Appliance.Control.ConsumptionX`, une entrée `{date, time, value}` par jour (Wh) ; `time` = dernière mise
+#   à jour du jour (23:59 pour un jour terminé). Entrées creuses : un jour absent est un trou, jamais un zéro.
+
+devices:
+  - type: mss315
+    kind: smart_plug
+    label: Prise
+
+electricity:
+  power: {key: power, label: "Puissance", unit: "W", divisor: 1000}
+  voltage: {key: voltage, label: "Tension", unit: "V", divisor: 10}
+  current: {key: current, label: "Courant", unit: "A", divisor: 1000}
+
+daily_energy: {key: energy_day, label: "Consommation du jour", unit: "Wh"}
