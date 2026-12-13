@@ -1,0 +1,2419 @@
+{
+  "generated_at": 1797193631,
+  "cloud": {
+    "api": "iotx-eu.meross.com",
+    "mqtt": "mqtt-eu-5.meross.com"
+  },
+  "devices": [
+    {
+      "uuid": "device-1",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device024",
+      "bindTime": "MASKED",
+      "deviceType": "mss315",
+      "subType": "eu",
+      "channels": [
+        {}
+      ],
+      "region": "eu",
+      "fmwareVersion": "9.5.60",
+      "hdwareVersion": "9.0.0",
+      "userDevIcon": "",
+      "iconType": 0,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-2",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device024",
+      "bindTime": "MASKED",
+      "deviceType": "mss315",
+      "subType": "eu",
+      "channels": [
+        {}
+      ],
+      "region": "eu",
+      "fmwareVersion": "9.5.48",
+      "hdwareVersion": "9.0.0",
+      "userDevIcon": "",
+      "iconType": 0,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-3",
+      "onlineStatus": 2,
+      "devName": "MASKED",
+      "devIconId": "device035_eu",
+      "bindTime": "MASKED",
+      "deviceType": "mss425f",
+      "subType": "eu",
+      "channels": [
+        {},
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "USB",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        }
+      ],
+      "region": "eu",
+      "fmwareVersion": "3.1.2",
+      "hdwareVersion": "3.0.0",
+      "userDevIcon": "",
+      "iconType": 1,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-4",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device020_fr",
+      "bindTime": "MASKED",
+      "deviceType": "mss425f",
+      "subType": "fr",
+      "channels": [
+        {},
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "USB",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        }
+      ],
+      "region": "eu",
+      "fmwareVersion": "3.1.2",
+      "hdwareVersion": "3.0.0",
+      "userDevIcon": "",
+      "iconType": 1,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-5",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device020_fr",
+      "bindTime": "MASKED",
+      "deviceType": "mss425f",
+      "subType": "fr",
+      "channels": [
+        {},
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "Switch",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        },
+        {
+          "type": "USB",
+          "devName": "MASKED",
+          "devIconId": "device001"
+        }
+      ],
+      "region": "eu",
+      "fmwareVersion": "3.1.2",
+      "hdwareVersion": "3.0.0",
+      "userDevIcon": "https://s3.aws.com/merossapp-userfiles-mobilehub-2004915005/public/device-icon/823366/device-5/1641733780644.jpg",
+      "iconType": 2,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-6",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device024",
+      "bindTime": "MASKED",
+      "deviceType": "mss315",
+      "subType": "eu",
+      "channels": [
+        {}
+      ],
+      "region": "eu",
+      "fmwareVersion": "9.5.60",
+      "hdwareVersion": "9.0.0",
+      "userDevIcon": "",
+      "iconType": 1,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    },
+    {
+      "uuid": "device-7",
+      "onlineStatus": 1,
+      "devName": "MASKED",
+      "devIconId": "device024",
+      "bindTime": "MASKED",
+      "deviceType": "mss315",
+      "subType": "eu",
+      "channels": [
+        {}
+      ],
+      "region": "eu",
+      "fmwareVersion": "9.5.60",
+      "hdwareVersion": "9.0.0",
+      "userDevIcon": "",
+      "iconType": 0,
+      "domain": "MASKED",
+      "reservedDomain": "MASKED",
+      "hardwareCapabilities": [],
+      "isVirtual": 0,
+      "netMode": 1
+    }
+  ],
+  "responses": {
+    "device-1": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-1",
+          "timestamp": 1797193635,
+          "timestampMs": 454,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss315",
+                "subType": "eu",
+                "version": "9.0.0",
+                "chipType": "rtl8720cm",
+                "uuid": "device-1",
+                "macAddress": "mac-8"
+              },
+              "firmware": {
+                "version": "9.5.60",
+                "compileTime": "2026/07/10-11:50:01",
+                "encrypt": 1,
+                "wifiMac": "mac-9",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193635,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1919293200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1932598800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1950742800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1964048400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1982797200,
+                    3600,
+                    0
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1,
+                "bindId": "POG2k7oy3bS8osNL",
+                "who": 1
+              },
+              "upgradeStatus": 1
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1797192449
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-1",
+          "timestamp": 1797193636,
+          "timestampMs": 420,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.WifiX": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.Config.Info": {},
+            "Appliance.Config.OverTemp": {},
+            "Appliance.Config.NtpSite": {},
+            "Appliance.Config.Matter": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Clock": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 3
+            },
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Control.ChangeWiFi": {},
+            "Appliance.Control.OverTemp": {},
+            "Appliance.Control.ConsumptionX": {},
+            "Appliance.Control.ConsumptionH": {},
+            "Appliance.Control.Electricity": {},
+            "Appliance.Control.ConsumptionConfig": {},
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Digest.TimerX": {},
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Config.StandbyKiller": {},
+            "Appliance.Control.AlertReport": {}
+          }
+        }
+      },
+      "mqtt:Appliance.Control.Electricity": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.Electricity",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-1",
+          "timestamp": 1797193637,
+          "timestampMs": 423,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "electricity": {
+            "channel": 0,
+            "current": 120,
+            "voltage": 2350,
+            "power": 8879,
+            "config": {
+              "voltageRatio": 188,
+              "electricityRatio": 96,
+              "maxElectricityCurrent": 17000
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.Control.ConsumptionX": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.ConsumptionX",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-1",
+          "timestamp": 1797193638,
+          "timestampMs": 425,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "consumptionx": [
+            {
+              "date": "2026-10-31",
+              "time": 1793487543,
+              "value": 0
+            },
+            {
+              "date": "2026-11-01",
+              "time": 1793573944,
+              "value": 0
+            },
+            {
+              "date": "2026-11-02",
+              "time": 1793660346,
+              "value": 0
+            },
+            {
+              "date": "2026-11-03",
+              "time": 1793746748,
+              "value": 0
+            },
+            {
+              "date": "2026-11-04",
+              "time": 1793833149,
+              "value": 0
+            },
+            {
+              "date": "2026-11-05",
+              "time": 1793919541,
+              "value": 0
+            },
+            {
+              "date": "2026-11-06",
+              "time": 1794005942,
+              "value": 0
+            },
+            {
+              "date": "2026-11-07",
+              "time": 1794092344,
+              "value": 0
+            },
+            {
+              "date": "2026-11-08",
+              "time": 1794178746,
+              "value": 0
+            },
+            {
+              "date": "2026-11-09",
+              "time": 1794265147,
+              "value": 0
+            },
+            {
+              "date": "2026-11-10",
+              "time": 1794351548,
+              "value": 0
+            },
+            {
+              "date": "2026-11-11",
+              "time": 1794437949,
+              "value": 0
+            },
+            {
+              "date": "2026-11-12",
+              "time": 1794524341,
+              "value": 0
+            },
+            {
+              "date": "2026-12-13",
+              "time": 1797193148,
+              "value": 1
+            },
+            {
+              "date": "2026-11-14",
+              "time": 1794697145,
+              "value": 0
+            },
+            {
+              "date": "2026-11-15",
+              "time": 1794739630,
+              "value": 0
+            },
+            {
+              "date": "2026-10-16",
+              "time": 1792187945,
+              "value": 0
+            },
+            {
+              "date": "2026-10-17",
+              "time": 1792274346,
+              "value": 0
+            },
+            {
+              "date": "2026-10-18",
+              "time": 1792360748,
+              "value": 0
+            },
+            {
+              "date": "2026-10-19",
+              "time": 1792447149,
+              "value": 0
+            },
+            {
+              "date": "2026-10-20",
+              "time": 1792533541,
+              "value": 0
+            },
+            {
+              "date": "2026-10-21",
+              "time": 1792619942,
+              "value": 0
+            },
+            {
+              "date": "2026-10-22",
+              "time": 1792706346,
+              "value": 0
+            },
+            {
+              "date": "2026-10-23",
+              "time": 1792792747,
+              "value": 0
+            },
+            {
+              "date": "2026-10-24",
+              "time": 1792879149,
+              "value": 0
+            },
+            {
+              "date": "2026-10-25",
+              "time": 1792969143,
+              "value": 0
+            },
+            {
+              "date": "2026-10-26",
+              "time": 1793055547,
+              "value": 0
+            },
+            {
+              "date": "2026-10-27",
+              "time": 1793141948,
+              "value": 0
+            },
+            {
+              "date": "2026-10-28",
+              "time": 1793228348,
+              "value": 0
+            },
+            {
+              "date": "2026-10-29",
+              "time": 1793314740,
+              "value": 0
+            },
+            {
+              "date": "2026-10-30",
+              "time": 1793401141,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "device-2": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-2",
+          "timestamp": 1797193639,
+          "timestampMs": 661,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss315",
+                "subType": "eu",
+                "version": "9.0.0",
+                "chipType": "rtl8720cm",
+                "uuid": "device-2",
+                "macAddress": "mac-10"
+              },
+              "firmware": {
+                "version": "9.5.48",
+                "compileTime": "2025/03/05-09:43:25",
+                "encrypt": 1,
+                "wifiMac": "mac-9",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193639,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1919293200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1932598800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1950742800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1964048400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1982797200,
+                    3600,
+                    0
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1,
+                "bindId": "2pDVKOVNKRwnzgKu",
+                "who": 1
+              }
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1797193024
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-2",
+          "timestamp": 1797193640,
+          "timestampMs": 684,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.WifiX": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.Config.Info": {},
+            "Appliance.Config.OverTemp": {},
+            "Appliance.Config.NtpSite": {},
+            "Appliance.Config.Matter": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Clock": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 3
+            },
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Control.ChangeWiFi": {},
+            "Appliance.Control.OverTemp": {},
+            "Appliance.Control.ConsumptionX": {},
+            "Appliance.Control.ConsumptionH": {},
+            "Appliance.Control.Electricity": {},
+            "Appliance.Control.ConsumptionConfig": {},
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Digest.TimerX": {},
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Config.StandbyKiller": {},
+            "Appliance.Control.AlertReport": {}
+          }
+        }
+      },
+      "mqtt:Appliance.Control.Electricity": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.Electricity",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-2",
+          "timestamp": 1797193641,
+          "timestampMs": 711,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "electricity": {
+            "channel": 0,
+            "current": 0,
+            "voltage": 2331,
+            "power": 0,
+            "config": {
+              "voltageRatio": 188,
+              "electricityRatio": 96,
+              "maxElectricityCurrent": 17000
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.Control.ConsumptionX": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.ConsumptionX",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-2",
+          "timestamp": 1797193642,
+          "timestampMs": 574,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "consumptionx": [
+            {
+              "date": "2026-08-31",
+              "time": 1788213545,
+              "value": 42
+            },
+            {
+              "date": "2026-09-01",
+              "time": 1788299947,
+              "value": 43
+            },
+            {
+              "date": "2026-09-02",
+              "time": 1788386349,
+              "value": 41
+            },
+            {
+              "date": "2026-09-03",
+              "time": 1788472740,
+              "value": 42
+            },
+            {
+              "date": "2026-09-04",
+              "time": 1788559142,
+              "value": 44
+            },
+            {
+              "date": "2026-09-05",
+              "time": 1788645546,
+              "value": 41
+            },
+            {
+              "date": "2026-09-06",
+              "time": 1788731947,
+              "value": 41
+            },
+            {
+              "date": "2026-09-07",
+              "time": 1788818347,
+              "value": 42
+            },
+            {
+              "date": "2026-09-08",
+              "time": 1788904749,
+              "value": 41
+            },
+            {
+              "date": "2026-09-09",
+              "time": 1788991140,
+              "value": 42
+            },
+            {
+              "date": "2026-09-10",
+              "time": 1789077542,
+              "value": 42
+            },
+            {
+              "date": "2026-09-11",
+              "time": 1789163943,
+              "value": 41
+            },
+            {
+              "date": "2026-09-12",
+              "time": 1789196348,
+              "value": 26
+            },
+            {
+              "date": "2026-12-13",
+              "time": 1797193612,
+              "value": 0
+            },
+            {
+              "date": "2026-06-14",
+              "time": 1781474349,
+              "value": 123
+            },
+            {
+              "date": "2026-06-15",
+              "time": 1781560740,
+              "value": 0
+            },
+            {
+              "date": "2026-06-16",
+              "time": 1781647141,
+              "value": 0
+            },
+            {
+              "date": "2026-06-17",
+              "time": 1781733544,
+              "value": 20
+            },
+            {
+              "date": "2026-06-18",
+              "time": 1781819945,
+              "value": 44
+            },
+            {
+              "date": "2026-06-19",
+              "time": 1781906347,
+              "value": 0
+            },
+            {
+              "date": "2026-06-20",
+              "time": 1781992748,
+              "value": 0
+            },
+            {
+              "date": "2026-06-21",
+              "time": 1782079140,
+              "value": 56
+            },
+            {
+              "date": "2026-08-22",
+              "time": 1787435947,
+              "value": 21
+            },
+            {
+              "date": "2026-08-23",
+              "time": 1787522349,
+              "value": 42
+            },
+            {
+              "date": "2026-08-24",
+              "time": 1787608741,
+              "value": 42
+            },
+            {
+              "date": "2026-08-25",
+              "time": 1787695142,
+              "value": 42
+            },
+            {
+              "date": "2026-08-26",
+              "time": 1787781543,
+              "value": 42
+            },
+            {
+              "date": "2026-08-27",
+              "time": 1787867945,
+              "value": 42
+            },
+            {
+              "date": "2026-08-28",
+              "time": 1787954347,
+              "value": 42
+            },
+            {
+              "date": "2026-08-29",
+              "time": 1788040743,
+              "value": 41
+            },
+            {
+              "date": "2026-08-30",
+              "time": 1788127144,
+              "value": 42
+            }
+          ]
+        }
+      }
+    },
+    "device-3": {},
+    "device-4": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "timestamp": 1797193642,
+          "timestampMs": 385,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss425f",
+                "subType": "us",
+                "version": "3.0.0",
+                "chipType": "mt7682",
+                "uuid": "device-4",
+                "macAddress": "mac-11"
+              },
+              "firmware": {
+                "version": "3.1.2",
+                "compileTime": "2019/09/17 09:16:42 GMT +08:00",
+                "wifiMac": "mac-12",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193642,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1603587600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1616893200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1635642000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1648342800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1667091600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1
+              }
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1791180658
+                },
+                {
+                  "channel": 1,
+                  "onoff": 1,
+                  "lmTime": 1797192394
+                },
+                {
+                  "channel": 2,
+                  "onoff": 1,
+                  "lmTime": 1797192394
+                },
+                {
+                  "channel": 3,
+                  "onoff": 1,
+                  "lmTime": 1797192394
+                },
+                {
+                  "channel": 4,
+                  "onoff": 1,
+                  "lmTime": 1797192395
+                },
+                {
+                  "channel": 5,
+                  "onoff": 1,
+                  "lmTime": 1797192395
+                }
+              ],
+              "triggerx": [],
+              "timerx": [
+                {
+                  "channel": 3,
+                  "id": "f52704wwzrlsg7sc",
+                  "count": 4
+                },
+                {
+                  "channel": 0,
+                  "id": "omjg5lv504o720zf",
+                  "count": 5
+                },
+                {
+                  "channel": 4,
+                  "id": "5dixd3gztfotc6we",
+                  "count": 3
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "timestamp": 1797193643,
+          "timestampMs": 389,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 5
+            },
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Digest.TimerX": {}
+          }
+        }
+      }
+    },
+    "device-5": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "timestamp": 1797193647,
+          "timestampMs": 403,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss425f",
+                "subType": "us",
+                "version": "3.0.0",
+                "chipType": "mt7682",
+                "uuid": "device-5",
+                "macAddress": "mac-13"
+              },
+              "firmware": {
+                "version": "3.1.2",
+                "compileTime": "2019/09/17 09:16:42 GMT +08:00",
+                "wifiMac": "mac-12",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193647,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1919293200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1932598800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1950742800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1964048400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1982797200,
+                    3600,
+                    0
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1
+              }
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1787039494
+                },
+                {
+                  "channel": 1,
+                  "onoff": 1,
+                  "lmTime": 1797192496
+                },
+                {
+                  "channel": 2,
+                  "onoff": 1,
+                  "lmTime": 1797192496
+                },
+                {
+                  "channel": 3,
+                  "onoff": 1,
+                  "lmTime": 1797192496
+                },
+                {
+                  "channel": 4,
+                  "onoff": 1,
+                  "lmTime": 1797192497
+                },
+                {
+                  "channel": 5,
+                  "onoff": 1,
+                  "lmTime": 1797192497
+                }
+              ],
+              "triggerx": [],
+              "timerx": [
+                {
+                  "channel": 0,
+                  "id": "8msnaj4taycnwkpy",
+                  "count": 6
+                },
+                {
+                  "channel": 1,
+                  "id": "gy693o9wfcdkji9q",
+                  "count": 8
+                },
+                {
+                  "channel": 2,
+                  "id": "zttnjto1pc98repv",
+                  "count": 5
+                },
+                {
+                  "channel": 3,
+                  "id": "1p0x04dyvku9hxhm",
+                  "count": 3
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "timestamp": 1797193648,
+          "timestampMs": 399,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 5
+            },
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Digest.TimerX": {}
+          }
+        }
+      }
+    },
+    "device-6": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-6",
+          "timestamp": 1797193651,
+          "timestampMs": 654,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss315",
+                "subType": "eu",
+                "version": "9.0.0",
+                "chipType": "rtl8720cm",
+                "uuid": "device-6",
+                "macAddress": "mac-14"
+              },
+              "firmware": {
+                "version": "9.5.60",
+                "compileTime": "2026/07/10-11:50:01",
+                "encrypt": 1,
+                "wifiMac": "mac-12",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193651,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1919293200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1932598800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1950742800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1964048400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1982797200,
+                    3600,
+                    0
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1,
+                "bindId": "pq36Y6b2v0SZ8hMb",
+                "who": 1
+              },
+              "upgradeStatus": 1
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1797188416
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-6",
+          "timestamp": 1797193652,
+          "timestampMs": 690,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.WifiX": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.Config.Info": {},
+            "Appliance.Config.OverTemp": {},
+            "Appliance.Config.NtpSite": {},
+            "Appliance.Config.Matter": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Clock": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 3
+            },
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Control.ChangeWiFi": {},
+            "Appliance.Control.OverTemp": {},
+            "Appliance.Control.ConsumptionX": {},
+            "Appliance.Control.ConsumptionH": {},
+            "Appliance.Control.Electricity": {},
+            "Appliance.Control.ConsumptionConfig": {},
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Digest.TimerX": {},
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Config.StandbyKiller": {},
+            "Appliance.Control.AlertReport": {}
+          }
+        }
+      },
+      "mqtt:Appliance.Control.Electricity": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.Electricity",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-6",
+          "timestamp": 1797193653,
+          "timestampMs": 738,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "electricity": {
+            "channel": 0,
+            "current": 0,
+            "voltage": 0,
+            "power": 0,
+            "config": {
+              "voltageRatio": 188,
+              "electricityRatio": 96,
+              "maxElectricityCurrent": 17000
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.Control.ConsumptionX": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.ConsumptionX",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-6",
+          "timestamp": 1797193654,
+          "timestampMs": 658,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "consumptionx": [
+            {
+              "date": "2026-10-31",
+              "time": 1793487545,
+              "value": 0
+            },
+            {
+              "date": "2026-12-01",
+              "time": 1796165949,
+              "value": 0
+            },
+            {
+              "date": "2026-12-02",
+              "time": 1796252341,
+              "value": 0
+            },
+            {
+              "date": "2026-12-03",
+              "time": 1796338743,
+              "value": 0
+            },
+            {
+              "date": "2026-12-04",
+              "time": 1796425145,
+              "value": 0
+            },
+            {
+              "date": "2026-12-05",
+              "time": 1796511546,
+              "value": 0
+            },
+            {
+              "date": "2026-12-06",
+              "time": 1796597947,
+              "value": 0
+            },
+            {
+              "date": "2026-12-07",
+              "time": 1796684340,
+              "value": 0
+            },
+            {
+              "date": "2026-12-08",
+              "time": 1796770741,
+              "value": 0
+            },
+            {
+              "date": "2026-12-09",
+              "time": 1796857143,
+              "value": 0
+            },
+            {
+              "date": "2026-12-10",
+              "time": 1796943544,
+              "value": 0
+            },
+            {
+              "date": "2026-12-11",
+              "time": 1797029947,
+              "value": 0
+            },
+            {
+              "date": "2026-12-12",
+              "time": 1797116348,
+              "value": 0
+            },
+            {
+              "date": "2026-12-13",
+              "time": 1797193154,
+              "value": 0
+            },
+            {
+              "date": "2026-11-14",
+              "time": 1794697149,
+              "value": 0
+            },
+            {
+              "date": "2026-11-15",
+              "time": 1794783541,
+              "value": 0
+            },
+            {
+              "date": "2026-11-16",
+              "time": 1794869942,
+              "value": 0
+            },
+            {
+              "date": "2026-11-17",
+              "time": 1794956344,
+              "value": 0
+            },
+            {
+              "date": "2026-11-18",
+              "time": 1795042747,
+              "value": 0
+            },
+            {
+              "date": "2026-11-19",
+              "time": 1795129148,
+              "value": 0
+            },
+            {
+              "date": "2026-11-20",
+              "time": 1795215540,
+              "value": 0
+            },
+            {
+              "date": "2026-11-21",
+              "time": 1795301942,
+              "value": 0
+            },
+            {
+              "date": "2026-11-22",
+              "time": 1795388346,
+              "value": 0
+            },
+            {
+              "date": "2026-11-23",
+              "time": 1795474746,
+              "value": 0
+            },
+            {
+              "date": "2026-11-24",
+              "time": 1795561148,
+              "value": 0
+            },
+            {
+              "date": "2026-11-25",
+              "time": 1795647540,
+              "value": 0
+            },
+            {
+              "date": "2026-11-26",
+              "time": 1795733942,
+              "value": 0
+            },
+            {
+              "date": "2026-11-27",
+              "time": 1795820344,
+              "value": 0
+            },
+            {
+              "date": "2026-11-28",
+              "time": 1795906745,
+              "value": 0
+            },
+            {
+              "date": "2026-11-29",
+              "time": 1795993146,
+              "value": 0
+            },
+            {
+              "date": "2026-11-30",
+              "time": 1796079548,
+              "value": 0
+            }
+          ]
+        }
+      }
+    },
+    "device-7": {
+      "mqtt:Appliance.System.All": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.All",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-7",
+          "timestamp": 1797193655,
+          "timestampMs": 11,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "all": {
+            "system": {
+              "hardware": {
+                "type": "mss315",
+                "subType": "eu",
+                "version": "9.0.0",
+                "chipType": "rtl8720cm",
+                "uuid": "device-7",
+                "macAddress": "mac-15"
+              },
+              "firmware": {
+                "version": "9.5.60",
+                "compileTime": "2026/07/10-11:50:01",
+                "encrypt": 1,
+                "wifiMac": "mac-12",
+                "innerIp": "MASKED",
+                "server": "MASKED",
+                "port": "MASKED",
+                "userId": "MASKED"
+              },
+              "time": {
+                "timestamp": 1797193655,
+                "timezone": "MASKED",
+                "timeRule": [
+                  [
+                    1679792400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1698541200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1711846800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1729990800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1743296400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1761440400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1774746000,
+                    7200,
+                    1
+                  ],
+                  [
+                    1792890000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1806195600,
+                    7200,
+                    1
+                  ],
+                  [
+                    1824944400,
+                    3600,
+                    0
+                  ],
+                  [
+                    1837645200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1856394000,
+                    3600,
+                    0
+                  ],
+                  [
+                    1869094800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1887843600,
+                    3600,
+                    0
+                  ],
+                  [
+                    1901149200,
+                    7200,
+                    1
+                  ],
+                  [
+                    1919293200,
+                    3600,
+                    0
+                  ],
+                  [
+                    1932598800,
+                    7200,
+                    1
+                  ],
+                  [
+                    1950742800,
+                    3600,
+                    0
+                  ],
+                  [
+                    1964048400,
+                    7200,
+                    1
+                  ],
+                  [
+                    1982797200,
+                    3600,
+                    0
+                  ]
+                ]
+              },
+              "online": {
+                "status": 1,
+                "bindId": "uQe62bmI1I8g6rV6",
+                "who": 1
+              },
+              "upgradeStatus": 1
+            },
+            "digest": {
+              "togglex": [
+                {
+                  "channel": 0,
+                  "onoff": 1,
+                  "lmTime": 1797188416
+                }
+              ]
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.System.Ability": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.System.Ability",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-7",
+          "timestamp": 1797193656,
+          "timestampMs": 16,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "payloadVersion": 1,
+          "ability": {
+            "Appliance.Config.Key": {},
+            "Appliance.Config.WifiList": {},
+            "Appliance.Config.Wifi": {},
+            "Appliance.Config.WifiX": {},
+            "Appliance.Config.Trace": {},
+            "Appliance.Config.Info": {},
+            "Appliance.Config.OverTemp": {},
+            "Appliance.Config.NtpSite": {},
+            "Appliance.Config.Matter": {},
+            "Appliance.System.All": {},
+            "Appliance.System.Hardware": {},
+            "Appliance.System.Firmware": {},
+            "Appliance.System.Debug": {},
+            "Appliance.System.Online": {},
+            "Appliance.System.Time": {},
+            "Appliance.System.Clock": {},
+            "Appliance.System.Ability": {},
+            "Appliance.System.Runtime": {},
+            "Appliance.System.Report": {},
+            "Appliance.System.Position": {},
+            "Appliance.System.DNDMode": {},
+            "Appliance.Control.Multiple": {
+              "maxCmdNum": 3
+            },
+            "Appliance.Control.Bind": {},
+            "Appliance.Control.Unbind": {},
+            "Appliance.Control.Upgrade": {},
+            "Appliance.Control.ChangeWiFi": {},
+            "Appliance.Control.OverTemp": {},
+            "Appliance.Control.ConsumptionX": {},
+            "Appliance.Control.ConsumptionH": {},
+            "Appliance.Control.Electricity": {},
+            "Appliance.Control.ConsumptionConfig": {},
+            "Appliance.Control.ToggleX": {},
+            "Appliance.Control.TimerX": {
+              "sunOffsetSupport": 1
+            },
+            "Appliance.Digest.TimerX": {},
+            "Appliance.Control.TriggerX": {},
+            "Appliance.Digest.TriggerX": {},
+            "Appliance.Config.StandbyKiller": {},
+            "Appliance.Control.AlertReport": {}
+          }
+        }
+      },
+      "mqtt:Appliance.Control.Electricity": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.Electricity",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-7",
+          "timestamp": 1797193657,
+          "timestampMs": 23,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "electricity": {
+            "channel": 0,
+            "current": 0,
+            "voltage": 0,
+            "power": 0,
+            "config": {
+              "voltageRatio": 188,
+              "electricityRatio": 96,
+              "maxElectricityCurrent": 17000
+            }
+          }
+        }
+      },
+      "mqtt:Appliance.Control.ConsumptionX": {
+        "header": {
+          "messageId": "MASKED",
+          "namespace": "Appliance.Control.ConsumptionX",
+          "triggerSrc": "Android",
+          "method": "GETACK",
+          "payloadVersion": 1,
+          "from": "MASKED",
+          "uuid": "device-7",
+          "timestamp": 1797193658,
+          "timestampMs": 20,
+          "sign": "MASKED"
+        },
+        "payload": {
+          "consumptionx": [
+            {
+              "date": "2026-10-31",
+              "time": 1793487547,
+              "value": 0
+            },
+            {
+              "date": "2026-12-01",
+              "time": 1796165942,
+              "value": 0
+            },
+            {
+              "date": "2026-12-02",
+              "time": 1796252344,
+              "value": 0
+            },
+            {
+              "date": "2026-12-03",
+              "time": 1796338746,
+              "value": 0
+            },
+            {
+              "date": "2026-12-04",
+              "time": 1796425141,
+              "value": 0
+            },
+            {
+              "date": "2026-12-05",
+              "time": 1796511542,
+              "value": 0
+            },
+            {
+              "date": "2026-12-06",
+              "time": 1796597944,
+              "value": 0
+            },
+            {
+              "date": "2026-12-07",
+              "time": 1796684345,
+              "value": 0
+            },
+            {
+              "date": "2026-12-08",
+              "time": 1796770748,
+              "value": 0
+            },
+            {
+              "date": "2026-12-09",
+              "time": 1796857149,
+              "value": 0
+            },
+            {
+              "date": "2026-12-10",
+              "time": 1796943542,
+              "value": 0
+            },
+            {
+              "date": "2026-12-11",
+              "time": 1797029944,
+              "value": 0
+            },
+            {
+              "date": "2026-12-12",
+              "time": 1797116347,
+              "value": 0
+            },
+            {
+              "date": "2026-12-13",
+              "time": 1797193149,
+              "value": 0
+            },
+            {
+              "date": "2026-11-14",
+              "time": 1794697146,
+              "value": 0
+            },
+            {
+              "date": "2026-11-15",
+              "time": 1794783548,
+              "value": 0
+            },
+            {
+              "date": "2026-11-16",
+              "time": 1794869941,
+              "value": 0
+            },
+            {
+              "date": "2026-11-17",
+              "time": 1794956343,
+              "value": 0
+            },
+            {
+              "date": "2026-11-18",
+              "time": 1795042745,
+              "value": 0
+            },
+            {
+              "date": "2026-11-19",
+              "time": 1795129147,
+              "value": 0
+            },
+            {
+              "date": "2026-11-20",
+              "time": 1795215549,
+              "value": 0
+            },
+            {
+              "date": "2026-11-21",
+              "time": 1795301941,
+              "value": 0
+            },
+            {
+              "date": "2026-11-22",
+              "time": 1795388343,
+              "value": 0
+            },
+            {
+              "date": "2026-11-23",
+              "time": 1795474746,
+              "value": 0
+            },
+            {
+              "date": "2026-11-24",
+              "time": 1795561147,
+              "value": 0
+            },
+            {
+              "date": "2026-11-25",
+              "time": 1795647549,
+              "value": 0
+            },
+            {
+              "date": "2026-11-26",
+              "time": 1795733941,
+              "value": 0
+            },
+            {
+              "date": "2026-11-27",
+              "time": 1795820344,
+              "value": 0
+            },
+            {
+              "date": "2026-11-28",
+              "time": 1795906746,
+              "value": 0
+            },
+            {
+              "date": "2026-11-29",
+              "time": 1795993148,
+              "value": 0
+            },
+            {
+              "date": "2026-11-30",
+              "time": 1796079540,
+              "value": 0
+            }
+          ]
+        }
+      }
+    }
+  }
+}

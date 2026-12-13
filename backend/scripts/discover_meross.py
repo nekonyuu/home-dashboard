@@ -59,6 +59,7 @@ BACKEND_DIR = Path(__file__).resolve().parent.parent
 RAW_OUTPUT = BACKEND_DIR / "discover_meross_output.json"
 FIXTURE_OUTPUT = BACKEND_DIR / "tests" / "fixtures" / "meross_anonymized.json"
 SESSION_FILE = BACKEND_DIR / ".meross_session"
+SAMPLE_OUTPUT = BACKEND_DIR / "discover_meross_sample.json"
 
 _SENSITIVE_KEYS = {
     "email",
@@ -241,8 +242,16 @@ async def list_devices(session: aiohttp.ClientSession, secret: str, sess: dict[s
 # --- interrogation des prises ---------------------------------------------------------------------------------
 
 
-def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, Any]]:
-    """Interroge les prises via le broker Meross (paho-mqtt requis). Bloquant : lancé dans un thread."""
+def query_mqtt(
+    sess: dict[str, Any],
+    uuids: list[str],
+    plan: list[tuple[str, str, float]] | None = None,
+    log: list[dict[str, Any]] | None = None,
+) -> dict[str, dict[str, Any]]:
+    """Interroge les prises via le broker Meross (paho-mqtt requis). Bloquant : lancé dans un thread.
+
+    `plan` = [(uuid, espace de noms, attente avant l'envoi en s)] ; par défaut QUERIES pour chaque prise.
+    `log` reçoit une ligne par réponse {uuid, ns, sent, received} (latence), pour `--sample`."""
     try:
         import paho.mqtt.client as mqtt
     except ImportError as exc:
@@ -251,7 +260,7 @@ def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, An
     user_id, key = sess["userId"], sess["key"]
     app_id = md5(secrets.token_hex(8))
     reply_topic = f"/app/{user_id}-{app_id}/subscribe"
-    pending: dict[str, tuple[str, str]] = {}  # messageId -> (uuid, namespace)
+    pending: dict[str, tuple[str, str, float]] = {}  # messageId -> (uuid, namespace, instant d'envoi)
     results: dict[str, dict[str, Any]] = {u: {} for u in uuids}
     connected, lock = threading.Event(), threading.Lock()
 
@@ -275,6 +284,8 @@ def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, An
             target = pending.pop(mid, None)
         if target:
             results[target[0]][target[1]] = packet
+            if log is not None:
+                log.append({"uuid": target[0], "ns": target[1], "sent": target[2], "received": time.time(), "packet": packet})
 
     client.on_connect, client.on_message = on_connect, on_message
     host, port = sess["mqtt"], 443
@@ -283,13 +294,12 @@ def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, An
     try:
         if not connected.wait(15):
             raise Stop("connexion MQTT refusée ou expirée")
-        for uuid in uuids:
-            for ns in QUERIES:
-                packet = device_packet(key, ns, reply_topic)
-                with lock:
-                    pending[packet["header"]["messageId"]] = (uuid, ns)
-                client.publish(f"/appliance/{uuid}/subscribe", json.dumps(packet))
-                time.sleep(1.0)
+        for uuid, ns, wait in plan or [(u, n, 1.0) for u in uuids for n in QUERIES]:
+            time.sleep(wait)
+            packet = device_packet(key, ns, reply_topic)
+            with lock:
+                pending[packet["header"]["messageId"]] = (uuid, ns, time.time())
+            client.publish(f"/appliance/{uuid}/subscribe", json.dumps(packet))
         deadline = time.time() + 10
         while pending and time.time() < deadline:
             time.sleep(0.2)
@@ -297,6 +307,48 @@ def query_mqtt(sess: dict[str, Any], uuids: list[str]) -> dict[str, dict[str, An
         client.loop_stop()
         client.disconnect()
     return results
+
+
+def sample(count: int = 20, interval: float = 15.0) -> int:
+    """Mesure la fréquence de rafraîchissement et la tenue aux requêtes répétées (session enregistrée, aucun login).
+
+    Pour chaque prise du dernier dump : ConsumptionH et ConsumptionX une fois, puis Electricity `count` fois toutes les
+    `interval` s (prises décalées). Écrit discover_meross_sample.json (brut, hors git) et affiche un résumé."""
+    if not SESSION_FILE.exists() or not RAW_OUTPUT.exists():
+        print("Il faut une session et un dump récents : lancer d'abord la sonde sans --sample.", file=sys.stderr)
+        return 2
+    sess = parse_session(json.loads(SESSION_FILE.read_text()))
+    devices = json.loads(RAW_OUTPUT.read_text()).get("devices") or []
+    uuids = [d["uuid"] for d in devices if d.get("deviceType") == "mss315" and d.get("onlineStatus") == 1]
+    plan: list[tuple[str, str, float]] = [
+        (u, ns, 1.0) for u in uuids for ns in ("Appliance.Control.ConsumptionH", "Appliance.Control.ConsumptionX")
+    ]
+    for i in range(count):
+        for j, u in enumerate(uuids):
+            plan.append((u, "Appliance.Control.Electricity", interval - 1.0 * (len(uuids) - 1) if j == 0 and i else 1.0))
+    log: list[dict[str, Any]] = []
+    try:
+        query_mqtt(sess, uuids, plan, log)
+    except Stop as exc:
+        print(f"Arrêt : {exc}", file=sys.stderr)
+    sent = len(plan)
+    print(f"{sent} requêtes envoyées, {len(log)} réponses ({len(uuids)} prises, {count} relevés chacune).")
+    SAMPLE_OUTPUT.write_text(json.dumps(log, indent=2))
+    os.chmod(SAMPLE_OUTPUT, 0o600)
+    for u in uuids:
+        rows = [r for r in log if r["uuid"] == u and r["ns"].endswith("Electricity")]
+        vals = [(r["packet"]["payload"]["electricity"]["power"], r["packet"]["payload"]["electricity"]["voltage"]) for r in rows]
+        lat = sorted(r["received"] - r["sent"] for r in rows)
+        print(
+            f"{u[:6]}… : {len(rows)} réponses Electricity, {len(set(vals))} valeurs distinctes, "
+            f"latence médiane {lat[len(lat) // 2]:.2f}s max {lat[-1]:.2f}s" if lat else f"{u[:6]}… : aucune réponse"
+        )
+        for r in log:
+            if r["uuid"] == u and r["ns"].endswith("ConsumptionH"):
+                print(f"  ConsumptionH : {json.dumps(r['packet'].get('payload'))[:300]}")
+    errors = [r for r in log if (r["packet"].get("header") or {}).get("method") == "ERROR"]
+    print(f"{len(errors)} réponse(s) en erreur (limitation éventuelle)" + (f" : {errors[0]['packet'].get('payload')}" if errors else ""))
+    return 0
 
 
 # --- orchestration --------------------------------------------------------------------------------------------
@@ -376,11 +428,14 @@ def _print_summary(out: dict[str, Any]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--sample", action="store_true", help="relevés répétés (~5 min) : fréquence, latence, limites")
     parser.add_argument("--refixture", action="store_true", help="régénère la fixture depuis le dump, sans réseau")
     args = parser.parse_args()
     if args.refixture:
         write_fixture(json.loads(RAW_OUTPUT.read_text()))
         return 0
+    if args.sample:
+        return sample()
     return asyncio.run(discover())
 
 

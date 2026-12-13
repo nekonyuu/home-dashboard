@@ -51,7 +51,14 @@ cd backend && set -a && source ../.env && set +a && uv run --with paho-mqtt pyth
   mW et mA **plausibles mais à confirmer** en comparant avec l'appli et un appareil de puissance connue.
 - `Appliance.Control.ConsumptionX` : jusqu'à 31 entrées `{date, time, value}` (`value` en Wh supposé), **non triées** et
   **creuses** (seuls les jours présents sont listés, jusqu'à ~6 mois en arrière) : un jour absent est un trou, jamais un zéro.
-- Pas de réponse `ConsumptionH` demandée (non interrogée) ; fréquence de rafraîchissement et limites non mesurées.
+- **Fréquence** (`--sample`, 5 min : 4 prises × 20 relevés `Electricity`, un toutes les 15 s) : la réponse est une **mesure
+  instantanée** de la prise (pas d'un cache cloud) ; la puissance d'une prise sous charge varie à chaque relevé (16 valeurs
+  distinctes sur 20), les prises au repos renvoient une valeur constante. Latence de réponse MQTT : médiane 0,13–0,23 s, max 0,33 s.
+- **Limites** : 88 requêtes MQTT en ~5 min sur une seule connexion, **aucune erreur ni refus** (0 réponse `ERROR`). Seuil non
+  atteint, donc inconnu : on reste à un relevé toutes les 5 min (cycle du dashboard).
+- `Appliance.Control.ConsumptionH` : annoncé dans les capacités mais **aucune réponse** à un GET à charge utile vide (4 requêtes,
+  0 réponse) ; probablement une charge utile attendue. Inutile ici : `ConsumptionX` donne le cumul par jour. Laissé de côté.
+- `ConsumptionX` interrogé à nouveau 4 fois : même forme (31 entrées creuses), `time` = instant de mise à jour du jour.
 
 ## 3. Ce que la sonde doit trancher
 
