@@ -10,6 +10,8 @@ from fastapi import Request
 
 from app.application.ports import Clock
 from app.application.usecases.assignments import GetAssignments, SetAssignment
+from app.application.usecases.plug_energy import GetPlugEnergy
+from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.queries import (
     GetCycles,
     GetEnergy,
@@ -40,6 +42,9 @@ class HttpApi:
     get_schedule: GetSchedule
     get_assignments: GetAssignments
     set_assignment: SetAssignment
+    get_prices: GetTariffPrices
+    set_prices: SetTariffPrices
+    get_plug_energy: GetPlugEnergy
     # renvoie un objet avec running, stopped_reason, consecutive_failures, next_delay_seconds
     scheduler_state: Callable[[], Any]
     clock: Clock

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import { useEquipment } from "../api/hooks";
 import { ApplianceIcon } from "../components/home";
-import { IconAppliances, IconChart, IconServer, IconTablet, IconWeather } from "../components/icons";
+import { IconAppliances, IconChart, IconServer, IconSliders, IconTablet, IconWeather } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
 import { PageHeader, Status } from "../components/ui";
 import { Surface } from "../ds";
@@ -50,6 +50,7 @@ export function More() {
           <ul className="more-list">
             {hasWeather && <Entry to="/meteo" icon={<IconWeather />} label="Air & météo" hint="Station Netatmo : dehors et dans chaque pièce" />}
             <Entry to="/historique" icon={<IconChart />} label="Historique" hint="Toutes les mesures, sur la période de votre choix" />
+            <Entry to="/reglages" icon={<IconSliders />} label="Réglages" hint="Prix du kWh et prises connectées" />
             <Entry
               to="/systeme"
               icon={<IconServer />}

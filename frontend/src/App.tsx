@@ -13,6 +13,7 @@ import { Home } from "./pages/Home";
 import { More } from "./pages/More";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
+import { Settings } from "./pages/Settings";
 import { System } from "./pages/System";
 import { Tablet } from "./pages/Tablet";
 import { Weather } from "./pages/Weather";
@@ -32,6 +33,7 @@ export const routes = [
       { path: "historique", element: <History /> },
       { path: "energie", element: <Energy /> },
       { path: "meteo", element: <Weather /> },
+      { path: "reglages", element: <Settings /> },
       { path: "systeme", element: <System /> },
       { path: "plus", element: <More /> },
       { path: "design", element: <DesignSystem /> },

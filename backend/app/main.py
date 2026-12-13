@@ -35,6 +35,7 @@ from app.adapters.outbound.sqlite import (
     SqliteGapRepository,
     SqliteMeasurementRepository,
     SqlitePollLogRepository,
+    SqliteSettingsRepository,
     SqliteStorageStats,
     SqliteTokenStore,
     StorageNotWritable,
@@ -49,6 +50,8 @@ from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
 from app.application.usecases.collect import CollectSamples
+from app.application.usecases.plug_energy import GetPlugEnergy
+from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.purge import PurgeRaw
 from app.application.usecases.queries import (
     CycleSources,
@@ -100,6 +103,9 @@ class Container:
     get_equipment: GetEquipment
     get_assignments: GetAssignments
     set_assignment: SetAssignment
+    get_prices: GetTariffPrices
+    set_prices: SetTariffPrices
+    get_plug_energy: GetPlugEnergy
     get_latest: GetLatest
     get_series: GetSeries
     get_gaps: GetGaps
@@ -137,6 +143,7 @@ async def build(settings: Settings) -> Container:
     poll_log = SqlitePollLogRepository(db)
     energy = SqliteEnergyRepository(db)
     assignments = SqliteAssignmentRepository(db)
+    user_settings = SqliteSettingsRepository(db)
 
     client = MagellanClient(session, settings.username, settings.password)
     gateway = MagellanGateway(client, semantics, clock, SqliteCatalogueStore(db))
@@ -249,6 +256,14 @@ async def build(settings: Settings) -> Container:
         get_equipment=GetEquipment(equipment),
         get_assignments=GetAssignments(assignments),
         set_assignment=SetAssignment(equipment, assignments, lock),
+        get_prices=GetTariffPrices(user_settings),
+        set_prices=SetTariffPrices(user_settings, lock),
+        get_plug_energy=GetPlugEnergy(
+            equipment=equipment,
+            measurements=measurements,
+            off_peak=[TimeWindow(a, b) for a, b in settings.off_peak_hours],
+            clock=clock,
+        ),
         get_latest=GetLatest(measurements, clock),
         get_series=GetSeries(
             measurements=measurements,
@@ -328,6 +343,9 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
             get_equipment=container.get_equipment,
             get_assignments=container.get_assignments,
             set_assignment=container.set_assignment,
+            get_prices=container.get_prices,
+            set_prices=container.set_prices,
+            get_plug_energy=container.get_plug_energy,
             get_latest=container.get_latest,
             get_series=container.get_series,
             get_gaps=container.get_gaps,

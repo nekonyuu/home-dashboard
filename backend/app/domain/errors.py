@@ -33,3 +33,7 @@ class ProviderUnavailable(ProviderError):
 
 class InvalidAssignment(ValueError):
     """Association prise / appareil refusée : équipement inconnu ou de mauvais type."""
+
+
+class InvalidSetting(ValueError):
+    """Réglage refusé : valeur hors limites."""

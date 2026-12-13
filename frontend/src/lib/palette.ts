@@ -64,6 +64,10 @@ export function cssVar(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || "#888";
 }
 
+/** Prises : une couleur par appareil (rang parmi les prises), distincte du chauffage et de l'eau chaude. */
+const PLUG_COLORS = ["--series-5", "--series-6", "--series-7", "--series-3"];
+export const plugColor = (rank: number): string => PLUG_COLORS[rank % PLUG_COLORS.length];
+
 /** Catégories de consommation du fournisseur (confirmées par le propriétaire le 19/10/2026). */
 export const ENERGY_CATEGORY: Record<number, { label: string; color: string }> = {
   1: { label: "Chauffage", color: "--series-1" },

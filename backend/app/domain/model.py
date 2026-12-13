@@ -45,6 +45,19 @@ class PlugAssignment:
     appliance_id: EquipmentId
 
 
+@dataclass(frozen=True, slots=True)
+class TariffPrices:
+    """Prix du kWh (€ TTC) en heures creuses et pleines, saisis par l'utilisateur ; ``None`` = non renseigné."""
+
+    off_peak: float | None = None
+    peak: float | None = None
+
+    def __post_init__(self) -> None:
+        for price in (self.off_peak, self.peak):
+            if price is not None and not 0 < price < 10:
+                raise ValueError("un prix du kWh doit être compris entre 0 et 10 €")
+
+
 @dataclass(slots=True)
 class Installation:
     """Agrégat racine : l'ensemble PAC + ballon et ses équipements."""

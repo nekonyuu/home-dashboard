@@ -20,10 +20,13 @@ from app.adapters.outbound.fake import (
     InMemoryGapRepository,
     InMemoryMeasurementRepository,
     InMemoryPollLogRepository,
+    InMemorySettingsRepository,
 )
 from app.adapters.outbound.system import FixedClock
 from app.application.ports import MetricInfo
 from app.application.usecases.assignments import GetAssignments, SetAssignment
+from app.application.usecases.plug_energy import GetPlugEnergy
+from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.queries import (
     CycleSources,
     GetCycles,
@@ -71,6 +74,7 @@ class World:
         self.poll_log = InMemoryPollLogRepository()
         self.energy = InMemoryEnergyRepository()
         self.assignments = InMemoryAssignmentRepository()
+        self.user_settings = InMemorySettingsRepository()
         self.catalog = FakeMetricCatalog(
             [
                 MetricInfo(DHW, TEMP, "Température ECS", "°C"),
@@ -128,6 +132,14 @@ class World:
             get_schedule=GetSchedule(self.measurements, self.clock, ROOM),
             get_assignments=GetAssignments(self.assignments),
             set_assignment=SetAssignment(self.equipment, self.assignments, asyncio.Lock()),
+            get_prices=GetTariffPrices(self.user_settings),
+            set_prices=SetTariffPrices(self.user_settings, asyncio.Lock()),
+            get_plug_energy=GetPlugEnergy(
+                equipment=self.equipment,
+                measurements=self.measurements,
+                off_peak=[TimeWindow(60, 360)],
+                clock=self.clock,
+            ),
             scheduler_state=lambda: self.state,
             clock=self.clock,
         )
@@ -601,3 +613,50 @@ def test_invalid_assignments_are_refused_without_effect(home, plug, body):
 
 def test_unknown_body_fields_are_rejected(home):
     assert home.put("/api/assignments/plug_a", json={"appliance_id": "washer_1", "x": 1}).status_code == 422
+
+
+# -- prix du kWh et énergie des prises --------------------------------------------------------------------------------
+
+
+def test_prices_start_empty_then_roundtrip(client):
+    assert client.get("/api/settings/prices").json() == {"off_peak": None, "peak": None}
+    r = client.put("/api/settings/prices", json={"off_peak": 0.1952, "peak": 0.2516})
+    assert r.status_code == 200 and r.json() == {"off_peak": 0.1952, "peak": 0.2516}
+    assert client.get("/api/settings/prices").json() == r.json()
+    assert client.put("/api/settings/prices", json={"peak": 0.2}).json() == {"off_peak": None, "peak": 0.2}
+
+
+@pytest.mark.parametrize("body", [{"peak": 0}, {"off_peak": -0.1}, {"peak": 12}])
+def test_prices_out_of_range_are_refused(client, body):
+    assert client.put("/api/settings/prices", json=body).status_code == 400
+    assert client.get("/api/settings/prices").json() == {"off_peak": None, "peak": None}
+
+
+def test_prices_reject_unknown_fields(client):
+    assert client.put("/api/settings/prices", json={"peak": 0.2, "x": 1}).status_code == 422
+
+
+def test_plug_energy_lists_days_per_plug(home, world):
+    run(
+        world.measurements.append(
+            [
+                m(paris(2026, 10, 17, 2), 0, eq=PLUG_A, key=MetricKey("energy_day")),
+                m(paris(2026, 10, 17, 3), 120, eq=PLUG_A, key=MetricKey("energy_day")),
+            ]
+        )
+    )
+    rows = home.get("/api/plugs/energy", params={"from": "2026-10-17", "to": "2026-10-17"}).json()
+    assert rows == [
+        {
+            "plug_id": "plug_a",
+            "day": "2026-10-17",
+            "kwh": 0.12,
+            "off_peak_kwh": 0.12,
+            "peak_kwh": 0.0,
+            "unassigned_kwh": 0.0,
+        }
+    ]
+
+
+def test_plug_energy_rejects_a_bad_period(client):
+    assert client.get("/api/plugs/energy", params={"from": "2026-10-18", "to": "2026-10-17"}).status_code == 400

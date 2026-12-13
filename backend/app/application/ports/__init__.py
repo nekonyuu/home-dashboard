@@ -8,6 +8,7 @@ from app.application.ports.repositories import (
     GapRepository,
     MeasurementRepository,
     PollLogRepository,
+    SettingsRepository,
 )
 from app.application.ports.system import BackupService, Clock, StorageStats
 from app.application.ports.tokens import TokenStore
@@ -27,6 +28,7 @@ __all__ = [
     "MetricCatalog",
     "MetricInfo",
     "PollLogRepository",
+    "SettingsRepository",
     "StorageStats",
     "TokenStore",
 ]

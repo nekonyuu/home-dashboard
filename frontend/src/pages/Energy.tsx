@@ -6,6 +6,7 @@ import { type Column, ColumnChart } from "../components/ColumnChart";
 import { DjuScatter } from "../components/DjuScatter";
 import { IconArrowDown, IconArrowUp, IconChart, IconTable } from "../components/icons";
 import { MonthBars } from "../components/MonthBars";
+import { AllEnergy, PlugsEnergy } from "../components/PlugEnergy";
 import { PowerCard } from "../components/PowerCard";
 import { TariffSplitCard } from "../components/TariffSplitCard";
 import { ErrorState, PageHeader, Segmented } from "../components/ui";
@@ -93,7 +94,51 @@ function sum(days: EnergyDay[], pick: (d: EnergyDay) => number | null): number {
   return days.reduce((a, d) => a + (pick(d) ?? 0), 0);
 }
 
+const SCOPES = [
+  { id: "pac", label: "Pompe à chaleur" },
+  { id: "plugs", label: "Prises" },
+  { id: "all", label: "Tout" },
+];
+type Scope = "pac" | "plugs" | "all";
+const SCOPE_KEY = "pac-energy-scope";
+const SCOPE_SUBTITLE: Record<Scope, string> = {
+  pac: "Électricité de la pompe à chaleur, déclarée par Atlantic",
+  plugs: "Appareils sur prises connectées, mesurés par les prises",
+  all: "Pompe à chaleur et appareils sur prise, côte à côte",
+};
+
+function readScope(): Scope {
+  try {
+    const v = localStorage.getItem(SCOPE_KEY);
+    return v === "plugs" || v === "all" ? v : "pac";
+  } catch {
+    return "pac";
+  }
+}
+
 export function Energy() {
+  const [scope, setScopeState] = useState<Scope>(readScope);
+  const setScope = (v: Scope) => {
+    setScopeState(v);
+    try {
+      localStorage.setItem(SCOPE_KEY, v);
+    } catch {
+      /* préférence non mémorisée : sans conséquence */
+    }
+  };
+  return (
+    <>
+      <PageHeader
+        title="Énergie"
+        subtitle={SCOPE_SUBTITLE[scope]}
+        actions={<Segmented label="Périmètre" options={SCOPES} value={scope} onChange={(v) => setScope(v as Scope)} />}
+      />
+      {scope === "pac" ? <PacEnergy /> : scope === "plugs" ? <PlugsEnergy /> : <AllEnergy />}
+    </>
+  );
+}
+
+function PacEnergy() {
   const [view, setViewState] = useState<View>(readView);
   const setView = (v: View) => {
     setViewState(v);
@@ -191,11 +236,6 @@ export function Energy() {
 
   return (
     <>
-      <PageHeader
-        title="Énergie"
-        subtitle="Électricité de la pompe à chaleur, déclarée par Atlantic"
-        actions={!empty && <Segmented label="Vue" options={VIEWS} value={view} onChange={(v) => setView(v as View)} />}
-      />
       {error && <ErrorState error={error} />}
       {empty ? (
         <div className="card empty-state">
@@ -206,6 +246,9 @@ export function Energy() {
         </div>
       ) : (
         <div className="stack">
+          <div className="energy-toolbar">
+            <Segmented label="Vue" options={VIEWS} value={view} onChange={(v) => setView(v as View)} />
+          </div>
           <TopicHero tone="energy" sentence={isPending ? "Lecture des consommations…" : summary}>
             <Figure
               label={cur ? `${capitalize(formatMonth(curMonth, true))} (1–${dayCount})` : "Mois en cours"}

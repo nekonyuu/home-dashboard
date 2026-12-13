@@ -103,6 +103,22 @@ export interface EnergyDay {
   cost: number | null;
 }
 
+/** Prix du kWh (€) en heures creuses et pleines, réglage de l'utilisateur ; `null` = non renseigné. */
+export interface Prices {
+  off_peak: number | null;
+  peak: number | null;
+}
+
+/** Énergie d'une prise sur un jour ; la répartition creuses/pleines est nulle sans plages configurées. */
+export interface PlugEnergyDay {
+  plug_id: string;
+  day: string;
+  kwh: number;
+  off_peak_kwh: number | null;
+  peak_kwh: number | null;
+  unassigned_kwh: number;
+}
+
 export interface TariffSplit {
   off_peak_hours: string[];
   days: { day: string; off_peak_kwh: number; peak_kwh: number; unassigned_kwh: number; covered_seconds: number }[];

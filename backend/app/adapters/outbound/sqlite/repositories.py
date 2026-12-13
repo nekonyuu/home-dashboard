@@ -363,6 +363,27 @@ class SqliteTokenStore:
             )
 
 
+class SqliteSettingsRepository:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+
+    async def get(self, key: str) -> str | None:
+        async with self._db.reader.execute("SELECT value FROM setting WHERE key = ?", (key,)) as cur:
+            row = await cur.fetchone()
+        return row[0] if row else None
+
+    async def put(self, key: str, value: str | None) -> None:
+        async with self._db.transaction() as conn:
+            if value is None:
+                await conn.execute("DELETE FROM setting WHERE key = ?", (key,))
+            else:
+                await conn.execute(
+                    "INSERT INTO setting (key, value, updated_at) VALUES (?, ?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                    (key, value, int(time.time())),
+                )
+
+
 class SqliteAssignmentRepository:
     def __init__(self, db: Database) -> None:
         self._db = db
