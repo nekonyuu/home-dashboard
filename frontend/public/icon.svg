@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#2a6fc9"/>
+      <stop offset="1" stop-color="#0f2447"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.66" r="0.45">
+      <stop offset="0" stop-color="#ff8a3d" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#ff8a3d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffc247"/>
+      <stop offset="1" stop-color="#f0561a"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <g fill="none" stroke="#f4f7fb" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M170 520 L512 215 L854 520"/>
+    <path stroke-linecap="butt" d="M256 440 V790 a30 30 0 0 0 30 30 H738 a30 30 0 0 0 30 -30 V440"/>
+  </g>
+  <g transform="translate(512 0) scale(0.92) translate(-512 -5)"><path fill="url(#flame)" d="M512 468 C530 560 628 600 628 704 C628 774 576 812 512 812 C448 812 396 774 396 704 C396 646 438 612 458 566 C474 592 492 602 502 604 C498 556 502 512 512 468 Z"/>
+  <path fill="#fff3d6" opacity="0.92" d="M512 640 C524 690 574 708 574 752 C574 784 548 800 512 800 C476 800 450 784 450 752 C450 722 480 706 512 640 Z"/></g>
+</svg>
