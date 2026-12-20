@@ -198,6 +198,6 @@ async function main() {
   Script.complete();
 }
 
-// Hors Scriptable (tests Node), on n'exécute rien et on expose la logique pure.
-if (typeof module !== "undefined") module.exports = { summarize, fmt };
-else await main();
+// Scriptable définit `config` (et aussi `module`) ; hors Scriptable (tests Node) on expose seulement la logique pure.
+if (typeof config !== "undefined") await main();
+else module.exports = { summarize, fmt };
