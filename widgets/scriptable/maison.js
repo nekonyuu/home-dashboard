@@ -4,6 +4,7 @@
 // Installation : docs/ios-widget.md.
 
 const BASE_URL = "http://nas:8080"; // adresse du dashboard, joignable depuis l'iPhone (réseau local ou VPN)
+const THEME = "auto"; // "auto" (suit l'iPhone), "dark" ou "light"
 
 // ---------- Charte (jetons du design system, clair / sombre) ----------
 const THEMES = {
@@ -179,7 +180,8 @@ function errorWidget(th, message) {
 }
 
 async function main() {
-  const th = Device.isUsingDarkAppearance() ? THEMES.dark : THEMES.light;
+  const dark = THEME === "auto" ? Device.isUsingDarkAppearance() : THEME === "dark";
+  const th = dark ? THEMES.dark : THEMES.light;
   const family = config.widgetFamily || "medium";
   let widget;
   try {

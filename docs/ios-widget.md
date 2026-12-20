@@ -10,7 +10,7 @@ Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
 ## Installation
 1. Installer **Scriptable** sur l'iPhone.
 2. Ouvrir Scriptable, `+` (nouveau script), coller le contenu de `widgets/scriptable/maison.js`, le nommer « Maison ».
-3. Vérifier `BASE_URL` en haut du script (`http://nas:8080` par défaut).
+3. Vérifier `BASE_URL` en haut du script (`http://nas:8080` par défaut). `THEME` : `"auto"` (suit l'iPhone), `"dark"` ou `"light"`.
 4. Écran d'accueil : appui long, `+`, **Scriptable**, format **moyen** (ou petit : intérieur + extérieur seulement),
    puis appui sur le widget, *Script* = « Maison ». *When Interacting* = *Open URL* ouvre le dashboard au toucher.
 
