@@ -4,7 +4,7 @@ Un PWA ne peut pas fournir de widget iOS (WidgetKit exige une app native). Le wi
 (gratuit, App Store) : un script JS lit l'API du dashboard et dessine le widget. Rien à installer côté serveur.
 
 Contenu : **Intérieur** (moyenne des modules intérieurs de la station Netatmo, avec humidité moyenne et CO₂ le plus élevé ; thermostat de la PAC si la station
-n'est pas connectée), **Extérieur** (module extérieur Netatmo + humidité, sinon sonde de la PAC), **Chauffe** (en cours / au repos, consigne, ECS en chauffe),
+n'est pas connectée), **Extérieur** (module extérieur Netatmo + humidité, sinon sonde de la PAC), **Chauffe** (en cours / au repos / arrêt, consigne, mode de consigne ou dérogation, ECS en chauffe),
 **Conso** (dernier jour publié par Atlantic, chauffage + ECS).
 Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
 
@@ -25,3 +25,8 @@ Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
 - *Réglages › Confidentialité et sécurité › Réseau local* : activer **Scriptable** (sinon les requêtes vers le LAN expirent sans message).
 - Remplacer `nas` par l'IP du NAS (ou `nas.local`) dans `BASE_URL` : Safari et Scriptable ne résolvent pas toujours le nom de la même façon.
 - Hors du Wi-Fi maison, le NAS n'est joignable que par VPN.
+
+## Absence
+Atlantic ne signale pas l'absence par un mode (le mode reste « Programmé », sans dérogation) : la consigne tombe simplement bien sous celle
+du programme (10 °C observés contre 19 à 21 °C). Le widget affiche « Absence probable » quand la consigne est inférieure d'au moins 3 °C à celle que
+le programme prévoit à cet instant, hors dérogation. C'est une déduction, pas une information du fournisseur.
