@@ -1,0 +1,21 @@
+# Widget iOS (Scriptable)
+
+Un PWA ne peut pas fournir de widget iOS (WidgetKit exige une app native). Le widget passe par **Scriptable**
+(gratuit, App Store) : un script JS lit l'API du dashboard et dessine le widget. Rien à installer côté serveur.
+
+Contenu : **Intérieur** (température + consigne), **Extérieur** (sonde Netatmo si connectée, sinon sonde de la PAC),
+**Chauffe** (en cours / au repos, ECS en chauffe), **Conso** (dernier jour publié par Atlantic, chauffage + ECS).
+Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
+
+## Installation
+1. Installer **Scriptable** sur l'iPhone.
+2. Ouvrir Scriptable, `+` (nouveau script), coller le contenu de `widgets/scriptable/maison.js`, le nommer « Maison ».
+3. Vérifier `BASE_URL` en haut du script (`http://nas:8080` par défaut).
+4. Écran d'accueil : appui long, `+`, **Scriptable**, format **moyen** (ou petit : intérieur + extérieur seulement),
+   puis appui sur le widget, *Script* = « Maison ». *When Interacting* = *Open URL* ouvre le dashboard au toucher.
+
+## Limites
+- Le widget tourne sur l'iPhone : il faut joindre `nas:8080` depuis là où on le regarde. Hors du Wi-Fi maison, il faut un VPN
+  (Tailscale par exemple). **Ne pas exposer l'API telle quelle sur Internet** (aucune authentification).
+- iOS décide de la fréquence de rafraîchissement ; le script demande 5 min (cadence de l'API), iOS espace souvent plus.
+- Une donnée absente s'affiche « — » ; le dashboard injoignable affiche un message d'erreur, jamais de valeur ancienne.
