@@ -19,3 +19,8 @@ Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
   (Tailscale par exemple). **Ne pas exposer l'API telle quelle sur Internet** (aucune authentification).
 - iOS décide de la fréquence de rafraîchissement ; le script demande 5 min (cadence de l'API), iOS espace souvent plus.
 - Une donnée absente s'affiche « — » ; le dashboard injoignable affiche un message d'erreur, jamais de valeur ancienne.
+
+## Si le widget affiche « timeout »
+- *Réglages › Confidentialité et sécurité › Réseau local* : activer **Scriptable** (sinon les requêtes vers le LAN expirent sans message).
+- Remplacer `nas` par l'IP du NAS (ou `nas.local`) dans `BASE_URL` : Safari et Scriptable ne résolvent pas toujours le nom de la même façon.
+- Hors du Wi-Fi maison, le NAS n'est joignable que par VPN.

@@ -173,6 +173,7 @@ function errorWidget(th, message) {
   const m = w.addText(message);
   m.font = Font.systemFont(11);
   m.textColor = new Color(th.text3);
+  m.minimumScaleFactor = 0.7;
   w.refreshAfterDate = new Date(Date.now() + 5 * 60 * 1000);
   return w;
 }
@@ -190,7 +191,7 @@ async function main() {
     ]);
     widget = build(summarize(latest, equipment, energy, new Date()), family === "small" ? "small" : "medium", th);
   } catch (e) {
-    widget = errorWidget(th, String(e.message || e));
+    widget = errorWidget(th, `${BASE_URL}\n${String(e.message || e)}`);
   }
   if (config.runsInWidget) Script.setWidget(widget);
   else await widget.presentMedium();
