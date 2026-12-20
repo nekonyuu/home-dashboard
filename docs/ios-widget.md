@@ -25,3 +25,8 @@ Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
 - *Réglages › Confidentialité et sécurité › Réseau local* : activer **Scriptable** (sinon les requêtes vers le LAN expirent sans message).
 - Remplacer `nas` par l'IP du NAS (ou `nas.local`) dans `BASE_URL` : Safari et Scriptable ne résolvent pas toujours le nom de la même façon.
 - Hors du Wi-Fi maison, le NAS n'est joignable que par VPN.
+
+## Absence
+Atlantic ne signale pas l'absence par un mode (le mode reste « Programmé », sans dérogation) : la consigne tombe simplement bien sous celle
+du programme (10 °C observés contre 19 à 21 °C). Le widget affiche « Absence probable » quand la consigne est inférieure d'au moins 3 °C à celle que
+le programme prévoit à cet instant, hors dérogation. C'est une déduction, pas une information du fournisseur.

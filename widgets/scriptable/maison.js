@@ -72,10 +72,11 @@ function summarize(latest, equipment, energy, now) {
     outHumidity,
     setpoint: num(find(roomId, "room_setpoint")),
     outdoor,
+    scheduled: scheduledSetpoint(latest, roomId, now),
     setpointMode: spMode ? frEnum(spMode.display ?? String(spMode.value)) : null,
     thermostatMode: thMode ? frEnum(thMode.display ?? String(thMode.value)) : null,
     override: override ? override.value === true || override.value === 1 : null,
-    heatingOn: heating ? heating.value === true : null,
+    heatingOn: heating ? heating.value === true || heating.value === 1 : null,
     dhwHeating: dhwStatus ? dhwStatus.value === 1 : null,
     day: last,
     dayLabel,
@@ -89,6 +90,23 @@ const ENUM_FR = {
   PROG: "Programmé", BASIC: "Manuel", PROG_OFF: "Programme arrêté",
 };
 const frEnum = (label) => ENUM_FR[label] ?? label;
+
+const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+/** Consigne prévue par le programme hebdomadaire à cet instant (heure locale), ou null si le programme est inconnu. */
+function scheduledSetpoint(latest, roomId, now) {
+  const entries = (offset) => {
+    const m = latest.find((l) => l.equipment === roomId && l.metric === `heat_schedule_${DAYS[(now.getDay() + 7 - offset) % 7]}`);
+    return m && Array.isArray(m.value) ? [...m.value].sort((x, y) => x.minute - y.minute) : null;
+  };
+  const minute = now.getHours() * 60 + now.getMinutes();
+  const today = entries(0);
+  if (!today) return null;
+  const past = today.filter((e) => e.minute <= minute);
+  if (past.length) return past[past.length - 1].setpoint;
+  const yesterday = entries(1); // avant le premier créneau : dernier créneau de la veille
+  return yesterday && yesterday.length ? yesterday[yesterday.length - 1].setpoint : null;
+}
 
 function formatDay(iso) {
   const [, m, d] = iso.split("-");
@@ -165,7 +183,9 @@ function build(d, family, th) {
     const txt = off ? "Arrêt" : d.heatingOn === null ? "—" : d.heatingOn ? "En cours" : "Au repos";
     value(s, txt, "", d.heatingOn && !off ? th.good : th.text, th, 17);
     label(s, d.setpoint === null ? "consigne —" : `consigne ${fmt(d.setpoint)} °C`, th.text2, 10);
-    const mode = d.override ? "Dérogation en cours" : d.setpointMode;
+    // Absence : Atlantic ne la signale pas par un mode, la consigne tombe simplement bien sous celle du programme.
+    const lowered = !d.override && d.setpoint !== null && d.scheduled !== null && d.scheduled - d.setpoint >= 3;
+    const mode = d.override ? "Dérogation en cours" : lowered ? "Absence probable" : d.setpointMode;
     if (d.dhwHeating) label(s, "ECS en chauffe", th.dhw, 10);
     else if (mode) label(s, mode, th.text3, 10);
   });
