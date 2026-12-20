@@ -3,8 +3,9 @@
 Un PWA ne peut pas fournir de widget iOS (WidgetKit exige une app native). Le widget passe par **Scriptable**
 (gratuit, App Store) : un script JS lit l'API du dashboard et dessine le widget. Rien à installer côté serveur.
 
-Contenu : **Intérieur** (température + consigne), **Extérieur** (sonde Netatmo si connectée, sinon sonde de la PAC),
-**Chauffe** (en cours / au repos, ECS en chauffe), **Conso** (dernier jour publié par Atlantic, chauffage + ECS).
+Contenu : **Intérieur** (moyenne des modules intérieurs de la station Netatmo, avec humidité moyenne et CO₂ le plus élevé ; thermostat de la PAC si la station
+n'est pas connectée), **Extérieur** (module extérieur Netatmo + humidité, sinon sonde de la PAC), **Chauffe** (en cours / au repos, consigne, ECS en chauffe),
+**Conso** (dernier jour publié par Atlantic, chauffage + ECS).
 Couleurs et thèmes clair/sombre repris de `frontend/src/ds/tokens.css`.
 
 ## Installation

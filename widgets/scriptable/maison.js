@@ -32,11 +32,20 @@ function summarize(latest, equipment, energy, now) {
   const num = (m) => (m && typeof m.value === "number" ? m.value : null);
   const room = latest.find((l) => l.metric === "room_temperature");
   const roomId = room ? room.equipment : "room_1";
+  const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+  const station = (kind, metric) =>
+    equipment.filter((e) => e.kind === kind).map((e) => num(find(e.id, metric))).filter((v) => v !== null);
 
-  // Extérieur : la sonde Netatmo si elle est connectée, sinon la sonde de la PAC.
-  const outdoorEq = equipment.find((e) => e.kind === "weather_outdoor");
-  const outdoorNetatmo = outdoorEq ? num(find(outdoorEq.id, "temperature")) : null;
-  const outdoor = outdoorNetatmo ?? num(find("heat_pump", "outdoor_temperature"));
+  // Intérieur : moyenne des modules intérieurs de la station Netatmo (base + modules), sinon le thermostat de la PAC.
+  const indoorTemps = station("weather_indoor", "temperature");
+  const indoor = mean(indoorTemps) ?? num(room);
+  const humidity = mean(station("weather_indoor", "humidity"));
+  const co2s = station("weather_indoor", "co2");
+
+  // Extérieur : le module extérieur Netatmo, sinon la sonde de la PAC.
+  const outTemps = station("weather_outdoor", "temperature");
+  const outdoor = mean(outTemps) ?? num(find("heat_pump", "outdoor_temperature"));
+  const outHumidity = mean(station("weather_outdoor", "humidity"));
 
   const heating = find(roomId, "heating_ongoing");
   const dhwStatus = find("dhw", "dhw_status");
@@ -53,7 +62,11 @@ function summarize(latest, equipment, energy, now) {
     dayLabel = last === dayKey(now) ? "aujourd'hui" : last === dayKey(yesterday) ? "hier" : formatDay(last);
   }
   return {
-    indoor: num(room),
+    indoor,
+    indoorModules: indoorTemps.length,
+    humidity,
+    co2: co2s.length ? Math.max(...co2s) : null,
+    outHumidity,
     setpoint: num(find(roomId, "room_setpoint")),
     outdoor,
     heatingOn: heating ? heating.value === true : null,
@@ -122,22 +135,24 @@ function build(d, family, th) {
   w.url = BASE_URL + "/";
 
   const tiles = [];
+  const pct = (v) => (v === null ? null : `${fmt(v, 0)} %`);
   tiles.push((p) => {
     const s = tile(p, th, "Intérieur", th.indoor);
     value(s, fmt(d.indoor), "°C", th.text, th, family === "small" ? 30 : 26);
-    label(s, d.setpoint === null ? "consigne —" : `consigne ${fmt(d.setpoint)} °C`, th.text3, 10);
+    const parts = [pct(d.humidity), d.co2 === null ? null : `CO₂ ${fmt(d.co2, 0)}`].filter(Boolean);
+    label(s, parts.length ? parts.join(" · ") : " ", th.text3, 10);
   });
   tiles.push((p) => {
     const s = tile(p, th, "Extérieur", th.outdoor);
     value(s, fmt(d.outdoor), "°C", th.text, th, family === "small" ? 30 : 26);
-    label(s, d.indoor !== null && d.outdoor !== null ? `${fmt(d.indoor - d.outdoor, 0)} °C d'écart` : " ", th.text3, 10);
+    label(s, pct(d.outHumidity) ?? " ", th.text3, 10);
   });
   tiles.push((p) => {
     const s = tile(p, th, "Chauffe", th.heat);
     const txt = d.heatingOn === null ? "—" : d.heatingOn ? "En cours" : "Au repos";
     value(s, txt, "", d.heatingOn ? th.good : th.text, th, 17);
-    const sub = d.dhwHeating ? "ECS en chauffe" : d.dhwHeating === false ? "ECS au repos" : " ";
-    label(s, sub, d.dhwHeating ? th.dhw : th.text3, 10);
+    if (d.dhwHeating) label(s, "ECS en chauffe", th.dhw, 10);
+    else label(s, d.setpoint === null ? " " : `consigne ${fmt(d.setpoint)} °C`, th.text3, 10);
   });
   tiles.push((p) => {
     const s = tile(p, th, `Conso ${d.dayLabel ?? ""}`.trim(), th.heat);
