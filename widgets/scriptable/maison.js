@@ -121,7 +121,7 @@ function formatDay(iso) {
 const fmt = (v, digits = 1) => (v === null ? "—" : v.toFixed(digits).replace(".", ","));
 
 // ---------- Rendu ----------
-const CARD_H = 124; // hauteur des cartes : tient dans le plus petit widget moyen (148 pt) avec ses marges
+const CARD_H = 130; // hauteur des cartes : tient dans le plus petit widget moyen (148 pt) avec ses marges
 const GAUGE_START = 135; // cadran de 270°, ouverture en bas (mêmes constantes que `ds/geometry.ts`)
 const GAUGE_SWEEP = 270;
 
