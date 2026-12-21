@@ -96,13 +96,7 @@ export function HomePlaceSettings() {
   return (
     <Card title="Lieu de la maison" subtitle="Pour la pluie dans l'heure et les prévisions à 3 jours">
       {home.error && <ErrorState error={home.error} />}
-      {data && !data.enabled && (
-        <p className="plug-hint">
-          Les prévisions ne sont pas activées : ajoutez <code>METEOFRANCE_TOKEN</code> à la configuration du serveur
-          (voir <code>docs/meteofrance-discovery.md</code>).
-        </p>
-      )}
-      {data?.enabled && (
+      {data && (
         <div className="home-place">
           <p className="home-place-now" role="status">
             {data.label ? (

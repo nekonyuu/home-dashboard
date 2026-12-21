@@ -7,6 +7,7 @@ dependencies = [
     "aiomqtt>=2.5.1",
     "aiosqlite>=0.22.1",
     "fastapi>=0.146.0",
+    "meteofrance-api>=1.5.0",
     "pyyaml>=6.0.3",
     "tzdata>=2026.5",
     "uvicorn>=0.30",
@@ -56,7 +57,7 @@ forbidden_modules = ["aiohttp", "aiosqlite", "fastapi", "pydantic", "yaml", "uvi
 name = "L'application n'importe que le domaine"
 type = "forbidden"
 source_modules = ["app.application"]
-forbidden_modules = ["app.adapters", "aiohttp", "aiomqtt", "aiosqlite", "fastapi", "pydantic", "yaml", "uvicorn", "starlette"]
+forbidden_modules = ["app.adapters", "aiohttp", "aiomqtt", "aiosqlite", "fastapi", "pydantic", "yaml", "uvicorn", "starlette", "requests", "meteofrance_api"]
 
 [[tool.importlinter.contracts]]
 name = "Seuls adapters.outbound.magellan, thinq, netatmo, meross, meteofrance et geo parlent aux fournisseurs (HTTP, MQTT)"
@@ -71,6 +72,14 @@ name = "Seul adapters.outbound.sqlite touche SQLite"
 type = "forbidden"
 source_modules = ["app.domain", "app.application", "app.adapters.inbound", "app.adapters.outbound.magellan", "app.adapters.outbound.thinq", "app.adapters.outbound.netatmo", "app.adapters.outbound.meross", "app.adapters.outbound.meteofrance", "app.adapters.outbound.geo", "app.adapters.outbound.fake"]
 forbidden_modules = ["aiosqlite", "sqlite3"]
+# La CLI passe par la racine de composition (app.main), seul point d'assemblage autorisé.
+ignore_imports = ["app.adapters.inbound.cli -> app.main"]
+
+[[tool.importlinter.contracts]]
+name = "Seul adapters.outbound.meteofrance importe le wrapper meteofrance_api (et requests)"
+type = "forbidden"
+source_modules = ["app.domain", "app.application", "app.adapters.inbound", "app.adapters.outbound.sqlite", "app.adapters.outbound.fake", "app.adapters.outbound.magellan", "app.adapters.outbound.thinq", "app.adapters.outbound.netatmo", "app.adapters.outbound.meross", "app.adapters.outbound.geo"]
+forbidden_modules = ["meteofrance_api", "requests"]
 # La CLI passe par la racine de composition (app.main), seul point d'assemblage autorisé.
 ignore_imports = ["app.adapters.inbound.cli -> app.main"]
 

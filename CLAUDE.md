@@ -62,6 +62,10 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   (absente du cycle, jamais de valeur inventée). Mesures : `power` (W, brut en mW), `voltage` (V, 0,1 V), `current` (A, mA), `energy_day` (Wh, dernier
   jour de `ConsumptionX`). Historique des jours passés = `MerossHistorySource`, **sans appel de plus** (`ConsumptionX` en donne ~31 par lecture),
   branché avec Netatmo derrière `CompositeHistory` (`app/application/composite.py`). Unités mW/mA : plausibles, à confirmer contre une charge connue.
+- `backend/app/adapters/outbound/meteofrance/` : pluie dans l'heure et prévisions 3 jours (service mobile Météo-France), via le wrapper `meteofrance-api`
+  qui porte la clé de l'appli (**aucune variable d'environnement**) ; **seul** code qui importe `meteofrance_api`/`requests` (contrat import-linter) ;
+  appel en thread, délai imposé, erreurs sans URL. `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune). Lieu de la maison =
+  réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. Détails : `docs/meteofrance-discovery.md`.
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).
 - Énergie des prises : `GetPlugEnergy` (`usecases/plug_energy.py`) répartit HC/HP le compteur `energy_day` de chaque prise, jour par jour, avec un zéro à minuit

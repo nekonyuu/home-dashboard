@@ -273,7 +273,6 @@ class ForecastOut(BaseModel):
 
 
 class HomePlaceOut(BaseModel):
-    enabled: bool  # faux : METEOFRANCE_TOKEN absent, pas de prévisions
     label: str | None  # nom du lieu choisi, nul tant qu'il n'y en a pas ; jamais les coordonnées
 
 

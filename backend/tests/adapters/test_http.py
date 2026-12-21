@@ -759,8 +759,8 @@ def _place_api(world, *, chosen=False):
     return TestClient(world.app()), source, finder
 
 
-def test_home_place_is_disabled_without_the_forecast(client):
-    assert client.get("/api/settings/home-place").json() == {"enabled": False, "label": None}
+def test_home_place_routes_are_404_when_the_forecast_is_not_wired(client):
+    assert client.get("/api/settings/home-place").status_code == 404
     assert (
         client.put("/api/settings/home-place", json={"latitude": 48, "longitude": 2, "label": "x"}).status_code == 404
     )
@@ -770,21 +770,21 @@ def test_home_place_is_disabled_without_the_forecast(client):
 
 def test_home_place_setting_is_used_by_the_forecast_and_never_exposes_coordinates(world):
     c, source, _ = _place_api(world)
-    assert c.get("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    assert c.get("/api/settings/home-place").json() == {"label": None}
     r = c.put("/api/settings/home-place", json={"latitude": 48.80171, "longitude": 2.44, "label": "Ville-Test"})
-    assert r.status_code == 200 and r.json() == {"enabled": True, "label": "Ville-Test"}
+    assert r.status_code == 200 and r.json() == {"label": "Ville-Test"}
     assert "48.8" not in c.get("/api/settings/home-place").text
     assert c.get("/api/forecast").status_code == 200
     from app.domain.forecast import Place
 
     assert source.places[0] == Place(48.8, 2.44)  # la prévision suit le réglage
-    assert c.delete("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    assert c.delete("/api/settings/home-place").json() == {"label": None}
     assert c.get("/api/forecast").json()["place_known"] is False  # oublié : les prévisions attendent un autre lieu
 
 
 def test_forecast_waits_for_a_place_when_none_is_set(world):
     c, source, _ = _place_api(world)
-    assert c.get("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    assert c.get("/api/settings/home-place").json() == {"label": None}
     body = c.get("/api/forecast").json()
     assert (body["place_known"], body["rain"], body["days"]) == (False, None, []) and source.calls == {
         "rain": 0,

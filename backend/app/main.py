@@ -111,10 +111,10 @@ class Container:
     get_prices: GetTariffPrices
     set_prices: SetTariffPrices
     get_plug_energy: GetPlugEnergy
-    get_forecast: GetForecast | None
-    get_home_place: GetHomePlace | None
-    set_home_place: SetHomePlace | None
-    find_places: FindPlaces | None
+    get_forecast: GetForecast
+    get_home_place: GetHomePlace
+    set_home_place: SetHomePlace
+    find_places: FindPlaces
     get_latest: GetLatest
     get_series: GetSeries
     get_gaps: GetGaps
@@ -207,18 +207,11 @@ async def build(settings: Settings) -> Container:
         secondaries.append(meross)
         catalogs.append(meross)
         histories.append(MerossHistorySource(meross, meross_semantics, clock))
-    # Météo-France (pluie dans l'heure, jours à venir) : optionnel, sans base ni collecte, appelé à la demande.
-    # Le lieu de la maison est un réglage (Réglages > Lieu de la maison), stocké en base ; sans lui, rien à prévoir.
-    get_home_place = GetHomePlace(user_settings) if settings.meteofrance_enabled else None
-    get_forecast = (
-        GetForecast(
-            MeteoFranceSource(MeteoFranceClient(session, settings.meteofrance_token), clock),
-            clock,
-            get_home_place.place,
-        )
-        if get_home_place is not None
-        else None
-    )
+    # Météo-France (pluie dans l'heure, jours à venir) : sans base ni collecte, appelé à la demande, par le wrapper
+    # communautaire (clé de l'appli mobile incluse). Le lieu de la maison est un réglage (Réglages > Lieu de la maison),
+    # stocké en base ; sans lui, rien à prévoir.
+    get_home_place = GetHomePlace(user_settings)
+    get_forecast = GetForecast(MeteoFranceSource(MeteoFranceClient(), clock), clock, get_home_place.place)
     backfill = (
         BackfillMeasurements(
             history=CompositeHistory(histories),
@@ -281,8 +274,8 @@ async def build(settings: Settings) -> Container:
         set_prices=SetTariffPrices(user_settings, lock),
         get_forecast=get_forecast,
         get_home_place=get_home_place,
-        set_home_place=SetHomePlace(user_settings, lock) if get_home_place is not None else None,
-        find_places=FindPlaces(GeoClient(session)) if get_home_place is not None else None,
+        set_home_place=SetHomePlace(user_settings, lock),
+        find_places=FindPlaces(GeoClient(session)),
         get_plug_energy=GetPlugEnergy(
             equipment=equipment,
             measurements=measurements,

@@ -1,12 +1,12 @@
 """Sonde Météo-France (pluie dans l'heure et prévisions), lecture seule, deux appels.
 
 Voir docs/meteofrance-discovery.md. Service non documenté, celui de l'appli mobile : le jeton est la constante d'appli
-publiée par le wrapper communautaire `meteofrance-api` (``const.py``), pas un compte personnel.
+portée par le wrapper communautaire `meteofrance-api`, pas un compte personnel.
 
 Usage (depuis backend/, variables dans ../.env, jamais en ligne de commande) :
     set -a && source ../.env && set +a && uv run python scripts/discover_meteofrance.py
 
-Variables : METEOFRANCE_TOKEN, METEOFRANCE_LAT, METEOFRANCE_LON.
+Variables : PROBE_LAT et PROBE_LON (lieu de test ; aucune clé à fournir, le wrapper `meteofrance-api` la porte).
 
 Sorties : discover_meteofrance_output.json (BRUT, hors git, 600 : contient le lieu exact) et
 tests/fixtures/meteofrance_anonymized.json (lieu remplacé, prévisions horaires retirées ; à relire avant commit).
@@ -21,8 +21,6 @@ import json
 import os
 import sys
 from pathlib import Path
-
-import aiohttp
 
 BACKEND = Path(__file__).resolve().parents[1]
 DUMP = BACKEND / "discover_meteofrance_output.json"
@@ -65,18 +63,14 @@ def anonymize(dump: dict) -> dict:
 
 
 async def fetch() -> dict:
-    token = os.environ.get("METEOFRANCE_TOKEN", "").strip()
     try:
-        lat, lon = float(os.environ["METEOFRANCE_LAT"]), float(os.environ["METEOFRANCE_LON"])
+        lat, lon = float(os.environ["PROBE_LAT"]), float(os.environ["PROBE_LON"])
     except (KeyError, ValueError):
-        sys.exit("METEOFRANCE_LAT et METEOFRANCE_LON sont requis (nombres décimaux)")
-    if not token:
-        sys.exit("METEOFRANCE_TOKEN est requis")
-    async with aiohttp.ClientSession() as session:
-        client = MeteoFranceClient(session, token)
-        rain = await client.rain(lat, lon)
-        await asyncio.sleep(1)
-        forecast = await client.forecast(lat, lon)
+        sys.exit("PROBE_LAT et PROBE_LON sont requis (nombres décimaux, lieu de test)")
+    client = MeteoFranceClient()  # le wrapper porte la clé de l'appli mobile
+    rain = await client.rain(lat, lon)
+    await asyncio.sleep(1)
+    forecast = await client.forecast(lat, lon)
     return {"rain": rain, "forecast": forecast}
 
 

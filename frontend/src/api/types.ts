@@ -190,7 +190,6 @@ export interface ForecastDay {
 /** Prévisions Météo-France ; ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas ou ne couvre pas le lieu. */
 /** Lieu de la maison pour les prévisions : son nom et d'où il vient, jamais ses coordonnées. */
 export interface HomePlace {
-  enabled: boolean;
   label: string | null; // nul tant qu'aucun lieu n'est choisi
 }
 

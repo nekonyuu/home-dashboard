@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { ApiError, api } from "./client";
+import { api } from "./client";
 import type { BucketSize, HomePlace, Prices, Series } from "./types";
 
 export const REFRESH_MS = 60_000;
@@ -71,17 +71,8 @@ export const usePower = (day: string) =>
 export const useCycles = (from: number, to: number) =>
   useQuery({ queryKey: ["cycles", from, to], queryFn: () => api.cycles(from, to), placeholderData: keepPreviousData });
 
-/** Prévisions Météo-France : ``null`` tant que METEOFRANCE_* n'est pas configuré côté serveur (404), jamais une erreur. */
-export const useForecast = () =>
-  useQuery({
-    queryKey: ["forecast"],
-    queryFn: () =>
-      api.forecast().catch((e: unknown) => {
-        if (e instanceof ApiError && e.status === 404) return null;
-        throw e;
-      }),
-    retry: false,
-  });
+/** Pluie dans l'heure et prévisions à 3 jours (Météo-France), pour le lieu de la maison choisi dans les Réglages. */
+export const useForecast = () => useQuery({ queryKey: ["forecast"], queryFn: api.forecast, retry: false });
 
 export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api.schedule, retry: false });
 

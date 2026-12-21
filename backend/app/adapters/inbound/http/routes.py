@@ -435,13 +435,14 @@ async def forecast(
     lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
     lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
 ) -> ForecastOut:
-    """Pluie dans l'heure et prévisions des jours à venir (Météo-France). 404 si METEOFRANCE_* n'est pas configuré ;
-    sinon toujours 200 : ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas ou ne couvre pas le lieu.
-    ``lat`` et ``lon`` (ensemble) : autre lieu que la maison, par exemple la position du téléphone ; arrondi à ~1 km."""
+    """Pluie dans l'heure et prévisions des jours à venir (Météo-France). Toujours 200 : ``place_known`` faux
+    tant que le lieu de la maison n'est pas choisi ; ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas
+    ou ne couvre pas le lieu. ``lat`` et ``lon`` (ensemble) : autre lieu que la maison, par exemple la position du
+    téléphone ; arrondi à ~1 km."""
     if (lat is None) != (lon is None):
         raise HTTPException(status_code=400, detail="lat et lon vont ensemble")
     if a.get_forecast is None:
-        raise HTTPException(status_code=404, detail="prévisions non configurées (METEOFRANCE_*)")
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     view = await a.get_forecast.run(Place.of(lat, lon) if lat is not None and lon is not None else None)
     rain = view.rain
     return ForecastOut(
@@ -547,28 +548,28 @@ def found_out(f: FoundPlace) -> FoundPlaceOut:
 async def home_place(a: Api) -> HomePlaceOut:
     """Lieu de la maison pour les prévisions : son nom et d'où il vient (jamais les coordonnées)."""
     if a.get_home_place is None:
-        return HomePlaceOut(enabled=False, label=None)
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     home = await a.get_home_place.run()
-    return HomePlaceOut(enabled=True, label=home.label if home else None)
+    return HomePlaceOut(label=home.label if home else None)
 
 
 @router.put("/settings/home-place", response_model=HomePlaceOut)
 async def set_home_place(body: HomePlaceIn, a: Api) -> HomePlaceOut:
-    """Choisit le lieu de la maison (arrondi à ~1 km). 400 si coordonnées ou nom invalides ; 404 sans prévisions."""
+    """Choisit le lieu de la maison (arrondi à ~1 km). 400 si les coordonnées ou le nom sont invalides."""
     if a.set_home_place is None:
-        raise HTTPException(status_code=404, detail="prévisions non configurées (METEOFRANCE_TOKEN)")
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     try:
         home = await a.set_home_place.run(body.latitude, body.longitude, body.label)
     except InvalidSetting as exc:
         raise bad_request(str(exc)) from None
-    return HomePlaceOut(enabled=True, label=home.label)
+    return HomePlaceOut(label=home.label)
 
 
 @router.delete("/settings/home-place", response_model=HomePlaceOut)
 async def reset_home_place(a: Api) -> HomePlaceOut:
     """Oublie le lieu choisi : les prévisions attendent qu'on en choisisse un autre."""
     if a.set_home_place is None or a.get_home_place is None:
-        raise HTTPException(status_code=404, detail="prévisions non configurées (METEOFRANCE_TOKEN)")
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     await a.set_home_place.reset()
     return await home_place(a)
 
@@ -577,7 +578,7 @@ async def reset_home_place(a: Api) -> HomePlaceOut:
 async def search_places(a: Api, postal_code: Annotated[str, Query(min_length=1, max_length=10)]) -> list[FoundPlaceOut]:
     """Communes d'un code postal (geo.api.gouv.fr). 400 si pas 5 chiffres, 502 si l'annuaire est injoignable."""
     if a.find_places is None:
-        raise HTTPException(status_code=404, detail="prévisions non configurées (METEOFRANCE_TOKEN)")
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     try:
         return [found_out(f) for f in await a.find_places.by_postal_code(postal_code)]
     except InvalidSetting as exc:
@@ -594,7 +595,7 @@ async def locate_place(
 ) -> FoundPlaceOut:
     """Commune qui contient la position donnée. 404 hors de France, 502 si l'annuaire est injoignable."""
     if a.find_places is None:
-        raise HTTPException(status_code=404, detail="prévisions non configurées (METEOFRANCE_TOKEN)")
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
     try:
         found = await a.find_places.at(lat, lon)
     except InvalidSetting as exc:

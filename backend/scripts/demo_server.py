@@ -438,7 +438,6 @@ def main() -> None:
         netatmo_client_secret="demo",
         meross_email="demo",
         meross_password="demo",
-        meteofrance_token="demo",
         off_peak_hours=((98, 398), (848, 1028)),
     )
     app = create_app(settings, start_scheduler=False)

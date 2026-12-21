@@ -23,7 +23,7 @@ Format **moyen**, trois cartes ; format **petit** : la carte Pluie seule. Un tou
 - **3 jours** : aujourd'hui, demain, après-demain avec symbole du temps, mini et maxi.
 - **Dehors et air intérieur** : température et humidité dehors (module extérieur Netatmo), puis la pièce la plus chargée en CO₂
   (« Air sain » ≤ 800 ppm, « À aérer » ≤ 1 500, « Air confiné » au-delà), avec CO₂ et humidité moyenne.
-Sans `METEOFRANCE_*` côté serveur (`/api/forecast` répond 404), la carte Pluie affiche « prévisions non configurées » et le reste fonctionne.
+Tant que le lieu de la maison n'est pas choisi dans Réglages (et sans paramètre `tel` ou `lat;lon`), la carte Pluie l'indique et le reste fonctionne.
 
 ### Lieu des prévisions
 Par défaut, la pluie et les 3 jours sont ceux de la maison : le lieu choisi dans **Réglages › Lieu de la maison** du dashboard (position du navigateur ou code postal). Sans lieu choisi, la carte Pluie le dit. Le **paramètre du widget**

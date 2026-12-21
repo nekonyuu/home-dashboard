@@ -28,7 +28,7 @@ async function get(path, optional = false) {
   req.timeoutInterval = 10;
   const json = await req.loadJSON();
   const status = req.response ? req.response.statusCode : 200;
-  if (optional && status === 404) return null; // fonction non configurée côté serveur (ex. METEOFRANCE_*)
+  if (optional && status === 404) return null; // fonction absente côté serveur
   if (status >= 400) throw new Error(`HTTP ${status} (${path})`);
   return json;
 }

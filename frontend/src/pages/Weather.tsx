@@ -138,7 +138,7 @@ export function Weather() {
       .sort((a, b) => modules.findIndex((m) => m.id === a.equipment) - modules.findIndex((m) => m.id === b.equipment));
 
   const pending = equipment.isPending || latest.isPending;
-  const fc = forecast.data ?? null; // nul tant que METEOFRANCE_* n'est pas configuré
+  const fc = forecast.data ?? null; // nul tant qu'elles chargent
   const showStation = pending || modules.length > 0;
   const empty = !showStation && !forecast.isPending && !fc;
   const rooms = readings.filter((r) => !r.outdoor && !r.offline);
@@ -176,8 +176,8 @@ export function Weather() {
             <IconWeather size={28} />
             <strong style={{ color: "var(--text-2)" }}>Aucune station météo connectée</strong>
             <span>
-              Renseignez NETATMO_CLIENT_ID, NETATMO_CLIENT_SECRET et NETATMO_REFRESH_TOKEN (station), et/ou METEOFRANCE_TOKEN
-              (prévisions) dans le fichier .env puis redémarrez ; le lieu se choisit ensuite dans les Réglages.
+              Renseignez NETATMO_CLIENT_ID, NETATMO_CLIENT_SECRET et NETATMO_REFRESH_TOKEN dans le fichier .env puis redémarrez. Les
+              prévisions Météo-France, elles, n'ont besoin que d'un lieu : choisissez-le dans les Réglages.
             </span>
           </div>
         ) : (

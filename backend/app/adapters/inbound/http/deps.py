@@ -52,7 +52,7 @@ class HttpApi:
     clock: Clock
     # relève à la demande (min_age en secondes) -> refreshed | recent | unavailable | failed
     refresh: Callable[[float], Awaitable[str]] | None = None
-    # prévisions Météo-France : absent (``None``) tant que METEOFRANCE_* n'est pas renseigné
+    # prévisions Météo-France et lieu de la maison (``None`` seulement dans des assemblages de test partiels)
     get_forecast: GetForecast | None = None
     get_home_place: GetHomePlace | None = None
     set_home_place: SetHomePlace | None = None
