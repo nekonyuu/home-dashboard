@@ -69,7 +69,9 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. `/api/forecast` donne aussi `outdoor` : température
   **prévue** de l'heure en cours (`HourTemperature`, prévision horaire du fournisseur, pas une mesure ; nulle sans heure qui couvre l'instant), utilisée par le widget Météo hors de la maison. Détails : `docs/meteofrance-discovery.md`.
 - Widgets Scriptable (`widgets/scriptable/`) : `Installer.js` (collé une fois dans Scriptable) télécharge `maison-lib`, `Chauffage`, `Meteo` depuis `/widgets/*.js`, servis par le SPA
-  depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Carte « Widgets iPhone » de Réglages (`components/WidgetInstall`,
+  depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Style plein cadre (dégradé par situation, sans cartes) ; petit/moyen/grand/écran verrouillé ;
+  vues par paramètre (chauffage : `ecs`, `conso` ; météo : `pluie`, `heures`, `jours`, `air`, combinables avec le lieu), à ajouter **dans ces trois
+  fichiers** (la liste de l'installeur, qui ne se met pas à jour seul, est figée). Carte « Widgets iPhone » de Réglages (`components/WidgetInstall`,
   `lib/widgetInstaller.ts`) : copie l'installeur avec l'adresse de la page ; `vite.config.ts` sert `/widgets/` en dev. Tests : `node --test widgets/scriptable/maison-lib.test.js`.
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).

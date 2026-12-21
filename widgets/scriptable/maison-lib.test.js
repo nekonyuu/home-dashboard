@@ -172,3 +172,100 @@ test("météo : chez soi « Dehors » est la station ; ailleurs c'est la prévis
     assert.equal(lib.summarizeWeather(withStation, equipment, none, NOW, true).outdoor, null); // « — », pas la station
   }
 });
+
+// ---------- Vues, paramètres, rendu ----------
+test("paramètre : un mot de vue et un lieu, dans n'importe quel ordre ; un mot inconnu est refusé côté chauffage", () => {
+  assert.deepEqual(lib.parseParameter(undefined, "meteo"), { view: null, place: "" });
+  assert.deepEqual(lib.parseParameter("tel Jours", "meteo"), { view: "jours", place: "tel" });
+  assert.deepEqual(lib.parseParameter("air 48,85;2,35", "meteo"), { view: "air", place: "48,85;2,35" });
+  assert.deepEqual(lib.parseParameter("48.85 2.35 heures", "meteo"), { view: "heures", place: "48.85 2.35" });
+  assert.deepEqual(lib.parseParameter("ECS", "chauffage"), { view: "ecs", place: "" });
+  assert.deepEqual(lib.parseParameter("séjour", "chauffage"), { view: null, place: "" });
+  assert.throws(() => lib.parseParameter("jours", "chauffage"), /Paramètre inconnu/);
+});
+
+test("conso : 7 jours jusqu'au dernier publié, un jour sans donnée reste un trou", () => {
+  const week = lib.consumptionWeek([{ day: "2026-12-18", category: 1, kwh: 8 }, { day: "2026-12-20", category: 2, kwh: 2 }], "2026-12-20");
+  assert.deepEqual([week.length, week[0].day, week[6].day], [7, "2026-12-14", "2026-12-20"]);
+  assert.deepEqual([week[4].heat, week[4].dhw], [8, 0]);
+  assert.deepEqual([week[5].heat, week[5].dhw], [null, null]);
+  assert.deepEqual(lib.consumptionWeek([], null), []);
+});
+
+test("météo : heures à venir (celle en cours comprise), nuit et fond", () => {
+  const hours = [-7200, -1200, 2400, 6000].map((s) => ({ at: NOW + s, span_hours: 1, temperature: 5, sky: "clear" }));
+  assert.deepEqual(lib.nextHours({ hours }, NOW, 6).map((h) => h.at - NOW), [-1200, 2400, 6000]);
+  assert.deepEqual(lib.nextHours(null, NOW, 6), []);
+  const days = [{ day: "2026-12-21", sunrise: NOW - 30000, sunset: NOW - 100, sky: "clear" }];
+  assert.equal(lib.isNight(days, NOW), true);
+  assert.equal(lib.isNight(days, NOW - 200), false);
+  assert.equal(lib.isNight([], NOW), false);
+  assert.equal(lib.skySymbol("clear", true), "moon.stars.fill");
+  const base = { rainInfo: null, hours: [], days, today: days[0] };
+  assert.equal(lib.weatherBackground(base, NOW), "night");
+  assert.equal(lib.weatherBackground(base, NOW - 200), "sun");
+  assert.equal(lib.weatherBackground({ ...base, rainInfo: { state: "coming" } }, NOW), "rain");
+});
+
+/** Faux Scriptable minimal : assez pour exécuter les scripts et relever les textes affichés (la mise en page se juge sur iPhone). */
+function fakeScriptable(responses) {
+  const texts = [];
+  const node = () => new Proxy({ addText: (t) => (texts.push(String(t)), node()), addStack: () => node(), addImage: () => node() }, {
+    get: (o, k) => (k in o || k === "then" ? o[k] : () => {}),
+    set: (o, k, v) => ((o[k] = v), true),
+  });
+  const any = function () { return node(); };
+  Object.assign(globalThis, {
+    ListWidget: any, LinearGradient: any, DrawContext: function () { return new Proxy({ getImage: () => ({}) }, { get: (o, k) => o[k] ?? (() => {}), set: () => true }); },
+    Color: Object.assign(function () {}, { dynamic: () => ({}) }), Size: function () {}, Rect: function () {}, Path: any,
+    Font: new Proxy({}, { get: () => () => ({}) }), SFSymbol: { named: () => ({ image: {} }) }, Device: { isUsingDarkAppearance: () => false },
+    Request: function (url) {
+      this.loadJSON = async () => {
+        const path = url.replace(lib.BASE_URL, "").split("?")[0];
+        if (!(path in responses)) throw new Error("hors ligne");
+        return responses[path];
+      };
+    },
+  });
+  return texts;
+}
+
+async function runWidget(script, family, parameter, responses) {
+  const texts = fakeScriptable(responses);
+  Object.assign(globalThis, {
+    config: { widgetFamily: family, runsInWidget: true }, args: { widgetParameter: parameter },
+    Script: { setWidget() {}, complete() {} },
+  });
+  const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+  await new AsyncFunction("importModule", fs.readFileSync(`${__dirname}/${script}.js`, "utf8"))(() => lib);
+  return texts;
+}
+
+test("widgets : chaque format et chaque vue s'affichent, avec ou sans données, et l'erreur reste lisible", async () => {
+  const day = { day: "2026-12-21", t_min: 2, t_max: 8, rain_mm: 0, sky: "partly", sunrise: null, sunset: null };
+  const full = {
+    "/api/latest": latest, "/api/equipment": equipment,
+    "/api/energy": [{ day: "2026-12-20", category: 1, kwh: 10 }],
+    "/api/forecast": { rain: rain("dry"), days: [day], hours: [{ at: Date.now() / 1000, span_hours: 1, temperature: 5, sky: "rain" }] },
+  };
+  const empty = { "/api/latest": [], "/api/equipment": [], "/api/energy": [], "/api/forecast": { rain: null, days: [], hours: [] } };
+  const families = ["small", "medium", "large", "accessoryCircular", "accessoryRectangular", "accessoryInline"];
+  const cases = [["chauffage", ["", "ecs", "conso"]], ["meteo", ["", "pluie", "jours", "heures", "air"]]];
+  try {
+    for (const [script, views] of cases) {
+      for (const family of families) {
+        for (const view of views) {
+          for (const data of [full, empty]) {
+            const texts = await runWidget(script, family, view, data);
+            const where = `${script} ${family} ${view}`;
+            assert.ok(texts.length > 0 && !texts.some((t) => /injoignable|undefined|NaN|null/.test(t)), `${where} : ${texts}`);
+          }
+        }
+        const down = await runWidget(script, family, "", {});
+        assert.ok(down.some((t) => t === "—" || t === "Dashboard injoignable"), `${script} ${family} hors ligne : ${down}`);
+      }
+    }
+  } finally {
+    for (const name of ["config", "args", "Script"]) delete globalThis[name];
+  }
+});
