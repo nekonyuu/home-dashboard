@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 
-import { useEquipment } from "../api/hooks";
+import { useEquipment, useForecast } from "../api/hooks";
 import { ApplianceIcon } from "../components/home";
 import { IconAppliances, IconChart, IconServer, IconSliders, IconTablet, IconWeather } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
@@ -30,7 +30,9 @@ function Entry({ to, icon, label, hint, aside }: { to: string; icon: ReactNode; 
 export function More() {
   const equipment = useEquipment().data;
   const appliances = homeAppliances(equipment);
-  const hasWeather = weatherModules(equipment).length > 0;
+  const hasStation = weatherModules(equipment).length > 0;
+  const forecast = useForecast().data;
+  const hasWeather = hasStation || forecast != null;
   const { problem } = useSystemState();
   return (
     <>
@@ -48,7 +50,7 @@ export function More() {
         )}
         <Surface as="div" className="pg-more">
           <ul className="more-list">
-            {hasWeather && <Entry to="/meteo" icon={<IconWeather />} label="Air & météo" hint="Station Netatmo : dehors et dans chaque pièce" />}
+            {hasWeather && <Entry to="/meteo" icon={<IconWeather />} label="Air & météo" hint={hasStation ? "Station Netatmo, pluie et prévisions" : "Pluie dans l'heure et prochains jours"} />}
             <Entry to="/historique" icon={<IconChart />} label="Historique" hint="Toutes les mesures, sur la période de votre choix" />
             <Entry to="/reglages" icon={<IconSliders />} label="Réglages" hint="Prix du kWh et prises connectées" />
             <Entry

@@ -128,3 +128,14 @@ def test_lifespan_wires_meross_without_network(tmp_path):
     with TestClient(app) as client:
         assert client.get("/api/health").status_code == 200
         assert app.state.container.backfill is not None
+
+
+def test_forecast_is_always_wired_and_waits_for_a_place_chosen_in_the_settings(tmp_path):
+    env = {**ENV, "DB_PATH": str(tmp_path / "pac.db"), "BACKUP_DIR": str(tmp_path / "b")}
+    with TestClient(create_app(Settings.from_env(env), start_scheduler=False)) as client:
+        assert client.get("/api/settings/home-place").json() == {"label": None}
+        assert (
+            client.get("/api/forecast").json()["place_known"] is False
+        )  # aucun lieu choisi : rien à prévoir, aucun appel
+        client.put("/api/settings/home-place", json={"latitude": 48.0, "longitude": 2.0, "label": "Ici"})
+        assert client.get("/api/settings/home-place").json() == {"label": "Ici"}

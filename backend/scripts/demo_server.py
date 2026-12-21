@@ -34,8 +34,10 @@ BACKEND = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BACKEND))
 
 import app.main as main_module  # noqa: E402
+from app.adapters.outbound.fake import FakePlaceFinder  # noqa: E402
 from app.adapters.outbound.meross.mapping import equipment_id_of  # noqa: E402
 from app.config import Settings  # noqa: E402
+from app.domain.forecast import FoundPlace, Place  # noqa: E402
 from app.domain.model import Gap, GapCause  # noqa: E402
 from app.domain.values import (  # noqa: E402
     EnergyDay,
@@ -216,6 +218,57 @@ class DemoMerossClient(meross_fixture.FixtureClient):
         return out
 
 
+class DemoMeteoFranceClient:
+    """Météo-France synthétique, aux formats réels : pluie dans l'heure qui arrive à la maison, temps sec ailleurs."""
+
+    HOME = (46.0, 2.0)  # lieu neutre de la démo, ni la vraie maison ni un vrai lieu
+
+    def __init__(self, now: int) -> None:
+        self._now = now
+
+    async def rain(self, latitude: float, longitude: float) -> dict:
+        start = (self._now // 300) * 300 + 600  # premier créneau ~10 à 15 min après le relevé, comme le vrai service
+        at_home = (round(latitude, 2), round(longitude, 2)) == self.HOME
+        levels = [1, 1, 1, 2, 3, 2, 1, 1, 1] if at_home else [1] * 9
+        steps, t = [], start
+        for i, level in enumerate(levels):
+            steps.append(
+                {
+                    "dt": t,
+                    "rain": level,
+                    "desc": ["", "Temps sec", "Pluie faible", "Pluie modérée", "Pluie forte"][level],
+                }
+            )
+            t += 300 if i < 5 else 600
+        return {
+            "position": {"rain_product_available": 1, "timezone": "Europe/Paris"},
+            "updated_on": start - 900,
+            "quality": 0,
+            "forecast": steps,
+        }
+
+    async def forecast(self, latitude: float, longitude: float) -> dict:
+        today = datetime.fromtimestamp(self._now, PARIS).date()
+        kinds = [
+            ("Averses faibles", 7.8, 10.1, 3.2),
+            ("Éclaircies", 5.2, 11.0, 0.0),
+            ("Très nuageux", 6.0, 9.4, 0.4),
+            ("Pluie", 7.1, 9.0, 8.5),
+        ]
+        days = []
+        for i, (desc, tmin, tmax, mm) in enumerate(kinds):
+            midnight = datetime(*(today.fromordinal(today.toordinal() + i)).timetuple()[:3], tzinfo=ZoneInfo("UTC"))
+            days.append(
+                {
+                    "dt": int(midnight.timestamp()),
+                    "T": {"min": tmin, "max": tmax, "sea": None},
+                    "precipitation": {"24h": mm},
+                    "weather12H": {"icon": "p1", "desc": desc},
+                }
+            )
+        return {"updated_on": self._now - 600, "daily_forecast": days}
+
+
 def plug_power(eq: str, minute: int, rnd: random.Random) -> float:
     """Puissance SYNTHÉTIQUE d'un lavage : chauffe de l'eau (pics), puis moteur ou pompe."""
     if eq == "washer":
@@ -279,7 +332,9 @@ def plug_energy_synthetic(now: int) -> list[Measurement]:
     10 minutes pendant un lavage (jamais de point inventé hors lavage, hors celui de 23:59)."""
     rnd = random.Random(23)
     out: list[Measurement] = []
-    midnight_today = int(datetime.fromtimestamp(now, PARIS).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    midnight_today = int(
+        datetime.fromtimestamp(now, PARIS).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    )
     for k in range(40, 0, -1):  # pas aujourd'hui : le relevé du jour vient de la prise de démonstration
         day0 = midnight_today - k * DAY
         for eq, total, hours, chance in (("washer", 90, (8, 20), 0.55), ("dishwasher", 59, (13, 22), 0.7)):
@@ -290,7 +345,11 @@ def plug_energy_synthetic(now: int) -> list[Measurement]:
             wh = 0.0
             out.append(_m(plug, "energy_day", t0, 0.0, "Wh"))
             for step in range(10, total + 10, 10):
-                wh += (rnd.uniform(1100, 1500) if eq == "washer" else rnd.uniform(900, 1300)) / 6 * min(1.0, (total - step + 10) / 10)
+                wh += (
+                    (rnd.uniform(1100, 1500) if eq == "washer" else rnd.uniform(900, 1300))
+                    / 6
+                    * min(1.0, (total - step + 10) / 10)
+                )
                 t = t0 + min(step, total) * 60
                 if t < now:
                     out.append(_m(plug, "energy_day", t, round(wh, 1), "Wh"))
@@ -331,6 +390,7 @@ async def seed(app) -> None:
     await repo.append(synthetic(now, gap))
     await repo.append(home_synthetic(now))
     await repo.append(plug_energy_synthetic(now))
+    await c.set_home_place.run(*DemoMeteoFranceClient.HOME, "Ville-Démo (01234)")  # réglage de l'utilisateur
     await c.set_prices.run(0.1696, 0.2146)  # réglage de l'utilisateur : ceux de l'énergie synthétique ci-dessus
     for appliance, uuid in DEMO_PLUGS.items():  # réglage de l'utilisateur, comme depuis le panneau de la page Appareils
         await c.set_assignment.run(equipment_id_of(uuid), EquipmentId(appliance))
@@ -356,6 +416,16 @@ def main() -> None:
     main_module.NetatmoClient = lambda *a, **k: netatmo  # type: ignore[assignment]
     meross = DemoMerossClient(now)
     main_module.MerossClient = lambda *a, **k: meross  # type: ignore[assignment]
+    main_module.MeteoFranceClient = lambda *a, **k: DemoMeteoFranceClient(now)  # type: ignore[assignment]
+    # annuaire des communes : deux communes pour le code 01234 (pour voir le choix), une pour 01235
+    demo_places = {
+        "01234": [
+            FoundPlace("Ville-Démo", ("01234",), Place.of(46.0, 2.0)),
+            FoundPlace("Bourg-Démo", ("01234",), Place.of(46.2, 2.3)),
+        ],
+        "01235": [FoundPlace("Port-Démo", ("01235",), Place.of(44.5, -1.0))],
+    }
+    main_module.GeoClient = lambda *a, **k: FakePlaceFinder(demo_places)  # type: ignore[assignment]
     settings = Settings(
         username="demo",
         password="demo",

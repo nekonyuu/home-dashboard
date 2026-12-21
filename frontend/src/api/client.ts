@@ -1,4 +1,4 @@
-import type { Assignment, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
+import type { FoundPlace, HomePlace, Forecast, Assignment, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -55,6 +55,20 @@ async function put<T>(path: string, body: unknown): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+async function del<T>(path: string): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "DELETE", headers: { Accept: "application/json" } });
+  } catch {
+    throw new ApiError(0, "Serveur injoignable");
+  }
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new ApiError(res.status, detail?.detail ?? `Erreur HTTP ${res.status}`);
+  }
+  return res.json() as Promise<T>;
+}
+
 export const api = {
   refresh: () => post<{ status: "refreshed" | "recent" | "unavailable" | "failed" }>("/api/refresh"),
   health: () => get<Health>("/api/health"),
@@ -68,6 +82,13 @@ export const api = {
   tariffSplit: (from: string, to: string) => get<TariffSplit>("/api/energy/tariff-split", { from, to }),
   energyPower: (day: string) => get<PowerDay>("/api/energy/power", { day }),
   schedule: () => get<Schedule>("/api/schedule"),
+  forecast: () => get<Forecast>("/api/forecast"),
+  homePlace: () => get<HomePlace>("/api/settings/home-place"),
+  setHomePlace: (latitude: number, longitude: number, label: string) =>
+    put<HomePlace>("/api/settings/home-place", { latitude, longitude, label }),
+  resetHomePlace: () => del<HomePlace>("/api/settings/home-place"),
+  searchPlaces: (postalCode: string) => get<FoundPlace[]>("/api/places/search", { postal_code: postalCode }),
+  locatePlace: (lat: number, lon: number) => get<FoundPlace>("/api/places/locate", { lat, lon }),
   plugEnergy: (from: string, to: string) => get<PlugEnergyDay[]>("/api/plugs/energy", { from, to }),
   prices: () => get<Prices>("/api/settings/prices"),
   setPrices: (prices: Prices) => put<Prices>("/api/settings/prices", prices),

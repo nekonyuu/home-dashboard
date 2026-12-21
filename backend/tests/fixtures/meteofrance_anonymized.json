@@ -1,0 +1,493 @@
+{
+  "rain": {
+    "position": {
+      "lat": 0.0,
+      "lon": 0.0,
+      "alti": 0,
+      "name": "Lieu",
+      "country": "FR - France",
+      "dept": "00",
+      "insee": "00000",
+      "rain_product_available": 1,
+      "timezone": "Europe/Paris"
+    },
+    "updated_on": 1797869700,
+    "quality": 0,
+    "forecast": [
+      {
+        "dt": 1797870600,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797870900,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797871200,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797871500,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797871800,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797872100,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797872700,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797873300,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797873900,
+        "rain": 1,
+        "desc": "Temps sec"
+      }
+    ]
+  },
+  "rain_wet": {
+    "position": {
+      "lat": 0.0,
+      "lon": 0.0,
+      "alti": 0,
+      "name": "Lieu",
+      "country": "FR - France",
+      "dept": "00",
+      "insee": "00000",
+      "rain_product_available": 1,
+      "timezone": "Europe/Paris"
+    },
+    "updated_on": 1797870000,
+    "quality": 0,
+    "forecast": [
+      {
+        "dt": 1797870900,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797871200,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797871500,
+        "rain": 2,
+        "desc": "Pluie faible"
+      },
+      {
+        "dt": 1797871800,
+        "rain": 2,
+        "desc": "Pluie faible"
+      },
+      {
+        "dt": 1797872100,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797872400,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797873000,
+        "rain": 1,
+        "desc": "Temps sec"
+      },
+      {
+        "dt": 1797873600,
+        "rain": 2,
+        "desc": "Pluie faible"
+      },
+      {
+        "dt": 1797874200,
+        "rain": 2,
+        "desc": "Pluie faible"
+      }
+    ]
+  },
+  "forecast": {
+    "position": {
+      "lat": 0.0,
+      "lon": 0.0,
+      "alti": 0,
+      "name": "Lieu",
+      "country": "FR - France",
+      "dept": "00",
+      "insee": "00000",
+      "rain_product_available": 1,
+      "timezone": "Europe/Paris"
+    },
+    "updated_on": 1797868800,
+    "daily_forecast": [
+      {
+        "dt": 1797811200,
+        "T": {
+          "min": 7.7,
+          "max": 9.1,
+          "sea": null
+        },
+        "humidity": {
+          "min": 85,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 6.9
+        },
+        "uv": 0,
+        "weather12H": {
+          "icon": "p13bisj",
+          "desc": "Averses faibles"
+        },
+        "sun": {
+          "rise": 1797838840,
+          "set": 1797868568
+        }
+      },
+      {
+        "dt": 1797897600,
+        "T": {
+          "min": 6.1,
+          "max": 10,
+          "sea": null
+        },
+        "humidity": {
+          "min": 70,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 1.5
+        },
+        "uv": 0,
+        "weather12H": {
+          "icon": "p12bisj",
+          "desc": "Averses faibles"
+        },
+        "sun": {
+          "rise": 1797925271,
+          "set": 1797954998
+        }
+      },
+      {
+        "dt": 1797984000,
+        "T": {
+          "min": 3.9,
+          "max": 9.5,
+          "sea": null
+        },
+        "humidity": {
+          "min": 80,
+          "max": 90
+        },
+        "precipitation": {
+          "24h": 0.5
+        },
+        "uv": 0,
+        "weather12H": {
+          "icon": "p12j",
+          "desc": "Pluie faible"
+        },
+        "sun": {
+          "rise": 1798011699,
+          "set": 1798041431
+        }
+      },
+      {
+        "dt": 1798070400,
+        "T": {
+          "min": 6.4,
+          "max": 10.5,
+          "sea": null
+        },
+        "humidity": {
+          "min": 80,
+          "max": 90
+        },
+        "precipitation": {
+          "24h": 0
+        },
+        "uv": 0,
+        "weather12H": {
+          "icon": "p2j",
+          "desc": "Eclaircies"
+        },
+        "sun": {
+          "rise": 1798098125,
+          "set": 1798127866
+        }
+      },
+      {
+        "dt": 1798156800,
+        "T": {
+          "min": 8.6,
+          "max": 11
+        },
+        "humidity": {
+          "min": 90,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 0.1
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p3j",
+          "desc": "Très nuageux"
+        },
+        "sun": {
+          "rise": 1798184547,
+          "set": 1798214305
+        }
+      },
+      {
+        "dt": 1798243200,
+        "T": {
+          "min": 7.2,
+          "max": 11.4
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 0.7
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14bisj",
+          "desc": "Averses"
+        },
+        "sun": {
+          "rise": 1798270967,
+          "set": 1798300746
+        }
+      },
+      {
+        "dt": 1798329600,
+        "T": {
+          "min": 4.6,
+          "max": 10.5
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 0
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p2j",
+          "desc": "Eclaircies"
+        },
+        "sun": {
+          "rise": 1798357383,
+          "set": 1798387190
+        }
+      },
+      {
+        "dt": 1798416000,
+        "T": {
+          "min": 7.2,
+          "max": 11.7
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 0.2
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p2j",
+          "desc": "Eclaircies"
+        },
+        "sun": {
+          "rise": 1798443797,
+          "set": 1798473637
+        }
+      },
+      {
+        "dt": 1798502400,
+        "T": {
+          "min": 7.1,
+          "max": 10.7
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 5.6
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14bisj",
+          "desc": "Averses"
+        },
+        "sun": {
+          "rise": 1798530207,
+          "set": 1798560086
+        }
+      },
+      {
+        "dt": 1798588800,
+        "T": {
+          "min": 4.7,
+          "max": 8.5
+        },
+        "humidity": {
+          "min": 75,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 5
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14bisj",
+          "desc": "Averses"
+        },
+        "sun": {
+          "rise": 1798616615,
+          "set": 1798646538
+        }
+      },
+      {
+        "dt": 1798675200,
+        "T": {
+          "min": 3.2,
+          "max": 8.6
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 5
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14j",
+          "desc": "Pluie"
+        },
+        "sun": {
+          "rise": 1798703020,
+          "set": 1798732992
+        }
+      },
+      {
+        "dt": 1798761600,
+        "T": {
+          "min": 3.4,
+          "max": 8.1
+        },
+        "humidity": {
+          "min": 75,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 3.2
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14j",
+          "desc": "Pluie"
+        },
+        "sun": {
+          "rise": 1798789426,
+          "set": 1798819468
+        }
+      },
+      {
+        "dt": 1798848000,
+        "T": {
+          "min": 3.2,
+          "max": 8.7
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 3.2
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14j",
+          "desc": "Pluie"
+        },
+        "sun": {
+          "rise": 1798875823,
+          "set": 1798905928
+        }
+      },
+      {
+        "dt": 1798934400,
+        "T": {
+          "min": 3.9,
+          "max": 8.7
+        },
+        "humidity": {
+          "min": 80,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 5.8
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14j",
+          "desc": "Pluie"
+        },
+        "sun": {
+          "rise": 1798962218,
+          "set": 1798992390
+        }
+      },
+      {
+        "dt": 1799020800,
+        "T": {
+          "min": 3.9,
+          "max": 8.4
+        },
+        "humidity": {
+          "min": 85,
+          "max": 95
+        },
+        "precipitation": {
+          "24h": 5.6
+        },
+        "uv": null,
+        "weather12H": {
+          "icon": "p14j",
+          "desc": "Pluie"
+        },
+        "sun": {
+          "rise": 1799048610,
+          "set": 1799078855
+        }
+      }
+    ],
+    "forecast": [],
+    "probability_forecast": []
+  }
+}

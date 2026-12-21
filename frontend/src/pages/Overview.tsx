@@ -1,8 +1,9 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
-import { useCycles, useEnergy, useEquipment, useLatest, useLiveRefresh } from "../api/hooks";
-import type { Equipment, Latest } from "../api/types";
+import { useCycles, useEnergy, useEquipment, useForecast, useLatest, useLiveRefresh } from "../api/hooks";
+import type { Equipment, ForecastRain, Latest } from "../api/types";
+import { useNow } from "../components/useNow";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
 import { IconBolt, IconDrop, IconFlame, IconWeather } from "../components/icons";
 import { useNextChange } from "../components/ScheduleCard";
@@ -30,6 +31,7 @@ import { cyclePhase, formatEndTime, homeAppliances, isNoteworthy, num } from "..
 import { findMetric, indexLatest } from "../lib/latest";
 import { ENERGY_CATEGORY } from "../lib/palette";
 import { isoDay } from "../lib/range";
+import { rainTile } from "../lib/forecast";
 import { AIR_LABEL, AIR_TONE, airLevel, type ModuleReading, readModule, splitModules, weatherModules, worstAir } from "../lib/weather";
 
 const WEEK = 7 * 86_400;
@@ -210,10 +212,23 @@ function EnergyCard() {
   );
 }
 
-/** Station météo : dehors puis chaque pièce (température, CO₂) ; absente tant qu'aucune station n'est connectée. */
-function WeatherCard({ equipment, index }: { equipment: Equipment[] | undefined; index: Map<string, Latest> }) {
+/**
+ * Station météo : dehors puis chaque pièce (température, CO₂), plus la pluie dans l'heure quand Météo-France est
+ * configuré ; absente tant qu'il n'y a ni station ni prévision.
+ */
+function WeatherCard({
+  equipment,
+  index,
+  rain,
+  now,
+}: {
+  equipment: Equipment[] | undefined;
+  index: Map<string, Latest>;
+  rain: ForecastRain | null;
+  now: number;
+}) {
   const modules = weatherModules(equipment);
-  if (modules.length === 0) return null;
+  if (modules.length === 0 && rain === null) return null;
   const { indoor, outdoor } = splitModules(modules);
   const readings = [...outdoor, ...indoor].map((m) => readModule(m, index));
   const worst = worstAir(readings.filter((r) => !r.outdoor && !r.offline).map((r) => airLevel(r.co2)));
@@ -231,6 +246,10 @@ function WeatherCard({ equipment, index }: { equipment: Equipment[] | undefined;
         aside={worst ? <Status tone={AIR_TONE[worst]}>{AIR_LABEL[worst]}</Status> : null}
       />
       <div className="home-weather">
+        {rain && (() => {
+          const t = rainTile(rain, now);
+          return <MetricTile label="Pluie · dans l'heure" value={t.value} meta={t.meta} tone={t.good ? "good" : undefined} />;
+        })()}
         {readings.map((r) => (
           <MetricTile
             key={r.id}
@@ -284,6 +303,8 @@ export function Overview() {
   useLiveRefresh();
   const latest = useLatest();
   const equipment = useEquipment();
+  const forecast = useForecast();
+  const nowSeconds = useNow();
   const index = indexLatest(latest.data);
   const loading = latest.isPending;
   const now = new Date();
@@ -365,7 +386,7 @@ export function Overview() {
           <HotWaterCard index={index} loading={loading} cycles={cycles} />
           <EnergyCard />
         </div>
-        <WeatherCard equipment={equipment.data} index={index} />
+        <WeatherCard equipment={equipment.data} index={index} rain={forecast.data?.rain ?? null} now={nowSeconds} />
       </div>
     </>
   );

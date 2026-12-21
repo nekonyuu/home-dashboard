@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 
-import { useEquipment, useHealth } from "../api/hooks";
+import { useEquipment, useForecast, useHealth } from "../api/hooks";
 import { formatAge } from "../lib/format";
 import { weatherModules } from "../lib/weather";
 import {
@@ -95,7 +95,8 @@ export function Layout() {
   const health = useHealth();
   const last = health.data?.poller.last_success;
   // la station Netatmo est optionnelle : sa page n'apparaît dans la navigation qu'une fois ses modules découverts
-  const hasWeather = weatherModules(useEquipment().data).length > 0;
+  const forecast = useForecast().data;
+  const hasWeather = weatherModules(useEquipment().data).length > 0 || forecast != null;
   const nav = NAV.filter((i) => i.to !== "/meteo" || hasWeather);
 
   return (

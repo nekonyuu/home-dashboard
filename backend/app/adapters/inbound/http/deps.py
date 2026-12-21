@@ -10,6 +10,8 @@ from fastapi import Request
 
 from app.application.ports import Clock
 from app.application.usecases.assignments import GetAssignments, SetAssignment
+from app.application.usecases.forecast import GetForecast
+from app.application.usecases.home_place import FindPlaces, GetHomePlace, SetHomePlace
 from app.application.usecases.plug_energy import GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.queries import (
@@ -50,6 +52,11 @@ class HttpApi:
     clock: Clock
     # relève à la demande (min_age en secondes) -> refreshed | recent | unavailable | failed
     refresh: Callable[[float], Awaitable[str]] | None = None
+    # prévisions Météo-France et lieu de la maison (``None`` seulement dans des assemblages de test partiels)
+    get_forecast: GetForecast | None = None
+    get_home_place: GetHomePlace | None = None
+    set_home_place: SetHomePlace | None = None
+    find_places: FindPlaces | None = None
 
 
 def api(request: Request) -> HttpApi:

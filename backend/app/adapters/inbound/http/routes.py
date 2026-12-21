@@ -13,11 +13,16 @@ from app.adapters.inbound.http.schemas import (
     AssignmentIn,
     AssignmentOut,
     CycleOut,
+    DayForecastOut,
     EnergyOut,
     EquipmentOut,
     ErrorsOut,
+    ForecastOut,
+    FoundPlaceOut,
     GapOut,
     HealthOut,
+    HomePlaceIn,
+    HomePlaceOut,
     LastErrorOut,
     LatestOut,
     MetricMetaOut,
@@ -31,6 +36,8 @@ from app.adapters.inbound.http.schemas import (
     PowerSeriesOut,
     PricesIn,
     PricesOut,
+    RainOut,
+    RainStepOut,
     RefreshOut,
     ScheduleDayOut,
     ScheduleOut,
@@ -41,7 +48,8 @@ from app.adapters.inbound.http.schemas import (
     TransitionOut,
 )
 from app.application.ports import MetricInfo
-from app.domain.errors import InvalidAssignment, InvalidSetting
+from app.domain.errors import InvalidAssignment, InvalidSetting, ProviderError
+from app.domain.forecast import FoundPlace, Place
 from app.domain.model import Gap, PlugAssignment
 from app.domain.services import PARIS
 from app.domain.values import BucketSize, EquipmentId, Instant, MeasurementValue, MetricKey, ValueType
@@ -421,6 +429,50 @@ async def schedule(a: Api) -> ScheduleOut:
     )
 
 
+@router.get("/forecast", response_model=ForecastOut)
+async def forecast(
+    a: Api,
+    lat: Annotated[float | None, Query(ge=-90, le=90)] = None,
+    lon: Annotated[float | None, Query(ge=-180, le=180)] = None,
+) -> ForecastOut:
+    """Pluie dans l'heure et prévisions des jours à venir (Météo-France). Toujours 200 : ``place_known`` faux
+    tant que le lieu de la maison n'est pas choisi ; ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas
+    ou ne couvre pas le lieu. ``lat`` et ``lon`` (ensemble) : autre lieu que la maison, par exemple la position du
+    téléphone ; arrondi à ~1 km."""
+    if (lat is None) != (lon is None):
+        raise HTTPException(status_code=400, detail="lat et lon vont ensemble")
+    if a.get_forecast is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    view = await a.get_forecast.run(Place.of(lat, lon) if lat is not None and lon is not None else None)
+    rain = view.rain
+    return ForecastOut(
+        place_known=view.place_known,
+        rain=RainOut(
+            state=rain.state.value,
+            starts_at=rain.starts_at.epoch if rain.starts_at else None,
+            ends_at=rain.ends_at.epoch if rain.ends_at else None,
+            peak=int(rain.peak),
+            covered_until=rain.covered_until.epoch,
+            updated_at=view.rain_updated_at.epoch if view.rain_updated_at else rain.covered_until.epoch,
+            steps=[RainStepOut(start=s.start.epoch, duration=s.duration, level=int(s.level)) for s in rain.steps],
+        )
+        if rain is not None
+        else None,
+        days=[
+            DayForecastOut(
+                day=d.day.isoformat(),
+                t_min=d.t_min,
+                t_max=d.t_max,
+                rain_mm=d.rain_mm,
+                sky=d.sky.value,
+                description=d.description,
+            )
+            for d in view.days
+        ],
+        days_updated_at=view.days_updated_at.epoch if view.days_updated_at else None,
+    )
+
+
 @router.get("/plugs/energy", response_model=list[PlugEnergyDayOut])
 async def plug_energy(
     a: Api, from_: Annotated[str | None, Query(alias="from")] = None, to: str | None = None
@@ -484,3 +536,72 @@ async def assign(plug_id: str, body: AssignmentIn, a: Api) -> list[AssignmentOut
     except InvalidAssignment as exc:
         raise bad_request(str(exc)) from None
     return [assignment_out(x) for x in updated]
+
+
+def found_out(f: FoundPlace) -> FoundPlaceOut:
+    return FoundPlaceOut(
+        name=f.name, postal_codes=list(f.postal_codes), latitude=f.place.latitude, longitude=f.place.longitude
+    )
+
+
+@router.get("/settings/home-place", response_model=HomePlaceOut)
+async def home_place(a: Api) -> HomePlaceOut:
+    """Lieu de la maison pour les prévisions : son nom et d'où il vient (jamais les coordonnées)."""
+    if a.get_home_place is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    home = await a.get_home_place.run()
+    return HomePlaceOut(label=home.label if home else None)
+
+
+@router.put("/settings/home-place", response_model=HomePlaceOut)
+async def set_home_place(body: HomePlaceIn, a: Api) -> HomePlaceOut:
+    """Choisit le lieu de la maison (arrondi à ~1 km). 400 si les coordonnées ou le nom sont invalides."""
+    if a.set_home_place is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    try:
+        home = await a.set_home_place.run(body.latitude, body.longitude, body.label)
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    return HomePlaceOut(label=home.label)
+
+
+@router.delete("/settings/home-place", response_model=HomePlaceOut)
+async def reset_home_place(a: Api) -> HomePlaceOut:
+    """Oublie le lieu choisi : les prévisions attendent qu'on en choisisse un autre."""
+    if a.set_home_place is None or a.get_home_place is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    await a.set_home_place.reset()
+    return await home_place(a)
+
+
+@router.get("/places/search", response_model=list[FoundPlaceOut])
+async def search_places(a: Api, postal_code: Annotated[str, Query(min_length=1, max_length=10)]) -> list[FoundPlaceOut]:
+    """Communes d'un code postal (geo.api.gouv.fr). 400 si pas 5 chiffres, 502 si l'annuaire est injoignable."""
+    if a.find_places is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    try:
+        return [found_out(f) for f in await a.find_places.by_postal_code(postal_code)]
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    except ProviderError:
+        raise HTTPException(status_code=502, detail="annuaire des communes injoignable") from None
+
+
+@router.get("/places/locate", response_model=FoundPlaceOut)
+async def locate_place(
+    a: Api,
+    lat: Annotated[float, Query(ge=-90, le=90)],
+    lon: Annotated[float, Query(ge=-180, le=180)],
+) -> FoundPlaceOut:
+    """Commune qui contient la position donnée. 404 hors de France, 502 si l'annuaire est injoignable."""
+    if a.find_places is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    try:
+        found = await a.find_places.at(lat, lon)
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    except ProviderError:
+        raise HTTPException(status_code=502, detail="annuaire des communes injoignable") from None
+    if found is None:
+        raise HTTPException(status_code=404, detail="aucune commune à cet endroit")
+    return found_out(found)

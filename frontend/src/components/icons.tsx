@@ -220,3 +220,45 @@ export const IconSliders = (p: P) => (
     <circle cx="9" cy="17" r="2" />
   </Svg>
 );
+
+/** Ciel : nuage (couvert). */
+export const IconCloud = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 9 4.5 4.5 0 0 1 17 18H7z" />
+  </Svg>
+);
+/** Ciel : éclaircies. */
+export const IconCloudSun = (p: P) => (
+  <Svg {...p}>
+    <circle cx="8" cy="8" r="2.4" />
+    <path d="M8 2.6v1M2.6 8h1M4.2 4.2l.7.7M11.8 4.2l-.7.7" />
+    <path d="M9.5 20a3.5 3.5 0 0 1-.4-6.98A4.8 4.8 0 0 1 18.3 12.5 3.8 3.8 0 0 1 18 20H9.5z" />
+  </Svg>
+);
+/** Ciel : pluie. */
+export const IconRain = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 5 4.5 4.5 0 0 1 17 14H7z" />
+    <path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3" />
+  </Svg>
+);
+/** Ciel : orage. */
+export const IconStorm = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 5 4.5 4.5 0 0 1 17 14H7z" />
+    <path d="M12.5 14l-2 3.5h3l-2 3.5" />
+  </Svg>
+);
+/** Ciel : neige. */
+export const IconSnow = (p: P) => (
+  <Svg {...p}>
+    <path d="M7 14a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17.2 5 4.5 4.5 0 0 1 17 14H7z" />
+    <path d="M8 17.5v.01M12 19.5v.01M16 17.5v.01M12 16.5v.01" strokeWidth={2.6} />
+  </Svg>
+);
+/** Ciel : brouillard. */
+export const IconFog = (p: P) => (
+  <Svg {...p}>
+    <path d="M4 8h16M6 12h12M4 16h16M8 20h8" />
+  </Svg>
+);
