@@ -128,7 +128,7 @@ const GAUGE_SWEEP = 270;
 /** Position (0 à 1) d'une valeur sur l'échelle [min, max]. */
 const gaugeRatio = (v, min, max) => Math.min(Math.max((v - min) / Math.max(max - min, 1e-9), 0), 1);
 
-function label(stack, text, color, size = 11, bold = false) {
+function label(stack, text, color, size = 9, bold = false) {
   const t = stack.addText(text);
   t.textColor = new Color(color);
   t.font = bold ? Font.semiboldSystemFont(size) : Font.mediumSystemFont(size);
@@ -166,12 +166,12 @@ function header(stack, th, title, accent, right) {
   const head = stack.addStack();
   head.centerAlignContent();
   const dot = head.addText("●");
-  dot.font = Font.systemFont(8);
+  dot.font = Font.systemFont(7);
   dot.textColor = new Color(accent);
   head.addSpacer(4);
-  label(head, title, th.text2, 11, true);
+  label(head, title, th.text2, 9.5, true);
   head.addSpacer();
-  if (right) label(head, right, th.text3, 10);
+  if (right) label(head, right, th.text3, 9);
 }
 
 function point(c, r, deg) {
@@ -217,13 +217,13 @@ function gaugeImage(th, g) {
     ctx.strokePath();
   }
   ctx.setTextAlignedCenter();
-  ctx.setFont(Font.boldRoundedSystemFont(g.value === null ? 50 : 54));
+  ctx.setFont(Font.boldRoundedSystemFont(g.value === null ? 42 : 46));
   ctx.setTextColor(new Color(th.text));
-  ctx.drawTextInRect(g.value === null ? "—" : `${fmt(g.value)}°`, new Rect(25, 68, 150, 64));
+  ctx.drawTextInRect(g.value === null ? "—" : `${fmt(g.value)}°`, new Rect(25, 72, 150, 56));
   if (g.setpoint !== null) {
-    ctx.setFont(Font.mediumSystemFont(22));
+    ctx.setFont(Font.mediumSystemFont(18));
     ctx.setTextColor(new Color(th.text3));
-    ctx.drawTextInRect(`consigne ${fmt(g.setpoint)}°`, new Rect(15, 128, 170, 28));
+    ctx.drawTextInRect(`consigne ${fmt(g.setpoint)}°`, new Rect(15, 128, 170, 24));
   }
   return ctx.getImage();
 }
@@ -244,8 +244,8 @@ function gaugeCard(parent, th, o) {
     row.centerAlignContent();
     row.addSpacer();
     parts.forEach(([text, color], i) => {
-      if (i) label(row, " · ", th.text3, 10);
-      label(row, text, color, 10, i === 0 && parts.length === 1);
+      if (i) label(row, " · ", th.text3, 9);
+      label(row, text, color, 9, i === 0 && parts.length === 1);
     });
     row.addSpacer();
   }
@@ -272,15 +272,15 @@ function splitBar(parent, th, heat, dhw, width) {
 function infoCard(parent, th, d) {
   const s = cardStack(parent, th, 0, [7, 9, 7, 9]);
   header(s, th, "Dehors", th.outdoor, d.outHumidity === null ? null : `${fmt(d.outHumidity, 0)} %`);
-  value(s, fmt(d.outdoor), "°C", th.text, th, 22);
+  value(s, fmt(d.outdoor), "°C", th.text, th, 19);
   s.addSpacer();
   header(s, th, `Conso ${d.dayLabel ?? ""}`.trim(), th.heat);
   const total = d.heatKwh === null ? null : d.heatKwh + d.dhwKwh;
-  value(s, fmt(total), "kWh", th.text, th, 17);
+  value(s, fmt(total), "kWh", th.text, th, 15);
   s.addSpacer(3);
   if (d.heatKwh !== null) splitBar(s, th, d.heatKwh, d.dhwKwh, 80);
   s.addSpacer(3);
-  label(s, d.heatKwh === null ? " " : `chauf. ${fmt(d.heatKwh)} · ECS ${fmt(d.dhwKwh)}`, th.text3, 9);
+  label(s, d.heatKwh === null ? " " : `chauf. ${fmt(d.heatKwh)} · ECS ${fmt(d.dhwKwh)}`, th.text3, 8);
 }
 
 /** Phrase d'état du chauffage. L'absence est une déduction : le fournisseur ne la signale pas (voir docs/ios-widget.md). */
