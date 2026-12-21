@@ -27,6 +27,7 @@ from app.adapters.inbound.http.schemas import (
     LatestOut,
     MetricMetaOut,
     NextTransitionOut,
+    OutdoorOut,
     OverrideOut,
     PlugEnergyDayOut,
     PointOut,
@@ -470,6 +471,7 @@ async def forecast(
             for d in view.days
         ],
         days_updated_at=view.days_updated_at.epoch if view.days_updated_at else None,
+        outdoor=OutdoorOut(temperature=view.outdoor.temperature, at=view.outdoor.at.epoch) if view.outdoor else None,
     )
 
 

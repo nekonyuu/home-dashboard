@@ -720,6 +720,16 @@ def test_forecast_gives_the_rain_summary_and_three_days(world):
         "description": "Eclaircies",
     }
     assert body["days_updated_at"] == NOW.epoch - 600
+    assert body["outdoor"] is None  # pas de prévision horaire fournie : un trou, pas 0 °C
+
+
+def test_forecast_gives_the_forecast_temperature_of_the_current_hour(world):
+    from app.adapters.outbound.fake import FakeForecastSource
+    from app.domain.forecast import DaysOutlook, HourTemperature
+
+    hours = (HourTemperature(NOW + -1200, 7.5), HourTemperature(NOW + 2400, 8.0))
+    c = _forecast_api(world, FakeForecastSource(None, DaysOutlook(NOW + -600, (), hours)))
+    assert c.get("/api/forecast").json()["outdoor"] == {"temperature": 7.5, "at": NOW.epoch - 1200}
 
 
 def test_forecast_is_200_and_empty_when_the_provider_is_down(world):
@@ -729,7 +739,13 @@ def test_forecast_is_200_and_empty_when_the_provider_is_down(world):
     source = FakeForecastSource()
     source.fail_with = ProviderUnavailable("panne")
     r = _forecast_api(world, source).get("/api/forecast")
-    assert r.status_code == 200 and r.json() == {"place_known": True, "rain": None, "days": [], "days_updated_at": None}
+    assert r.status_code == 200 and r.json() == {
+        "place_known": True,
+        "rain": None,
+        "outdoor": None,
+        "days": [],
+        "days_updated_at": None,
+    }
 
 
 def test_forecast_for_another_place_rounds_it_and_rejects_half_a_position(world):

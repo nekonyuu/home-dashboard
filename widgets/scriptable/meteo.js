@@ -2,7 +2,8 @@
 // dashboard), température dehors et qualité de l'air des pièces (station Netatmo).
 // Nécessite maison-lib.js (même dossier Scriptable). Installation : docs/ios-widget.md.
 // Paramètre du widget (appui long > Modifier le widget > Parameter) : vide = la maison ; « tel » = la position du
-// téléphone ; « 48,85;2,35 » = des coordonnées fixes. La station Netatmo, elle, reste celle de la maison.
+// téléphone ; « 48,85;2,35 » = des coordonnées fixes. La station Netatmo (air intérieur) reste celle de la maison ; « Dehors »
+// devient alors la température prévue sur place (Météo-France).
 // Lecture seule. Rien n'est inventé : une donnée absente s'affiche « — » ou la carte disparaît.
 
 const lib = importModule("maison-lib");
@@ -38,13 +39,17 @@ function rainCard(parent, th, d, now, width, place) {
   return s;
 }
 
-/** Carte « Dehors et air » : température extérieure, puis pièce la plus chargée en CO₂. */
-function airCard(parent, th, d) {
+/**
+ * Carte « Dehors et air » : température extérieure, puis pièce la plus chargée en CO₂. Chez soi, « Dehors » est la station
+ * Netatmo ; ailleurs (paramètre tel / lat;lon), c'est la prévision Météo-France du lieu, dite « prévu », et l'air reste celui de la maison.
+ */
+function airCard(parent, th, d, place) {
   const s = cardStack(parent, th, 0, [7, 9, 7, 9]);
-  header(s, th, "Dehors", th.outdoor, d.outHumidity === null ? null : `${fmt(d.outHumidity, 0)} %`);
+  header(s, th, d.remote ? `Dehors · ${place.name}` : "Dehors", th.outdoor, d.outHumidity === null ? null : `${fmt(d.outHumidity, 0)} %`);
   value(s, fmt(d.outdoor), "°C", th.text, th, 19);
+  if (d.remote) label(s, "prévu · Météo-France", th.text3, 8);
   s.addSpacer();
-  header(s, th, "Air intérieur", th.good);
+  header(s, th, d.remote ? "Air · maison" : "Air intérieur", th.good);
   const level = d.worstLevel;
   label(s, level ? CO2_TEXT[level] : "—", co2Color(level, th), 13, true);
   s.addSpacer(2);
@@ -93,7 +98,7 @@ function build(d, family, th, now, place) {
   row.spacing = 6;
   rainCard(row, th, d, nowEpoch, 112, place);
   daysCard(row, th, d, nowEpoch);
-  airCard(row, th, d);
+  airCard(row, th, d, place);
   if (place.fallback) {
     const note = w.addText("Position indisponible : lieu de la maison");
     note.font = Font.systemFont(8);
@@ -110,7 +115,7 @@ async function load(now) {
     get("/api/forecast" + place.query, true), // 404 = prévisions non configurées : le widget garde l'air et la météo de la station
   ]);
   const nowEpoch = Math.floor(now.getTime() / 1000);
-  return { data: summarizeWeather(latest, equipment, forecast, nowEpoch), place, now };
+  return { data: summarizeWeather(latest, equipment, forecast, nowEpoch, place.name !== null), place, now };
 }
 
 if (typeof config !== "undefined") {

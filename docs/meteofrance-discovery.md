@@ -40,6 +40,8 @@ puis reconstruire l'image.
   **début** de la tranche (comme le wrapper ; non confirmé). La première tranche commence ~15 min après `updated_on`.
 - `GET /forecast?…` : `daily_forecast:[{dt (minuit UTC du jour), T:{min,max}, precipitation:{"24h"}, weather12H:{icon,desc}, …}]`, 15 jours ;
   libellés vus : Ciel clair, Ensoleillé, Ciel voilé, Eclaircies, Très nuageux, Couvert, Averses faibles, Averses, Pluie faible, Pluie.
+- `forecast` (même appel) : une entrée par heure, `[{dt, T:{value, windchill}, humidity, wind, rain:{"1h"}, weather:{desc}, …}]`, ~70 h, `dt` = début de l'heure (la première est celle en cours).
+  Seule `T.value` est lue : `/api/forecast.outdoor` = température **prévue** de l'heure qui contient l'instant, sinon rien (jamais l'heure voisine).
 - Erreurs : 401/403 = clé refusée (arrêt des essais), 429 = limite (`Retry-After`, sinon 5 min), autre = indisponible (pause 60 s).
   Les messages d'erreur ne contiennent jamais l'URL (clé et coordonnées passent dans la requête).
 

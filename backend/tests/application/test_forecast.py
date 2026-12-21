@@ -181,3 +181,29 @@ def test_place_is_rounded_to_about_a_kilometre_and_checked():
     assert Place.of(48.85341, 2.34881) == Place.of(48.8509, 2.3461)  # même case de 0,01°
     with pytest.raises(ValueError):
         Place.of(91, 0)
+
+
+async def test_outdoor_is_the_forecast_hour_that_contains_now_and_follows_the_time():
+    from app.domain.forecast import HourTemperature
+
+    clock = FixedClock(NOW)  # 17:20
+    hours = tuple(HourTemperature(paris(2026, 12, 21, h, 0), float(h)) for h in (16, 17, 18))
+    source = FakeForecastSource(None, DaysOutlook(NOW + -600, tuple(day(d) for d in (21, 22, 23)), hours))
+    uc = GetForecast(source, clock, at_home())
+    assert (await uc.run()).outdoor == hours[1]
+    clock.advance(1800)  # 17:50 : toujours l'heure de 17 h
+    assert (await uc.run()).outdoor == hours[1]
+    clock.advance(1200)  # 18:10
+    assert (await uc.run()).outdoor == hours[2]
+    clock.advance(3600)  # 19:10 : plus d'heure prévue qui le couvre (et le fournisseur est tombé) : rien
+    source.fail_with = ProviderUnavailable("panne")
+    assert (await uc.run()).outdoor is None
+
+
+async def test_outdoor_is_dropped_with_stale_days():
+    from app.domain.forecast import HourTemperature
+
+    clock = FixedClock(NOW)
+    hours = (HourTemperature(paris(2026, 12, 21, 17, 0), 6.0),)
+    source = FakeForecastSource(None, DaysOutlook(NOW + (-DAYS_MAX_AGE - 60), (day(21),), hours))
+    assert (await GetForecast(source, clock, at_home()).run()).outdoor is None

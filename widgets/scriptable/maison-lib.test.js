@@ -155,3 +155,20 @@ test("installeur : la page d'accueil du dashboard (HTML) ou une erreur n'écrase
   await assert.rejects(installer.install({ fm, dir: "/S", fetchText: boom }), /hors ligne/);
   assert.deepEqual(files, before);
 });
+
+test("météo : chez soi « Dehors » est la station ; ailleurs c'est la prévision du lieu, jamais la station", () => {
+  const withStation = latest; // station : 6,4 °C et 88 % dehors
+  const home = lib.summarizeWeather(withStation, equipment, null, NOW);
+  assert.equal(home.remote, false);
+  assert.equal(home.outdoor, 6.4);
+  assert.equal(home.outHumidity, 88);
+  const forecast = { rain: null, days: [], outdoor: { temperature: 3.4, at: NOW - 600 } };
+  const away = lib.summarizeWeather(withStation, equipment, forecast, NOW, true);
+  assert.equal(away.remote, true);
+  assert.equal(away.outdoor, 3.4);
+  assert.equal(away.outHumidity, null); // l'humidité de la station n'est pas celle d'ici
+  assert.equal(away.worstCo2, 900); // l'air intérieur reste celui de la maison
+  for (const none of [null, { rain: null, days: [] }, { rain: null, days: [], outdoor: null }]) {
+    assert.equal(lib.summarizeWeather(withStation, equipment, none, NOW, true).outdoor, null); // « — », pas la station
+  }
+});

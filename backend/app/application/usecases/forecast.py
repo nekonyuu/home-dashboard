@@ -15,7 +15,16 @@ from datetime import datetime
 
 from app.application.ports import Clock, ForecastSource
 from app.domain.errors import CredentialsRejected, ProviderError, ProviderThrottled
-from app.domain.forecast import DayForecast, DaysOutlook, Place, RainOutlook, RainSummary, summarize_rain
+from app.domain.forecast import (
+    DayForecast,
+    DaysOutlook,
+    HourTemperature,
+    Place,
+    RainOutlook,
+    RainSummary,
+    summarize_rain,
+    temperature_now,
+)
 from app.domain.services import PARIS
 from app.domain.values import Instant
 
@@ -36,6 +45,7 @@ class ForecastView:
     rain_updated_at: Instant | None
     days: tuple[DayForecast, ...]
     days_updated_at: Instant | None
+    outdoor: HourTemperature | None = None  # température prévue pour l'heure en cours au lieu demandé
     place_known: bool = True  # faux tant que ni la maison ni un lieu demandé n'est connu : rien à prévoir
 
 
@@ -83,14 +93,17 @@ class GetForecast:
         rain = summarize_rain(rain_outlook, now) if rain_outlook is not None else None
         days_outlook = slots.days.value
         days: tuple[DayForecast, ...] = ()
+        outdoor: HourTemperature | None = None
         if days_outlook is not None and now - days_outlook.updated_at <= DAYS_MAX_AGE:
             today = datetime.fromtimestamp(now.epoch, PARIS).date()
             days = tuple(d for d in days_outlook.days if d.day >= today)[: self._count]
+            outdoor = temperature_now(days_outlook.hours, now)
         return ForecastView(
             rain=rain,
             rain_updated_at=rain_outlook.updated_at if rain is not None and rain_outlook else None,
             days=days,
             days_updated_at=days_outlook.updated_at if days and days_outlook else None,
+            outdoor=outdoor,
         )
 
     async def _refresh[T](self, slot: _Slot[T], fetch: Callable[[], Awaitable[T]], ttl: int, label: str) -> None:

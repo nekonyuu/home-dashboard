@@ -6,7 +6,8 @@ Formats observés sur des réponses réelles (``docs/meteofrance-discovery.md``)
   comme le début de la tranche (comme le wrapper communautaire) : à confirmer sur une vraie pluie, la réponse
   observée n'avait que du temps sec.
 - ``forecast`` : ``daily_forecast: [{dt, T: {min, max}, precipitation: {"24h"}, weather12H: {desc}}]``,
-  ``dt`` = minuit UTC du jour.
+  ``dt`` = minuit UTC du jour. ``forecast`` (horaire) : ``[{dt, T: {value}}]``, une entrée par heure (``dt`` = début de
+  l'heure), seule la température prévue est lue.
 Une valeur absente ou hors échelle reste un trou (``None`` ou tranche ignorée), jamais une valeur par défaut.
 """
 
@@ -17,7 +18,16 @@ from datetime import UTC, date, datetime
 from typing import Any
 
 from app.domain.errors import ProviderUnavailable
-from app.domain.forecast import RAIN_STEP_SECONDS, DayForecast, DaysOutlook, RainLevel, RainOutlook, RainStep, Sky
+from app.domain.forecast import (
+    RAIN_STEP_SECONDS,
+    DayForecast,
+    DaysOutlook,
+    HourTemperature,
+    RainLevel,
+    RainOutlook,
+    RainStep,
+    Sky,
+)
 from app.domain.values import Instant
 
 
@@ -80,7 +90,27 @@ def parse_days(payload: dict[str, Any], count: int, today: date) -> DaysOutlook:
             )
         )
     days.sort(key=lambda d: d.day)
-    return DaysOutlook(Instant(updated), tuple(days[:count]))
+    return DaysOutlook(Instant(updated), tuple(days[:count]), _hours(payload.get("forecast")))
+
+
+HOURS_KEPT = 48
+
+
+def _hours(raw: Any) -> tuple[HourTemperature, ...]:
+    """Températures horaires lisibles ; une entrée sans horaire ou sans valeur est ignorée (jamais de défaut)."""
+    if not isinstance(raw, list):
+        return ()
+    hours: list[HourTemperature] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            continue
+        dt = _int(item.get("dt"))
+        temperature = item.get("T")
+        value = _number(temperature.get("value")) if isinstance(temperature, dict) else None
+        if dt is not None and value is not None:
+            hours.append(HourTemperature(Instant(dt), value))
+    hours.sort(key=lambda h: h.at.epoch)
+    return tuple(hours[:HOURS_KEPT])
 
 
 # Libellés français du fournisseur observés : Ciel clair, Ensoleillé, Ciel voilé, Eclaircies, Très nuageux, Couvert,

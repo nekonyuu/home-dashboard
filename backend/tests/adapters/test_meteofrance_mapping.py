@@ -141,3 +141,24 @@ def test_real_rain_summary_before_during_and_between_the_showers():
     assert between.state is RainState.COMING and between.starts_at == _at(18, 20)
     last = summarize(out, _at(18, 25))
     assert last.state is RainState.RAINING and last.ends_at is None  # la pluie dépasse la fenêtre publiée
+
+
+def test_hourly_temperatures_are_read_and_unreadable_entries_are_skipped():
+    payload = deepcopy(FIXTURE["forecast"])
+    payload["forecast"] = [
+        {"dt": 7200, "T": {"value": 5.5, "windchill": 1.0}},
+        {"dt": 3600, "T": {"value": 4}},  # entier accepté, trié avant
+        {"dt": 10800, "T": {"value": None}},  # sans valeur : ignorée, jamais 0
+        {"dt": 14400},  # sans température
+        {"T": {"value": 9.0}},  # sans horaire
+        "n'importe quoi",
+    ]
+    hours = parse_days(payload, 3, TODAY).hours
+    assert [(h.at.epoch, h.temperature) for h in hours] == [(3600, 4.0), (7200, 5.5)]
+
+
+@pytest.mark.parametrize("hourly", [None, {}, "x"])
+def test_missing_hourly_forecast_gives_no_hours(hourly):
+    payload = deepcopy(FIXTURE["forecast"])
+    payload["forecast"] = hourly
+    assert parse_days(payload, 3, TODAY).hours == ()

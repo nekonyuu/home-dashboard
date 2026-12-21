@@ -201,9 +201,16 @@ export interface FoundPlace {
   longitude: number;
 }
 
+/** Température prévue (Météo-France) pour l'heure en cours au lieu demandé : une prévision, pas une mesure. */
+export interface ForecastOutdoor {
+  temperature: number;
+  at: number;
+}
+
 export interface Forecast {
   place_known: boolean;
   rain: ForecastRain | null;
+  outdoor?: ForecastOutdoor | null;
   days: ForecastDay[];
   days_updated_at: number | null;
 }

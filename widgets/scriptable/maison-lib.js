@@ -241,8 +241,12 @@ const SKY_SYMBOL = {
 };
 const skyColor = (sky, th) => (sky === "clear" || sky === "partly" ? th.room : sky === "rain" || sky === "storm" || sky === "snow" ? th.rain : th.text3);
 
-/** Réduit les réponses de l'API aux blocs du widget Météo & air (fonction pure). `forecast` est nul si non configuré. */
-function summarizeWeather(latest, equipment, forecast, nowEpoch) {
+/**
+ * Réduit les réponses de l'API aux blocs du widget Météo & air (fonction pure). `forecast` est nul si non configuré.
+ * `remote` : le widget regarde un autre lieu que la maison (paramètre `tel` ou `lat;lon`) ; la température « Dehors » est alors la
+ * **prévision** Météo-France de l'heure en cours à ce lieu, jamais la station de la maison (qui n'y est pas) ; absente, elle reste « — ».
+ */
+function summarizeWeather(latest, equipment, forecast, nowEpoch, remote = false) {
   const find = finder(latest);
   const outdoorTemps = stationValues(latest, equipment, "weather_outdoor", "temperature");
   const rooms = equipment
@@ -253,8 +257,11 @@ function summarizeWeather(latest, equipment, forecast, nowEpoch) {
   const worst = co2s.length ? Math.max(...co2s) : null;
   const days = forecast && Array.isArray(forecast.days) ? forecast.days : [];
   return {
-    outdoor: mean(outdoorTemps) ?? num(find("heat_pump", "outdoor_temperature")),
-    outHumidity: mean(stationValues(latest, equipment, "weather_outdoor", "humidity")),
+    remote,
+    outdoor: remote
+      ? (forecast && forecast.outdoor && typeof forecast.outdoor.temperature === "number" ? forecast.outdoor.temperature : null)
+      : mean(outdoorTemps) ?? num(find("heat_pump", "outdoor_temperature")),
+    outHumidity: remote ? null : mean(stationValues(latest, equipment, "weather_outdoor", "humidity")),
     rooms,
     worstCo2: worst,
     worstLevel: co2Level(worst),

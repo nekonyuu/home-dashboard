@@ -154,7 +154,9 @@ class FakeForecastSource:
         self.places.append(place)
         if self.fail_with is not None:
             raise self.fail_with
-        return DaysOutlook(self.days_outlook.updated_at, self.days_outlook.days[:count])  # sert la liste telle quelle
+        return DaysOutlook(
+            self.days_outlook.updated_at, self.days_outlook.days[:count], self.days_outlook.hours
+        )  # sert la liste telle quelle
 
 
 class FakePlaceFinder:
