@@ -67,7 +67,8 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   appel en thread, délai imposé, erreurs sans URL. `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune). Lieu de la maison =
   réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. Détails : `docs/meteofrance-discovery.md`.
 - Widgets Scriptable (`widgets/scriptable/`) : `Installer.js` (collé une fois dans Scriptable) télécharge `maison-lib`, `Chauffage`, `Meteo` depuis `/widgets/*.js`, servis par le SPA
-  depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Tests : `node --test widgets/scriptable/maison-lib.test.js`.
+  depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Carte « Widgets iPhone » de Réglages (`components/WidgetInstall`,
+  `lib/widgetInstaller.ts`) : copie l'installeur avec l'adresse de la page ; `vite.config.ts` sert `/widgets/` en dev. Tests : `node --test widgets/scriptable/maison-lib.test.js`.
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).
 - Énergie des prises : `GetPlugEnergy` (`usecases/plug_energy.py`) répartit HC/HP le compteur `energy_day` de chaque prise, jour par jour, avec un zéro à minuit

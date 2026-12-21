@@ -444,3 +444,43 @@
     flex: 1;
   }
 }
+
+/* Widgets iPhone (Réglages) */
+.widget-steps {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  color: var(--text-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.widget-address,
+.widget-script {
+  width: 100%;
+  max-width: 28em;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.widget-address[aria-invalid="true"] {
+  border-color: var(--critical, #c0392b);
+}
+.widget-script {
+  max-width: none;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.widget-script-off {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px; /* iOS zoome sur les champs plus petits */
+}
