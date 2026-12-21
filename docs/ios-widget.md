@@ -42,7 +42,11 @@ sans autorisation ni signal, le widget retombe sur la maison et l'écrit (« Pos
 Hors de France, Météo-France ne calcule pas la pluie : la carte dit « pas de prévision ici ». La station Netatmo (dehors, air) reste celle de la maison.
 
 ## Installation
-Le dashboard sert lui-même les fichiers des widgets (`/widgets/…`) : un petit **installeur** les télécharge et les place dans Scriptable.
+Le plus simple : dans le dashboard, **Réglages › Widgets iPhone** (ouvrir la page **depuis l'iPhone** si possible). Le bouton *Copier l'installeur* copie le
+script `Installer.js` avec l'adresse du dashboard déjà renseignée (modifiable, avec un avertissement si elle désigne `localhost`). Il reste à le coller
+dans un nouveau script Scriptable nommé `Installer` et à le lancer. Les étapes ci-dessous sont les mêmes, à la main.
+
+Le dashboard sert lui-même les fichiers des widgets (`/widgets/…`) : l'**installeur** les télécharge et les place dans Scriptable.
 1. Installer **Scriptable** sur l'iPhone.
 2. Créer **un seul** script (`+`) nommé `Installer` et y coller le contenu de `widgets/scriptable/Installer.js`. En haut, régler `BASE_URL`
    (adresse du dashboard joignable depuis l'iPhone, `http://nas:8080` par défaut).
