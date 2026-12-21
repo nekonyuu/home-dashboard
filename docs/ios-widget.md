@@ -42,14 +42,21 @@ sans autorisation ni signal, le widget retombe sur la maison et l'écrit (« Pos
 Hors de France, Météo-France ne calcule pas la pluie : la carte dit « pas de prévision ici ». La station Netatmo (dehors, air) reste celle de la maison.
 
 ## Installation
+Le dashboard sert lui-même les fichiers des widgets (`/widgets/…`) : un petit **installeur** les télécharge et les place dans Scriptable.
 1. Installer **Scriptable** sur l'iPhone.
-2. Dans Scriptable, créer **trois** scripts (`+`) en collant le contenu des fichiers de `widgets/scriptable/`, avec **exactement** ces noms :
-   `maison-lib` (← `maison-lib.js`), `Chauffage` (← `chauffage.js`) et `Meteo` (← `meteo.js`).
-   Les deux widgets chargent la bibliothèque par `importModule("maison-lib")` : le nom doit être exact.
-3. Régler `BASE_URL` (`http://nas:8080` par défaut) et `THEME` (`"auto"`, `"dark"`, `"light"`) **une seule fois**, en haut de `maison-lib`.
+2. Créer **un seul** script (`+`) nommé `Installer` et y coller le contenu de `widgets/scriptable/Installer.js`. En haut, régler `BASE_URL`
+   (adresse du dashboard joignable depuis l'iPhone, `http://nas:8080` par défaut).
+3. Lancer `Installer` (toucher le script). Il télécharge `maison-lib`, `Chauffage` et `Meteo`, les écrit dans le dossier Scriptable et affiche ce qu'il a fait.
 4. Écran d'accueil : appui long, `+`, **Scriptable**, format **moyen** (ou petit), puis appui sur le widget, *Script* = « Chauffage » ou « Meteo ».
-5. Mise à jour : recoller le fichier modifié ; les deux widgets suivent `maison-lib` automatiquement.
-Tests de la logique (hors iPhone) : `node --test widgets/scriptable/maison-lib.test.js`.
+5. **Mise à jour** : relancer `Installer` (après un déploiement du dashboard). Les trois scripts sont remplacés ; votre `THEME` (`"auto"`, `"dark"`, `"light"`,
+   en haut de `maison-lib`) est conservé, et `BASE_URL` est celui de l'installeur. Il n'écrit rien si un téléchargement échoue (« tout ou rien »).
+L'installeur lui-même ne se met pas à jour : il ne change presque jamais. Les fichiers servis sont ceux de l'image Docker : un dashboard déployé avant cette
+fonction répond sans eux, et l'installeur le dit (« réponse inattendue ») sans rien écraser.
+
+Installation à la main (sans installeur) : créer trois scripts aux noms **exacts** `maison-lib`, `Chauffage`, `Meteo`, avec le contenu de `maison-lib.js`,
+`chauffage.js` et `meteo.js` ; les widgets chargent la bibliothèque par `importModule("maison-lib")`.
+
+Tests de la logique et de l'installeur (hors iPhone) : `node --test widgets/scriptable/maison-lib.test.js`.
 
 ## Limites
 - Le widget tourne sur l'iPhone : il faut joindre `nas:8080` depuis là où on le regarde. Hors du Wi-Fi maison, il faut un VPN

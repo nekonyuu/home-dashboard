@@ -99,3 +99,59 @@ test("lieu : maison par défaut, coordonnées fixes, téléphone avec repli, par
   await assert.rejects(lib.placeQuery("paris"), /Paramètre inconnu/);
   delete global.Location;
 });
+
+// ---------- Installeur (Installer.js) ----------
+const installer = require("./Installer.js");
+const fs = require("node:fs");
+
+const LIB = fs.readFileSync(`${__dirname}/maison-lib.js`, "utf8");
+const memoryFiles = (initial = {}) => {
+  const files = { ...initial };
+  return {
+    files,
+    fm: {
+      joinPath: (d, n) => `${d}/${n}`,
+      fileExists: (p) => p in files,
+      readString: (p) => files[p],
+      writeString: (p, t) => { files[p] = t; },
+    },
+  };
+};
+const server = (overrides = {}) => async (url) => {
+  const file = url.split("/").pop();
+  if (file in overrides) return overrides[file];
+  return fs.readFileSync(`${__dirname}/${file}`, "utf8");
+};
+
+test("installeur : écrit les trois scripts, avec l'adresse de l'installeur dans maison-lib", async () => {
+  const { fm, files } = memoryFiles();
+  const done = await installer.install({ fm, dir: "/S", fetchText: server() }, "http://192.168.1.5:8080");
+  assert.deepEqual(Object.keys(files).sort(), ["/S/Chauffage.js", "/S/Meteo.js", "/S/maison-lib.js"]);
+  assert.match(files["/S/maison-lib.js"], /^const BASE_URL = "http:\/\/192\.168\.1\.5:8080";/m);
+  assert.match(files["/S/maison-lib.js"], /^const THEME = "auto";/m);
+  assert.equal(files["/S/Chauffage.js"], fs.readFileSync(`${__dirname}/chauffage.js`, "utf8"));
+  assert.ok(done.every((l) => l.endsWith("(nouveau)")));
+  assert.ok(installer.configureLib(LIB, "http://x:1", null).includes("module.exports")); // le reste de la lib est intact
+});
+
+test("installeur : une mise à jour garde le THEME choisi et le dit", async () => {
+  const installed = LIB.replace('const THEME = "auto";', 'const THEME = "dark";').replace("http://nas:8080", "http://ancien:1");
+  const { fm, files } = memoryFiles({ "/S/maison-lib.js": installed });
+  const done = await installer.install({ fm, dir: "/S", fetchText: server() }, "http://nas:8080");
+  assert.match(files["/S/maison-lib.js"], /^const THEME = "dark";/m);
+  assert.match(files["/S/maison-lib.js"], /^const BASE_URL = "http:\/\/nas:8080";/m);
+  assert.ok(done[0].includes("mis à jour"));
+});
+
+test("installeur : la page d'accueil du dashboard (HTML) ou une erreur n'écrase rien", async () => {
+  const before = { "/S/maison-lib.js": "ancienne", "/S/Chauffage.js": "ancien", "/S/Meteo.js": "ancien" };
+  for (const bad of ["<!doctype html><html></html>", "  \n", undefined]) {
+    const { fm, files } = memoryFiles(before);
+    await assert.rejects(installer.install({ fm, dir: "/S", fetchText: server({ "meteo.js": bad }) }));
+    assert.deepEqual(files, before); // tout ou rien : maison-lib et Chauffage, valides, ne sont pas écrits non plus
+  }
+  const { fm, files } = memoryFiles(before);
+  const boom = async () => { throw new Error("hors ligne"); };
+  await assert.rejects(installer.install({ fm, dir: "/S", fetchText: boom }), /hors ligne/);
+  assert.deepEqual(files, before);
+});

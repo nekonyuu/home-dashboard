@@ -391,6 +391,8 @@ def spa_client(world, tmp_path):
     (static / "index.html").write_text("<html>INDEX</html>")
     (static / "assets" / "app.js").write_text("console.log(1)")
     (static / "favicon.svg").write_text("<svg/>")
+    (static / "widgets").mkdir()
+    (static / "widgets" / "maison-lib.js").write_text("const BASE_URL = 1;")
     (tmp_path / "secret").write_text("TOP SECRET")
     app = world.app()
     mount_spa(app, static)
@@ -404,6 +406,13 @@ def test_spa_fallback_and_assets(spa_client):
     assert spa_client.get("/assets/app.js").text == "console.log(1)"
     assert spa_client.get("/favicon.svg").text == "<svg/>"
     assert spa_client.get("/api/health").json()["status"] == "ok"
+
+
+def test_spa_serves_the_scriptable_widget_files_not_the_index(spa_client):
+    r = spa_client.get("/widgets/maison-lib.js")
+    assert r.status_code == 200 and r.text == "const BASE_URL = 1;" and "javascript" in r.headers["content-type"]
+    # un fichier absent retombe sur l'index (HTML) : c'est ce que l'installeur détecte et refuse
+    assert "INDEX" in spa_client.get("/widgets/absent.js").text
 
 
 def test_spa_api_404_is_json(spa_client):

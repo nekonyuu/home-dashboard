@@ -22,6 +22,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY backend/app ./app
 COPY --from=frontend /src/dist /app/static
+# Widgets Scriptable : servis tels quels sous /widgets/ (installeur de docs/ios-widget.md), jamais les tests
+COPY widgets/scriptable/Installer.js widgets/scriptable/maison-lib.js widgets/scriptable/chauffage.js widgets/scriptable/meteo.js /app/static/widgets/
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
