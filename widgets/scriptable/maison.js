@@ -217,13 +217,13 @@ function gaugeImage(th, g) {
     ctx.strokePath();
   }
   ctx.setTextAlignedCenter();
-  ctx.setFont(Font.boldRoundedSystemFont(g.value === null ? 42 : 46));
+  ctx.setFont(Font.boldRoundedSystemFont(g.value === null ? 38 : 42));
   ctx.setTextColor(new Color(th.text));
-  ctx.drawTextInRect(g.value === null ? "—" : `${fmt(g.value)}°`, new Rect(25, 72, 150, 56));
+  ctx.drawTextInRect(g.value === null ? "—" : `${fmt(g.value)}°`, new Rect(30, 58, 140, 50));
   if (g.setpoint !== null) {
-    ctx.setFont(Font.mediumSystemFont(18));
+    ctx.setFont(Font.mediumSystemFont(16));
     ctx.setTextColor(new Color(th.text3));
-    ctx.drawTextInRect(`consigne ${fmt(g.setpoint)}°`, new Rect(15, 128, 170, 24));
+    ctx.drawTextInRect(`consigne ${fmt(g.setpoint, Number.isInteger(g.setpoint) ? 0 : 1)}°`, new Rect(30, 112, 140, 22));
   }
   return ctx.getImage();
 }
@@ -249,6 +249,7 @@ function gaugeCard(parent, th, o) {
     });
     row.addSpacer();
   }
+  s.addSpacer(); // contenu aligné en haut, identique d'une carte à l'autre
   return s;
 }
 
