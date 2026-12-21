@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { api } from "./client";
-import type { BucketSize, Prices, Series } from "./types";
+import { ApiError, api } from "./client";
+import type { BucketSize, HomePlace, Prices, Series } from "./types";
 
 export const REFRESH_MS = 60_000;
 
@@ -71,6 +71,18 @@ export const usePower = (day: string) =>
 export const useCycles = (from: number, to: number) =>
   useQuery({ queryKey: ["cycles", from, to], queryFn: () => api.cycles(from, to), placeholderData: keepPreviousData });
 
+/** Prévisions Météo-France : ``null`` tant que METEOFRANCE_* n'est pas configuré côté serveur (404), jamais une erreur. */
+export const useForecast = () =>
+  useQuery({
+    queryKey: ["forecast"],
+    queryFn: () =>
+      api.forecast().catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 404) return null;
+        throw e;
+      }),
+    retry: false,
+  });
+
 export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api.schedule, retry: false });
 
 export const usePlugEnergy = (from: string, to: string) =>
@@ -96,4 +108,22 @@ export function useAssign() {
     mutationFn: (v: { plugId: string; applianceId: string | null }) => api.assign(v.plugId, v.applianceId),
     onSuccess: (data) => queryClient.setQueryData(["assignments"], data),
   });
+}
+
+export const useHomePlace = () => useQuery({ queryKey: ["home-place"], queryFn: api.homePlace });
+
+/** Choisit ou oublie le lieu de la maison : les prévisions, calculées pour ce lieu, sont à relire aussitôt. */
+export function useSetHomePlace() {
+  const queryClient = useQueryClient();
+  const done = (data: HomePlace) => {
+    queryClient.setQueryData(["home-place"], data);
+    void queryClient.invalidateQueries({ queryKey: ["forecast"] });
+  };
+  return {
+    save: useMutation({
+      mutationFn: (v: { latitude: number; longitude: number; label: string }) => api.setHomePlace(v.latitude, v.longitude, v.label),
+      onSuccess: done,
+    }),
+    reset: useMutation({ mutationFn: () => api.resetHomePlace(), onSuccess: done }),
+  };
 }

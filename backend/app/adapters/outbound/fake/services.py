@@ -7,6 +7,7 @@ from datetime import UTC, date, datetime
 
 from app.application.ports.history import HistoryCapabilities
 from app.application.ports.metrics import MetricInfo
+from app.domain.forecast import DaysOutlook, FoundPlace, Place, RainOutlook
 from app.domain.model import Equipment
 from app.domain.values import EnergyDay, EquipmentId, Instant, Measurement, MetricKey
 
@@ -129,3 +130,49 @@ class FakeMeasurementHistory:
         if self.fail_with is not None:
             raise self.fail_with
         return [p for p in self.points if p.equipment_id == equipment_id and since < p.instant < until]
+
+
+class FakeForecastSource:
+    """Prévisions en mémoire : ``fail_with`` fait échouer les deux appels, ``calls`` compte les appels."""
+
+    def __init__(self, rain: RainOutlook | None = None, days: DaysOutlook | None = None) -> None:
+        self.rain_outlook = rain
+        self.days_outlook = days or DaysOutlook(Instant(0), ())
+        self.fail_with: Exception | None = None
+        self.calls = {"rain": 0, "days": 0}
+        self.places: list[Place] = []  # lieu demandé à chaque appel
+
+    async def rain(self, place: Place) -> RainOutlook | None:
+        self.calls["rain"] += 1
+        self.places.append(place)
+        if self.fail_with is not None:
+            raise self.fail_with
+        return self.rain_outlook
+
+    async def days(self, count: int, place: Place) -> DaysOutlook:
+        self.calls["days"] += 1
+        self.places.append(place)
+        if self.fail_with is not None:
+            raise self.fail_with
+        return DaysOutlook(self.days_outlook.updated_at, self.days_outlook.days[:count])  # sert la liste telle quelle
+
+
+class FakePlaceFinder:
+    """Annuaire en mémoire : ``communes`` par code postal ; ``at`` rend la commune à moins de 0,1° de la position."""
+
+    def __init__(self, communes: dict[str, list[FoundPlace]] | None = None) -> None:
+        self.communes = communes or {}
+        self.fail_with: Exception | None = None
+
+    async def by_postal_code(self, postal_code: str) -> list[FoundPlace]:
+        if self.fail_with is not None:
+            raise self.fail_with
+        return list(self.communes.get(postal_code, []))
+
+    async def at(self, place: Place) -> FoundPlace | None:
+        if self.fail_with is not None:
+            raise self.fail_with
+        for found in (f for group in self.communes.values() for f in group):
+            if abs(found.place.latitude - place.latitude) < 0.1 and abs(found.place.longitude - place.longitude) < 0.1:
+                return found
+        return None

@@ -660,3 +660,155 @@ def test_plug_energy_lists_days_per_plug(home, world):
 
 def test_plug_energy_rejects_a_bad_period(client):
     assert client.get("/api/plugs/energy", params={"from": "2026-10-18", "to": "2026-10-17"}).status_code == 400
+
+
+# ---- prévisions Météo-France ----
+
+
+def _forecast_api(world, source):
+    import asyncio
+
+    from app.adapters.outbound.fake import InMemorySettingsRepository
+    from app.application.usecases.forecast import GetForecast
+    from app.application.usecases.home_place import GetHomePlace, SetHomePlace
+
+    settings = InMemorySettingsRepository()
+    home = GetHomePlace(settings)
+    run(SetHomePlace(settings, asyncio.Lock()).run(46.0, 2.0, "Ville-Test"))
+    world.api.get_forecast = GetForecast(source, world.clock, home.place)
+    return TestClient(world.app())
+
+
+def test_forecast_is_404_when_not_configured(client):
+    assert client.get("/api/forecast").status_code == 404
+
+
+def test_forecast_gives_the_rain_summary_and_three_days(world):
+    from datetime import date
+
+    from app.adapters.outbound.fake import FakeForecastSource
+    from app.domain.forecast import DayForecast, DaysOutlook, RainLevel, RainOutlook, RainStep, Sky
+
+    steps = tuple(RainStep(NOW + 300 * (i + 1), RainLevel(v)) for i, v in enumerate((1, 2, 3, 1)))
+    days = tuple(DayForecast(date(2026, 10, d), 5.5, 12.0, 0.4, Sky.PARTLY, "Eclaircies") for d in (18, 19, 20, 21))
+    c = _forecast_api(world, FakeForecastSource(RainOutlook(NOW + -60, steps), DaysOutlook(NOW + -600, days)))
+    r = c.get("/api/forecast")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["rain"]["state"] == "coming" and body["rain"]["starts_at"] == NOW.epoch + 600
+    assert (
+        body["rain"]["ends_at"] is None and body["rain"]["peak"] == 3 and body["rain"]["updated_at"] == NOW.epoch - 60
+    )
+    assert [s["level"] for s in body["rain"]["steps"]] == [1, 2, 3, 1]
+    assert {s["duration"] for s in body["rain"]["steps"]} == {300}
+    assert [d["day"] for d in body["days"]] == ["2026-10-18", "2026-10-19", "2026-10-20"]
+    assert body["days"][0] == {
+        "day": "2026-10-18",
+        "t_min": 5.5,
+        "t_max": 12.0,
+        "rain_mm": 0.4,
+        "sky": "partly",
+        "description": "Eclaircies",
+    }
+    assert body["days_updated_at"] == NOW.epoch - 600
+
+
+def test_forecast_is_200_and_empty_when_the_provider_is_down(world):
+    from app.adapters.outbound.fake import FakeForecastSource
+    from app.domain.errors import ProviderUnavailable
+
+    source = FakeForecastSource()
+    source.fail_with = ProviderUnavailable("panne")
+    r = _forecast_api(world, source).get("/api/forecast")
+    assert r.status_code == 200 and r.json() == {"place_known": True, "rain": None, "days": [], "days_updated_at": None}
+
+
+def test_forecast_for_another_place_rounds_it_and_rejects_half_a_position(world):
+    from app.adapters.outbound.fake import FakeForecastSource
+    from app.domain.forecast import Place
+
+    source = FakeForecastSource()
+    c = _forecast_api(world, source)
+    assert c.get("/api/forecast?lat=48.85341&lon=2.34881").status_code == 200
+    assert source.places[0] == Place(48.85, 2.35)  # le lieu demandé, pas celui de la maison
+    assert c.get("/api/forecast?lat=48.85").status_code == 400
+    assert c.get("/api/forecast?lat=120&lon=2").status_code == 422
+
+
+# ---- lieu de la maison et recherche de commune ----
+
+
+def _place_api(world, *, chosen=False):
+    import asyncio
+
+    from app.adapters.outbound.fake import FakeForecastSource, FakePlaceFinder, InMemorySettingsRepository
+    from app.application.usecases.forecast import GetForecast
+    from app.application.usecases.home_place import FindPlaces, GetHomePlace, SetHomePlace
+    from app.domain.forecast import FoundPlace, Place
+
+    settings = InMemorySettingsRepository()
+    home = GetHomePlace(settings)
+    if chosen:
+        run(SetHomePlace(settings, asyncio.Lock()).run(46.0, 2.0, "Ville-Test"))
+    finder = FakePlaceFinder({"12345": [FoundPlace("Ville-Test", ("12345",), Place.of(48.8017, 2.44))]})
+    source = FakeForecastSource()
+    world.api.get_forecast = GetForecast(source, world.clock, home.place)
+    world.api.get_home_place = home
+    world.api.set_home_place = SetHomePlace(settings, asyncio.Lock())
+    world.api.find_places = FindPlaces(finder)
+    return TestClient(world.app()), source, finder
+
+
+def test_home_place_is_disabled_without_the_forecast(client):
+    assert client.get("/api/settings/home-place").json() == {"enabled": False, "label": None}
+    assert (
+        client.put("/api/settings/home-place", json={"latitude": 48, "longitude": 2, "label": "x"}).status_code == 404
+    )
+    assert client.get("/api/places/search", params={"postal_code": "12345"}).status_code == 404
+    assert client.get("/api/places/locate", params={"lat": 48, "lon": 2}).status_code == 404
+
+
+def test_home_place_setting_is_used_by_the_forecast_and_never_exposes_coordinates(world):
+    c, source, _ = _place_api(world)
+    assert c.get("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    r = c.put("/api/settings/home-place", json={"latitude": 48.80171, "longitude": 2.44, "label": "Ville-Test"})
+    assert r.status_code == 200 and r.json() == {"enabled": True, "label": "Ville-Test"}
+    assert "48.8" not in c.get("/api/settings/home-place").text
+    assert c.get("/api/forecast").status_code == 200
+    from app.domain.forecast import Place
+
+    assert source.places[0] == Place(48.8, 2.44)  # la prévision suit le réglage
+    assert c.delete("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    assert c.get("/api/forecast").json()["place_known"] is False  # oublié : les prévisions attendent un autre lieu
+
+
+def test_forecast_waits_for_a_place_when_none_is_set(world):
+    c, source, _ = _place_api(world)
+    assert c.get("/api/settings/home-place").json() == {"enabled": True, "label": None}
+    body = c.get("/api/forecast").json()
+    assert (body["place_known"], body["rain"], body["days"]) == (False, None, []) and source.calls == {
+        "rain": 0,
+        "days": 0,
+    }
+
+
+def test_home_place_rejects_bad_input(world):
+    c, _, _ = _place_api(world)
+    assert c.put("/api/settings/home-place", json={"latitude": 95, "longitude": 2, "label": "x"}).status_code == 400
+    assert c.put("/api/settings/home-place", json={"latitude": 48, "longitude": 2, "label": " "}).status_code == 400
+    assert c.put("/api/settings/home-place", json={"latitude": 48, "longitude": 2}).status_code == 422
+
+
+def test_search_by_postal_code_and_by_position(world):
+    c, _, finder = _place_api(world)
+    found = c.get("/api/places/search", params={"postal_code": "12345"}).json()
+    assert found == [{"name": "Ville-Test", "postal_codes": ["12345"], "latitude": 48.8, "longitude": 2.44}]
+    assert c.get("/api/places/search", params={"postal_code": "99999"}).json() == []
+    assert c.get("/api/places/search", params={"postal_code": "12"}).status_code == 400
+    assert c.get("/api/places/locate", params={"lat": 48.8, "lon": 2.44}).json()["name"] == "Ville-Test"
+    assert c.get("/api/places/locate", params={"lat": 10, "lon": 10}).status_code == 404
+    from app.domain.errors import ProviderUnavailable
+
+    finder.fail_with = ProviderUnavailable("panne")
+    assert c.get("/api/places/search", params={"postal_code": "12345"}).status_code == 502
+    assert c.get("/api/places/locate", params={"lat": 48.8, "lon": 2.44}).status_code == 502

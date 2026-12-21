@@ -158,3 +158,53 @@ export interface Schedule {
   override: { active: boolean; remaining_minutes: number | null } | null;
   updated_at: number;
 }
+
+/** Une tranche de la pluie dans l'heure : 5 min au début de la fenêtre, 10 min ensuite. */
+export interface RainStep {
+  start: number;
+  duration: number; // secondes
+  level: number; // 1 = temps sec, 2 = faible, 3 = modérée, 4 = forte
+}
+
+export interface ForecastRain {
+  state: "dry" | "raining" | "coming";
+  starts_at: number | null; // début de la pluie à venir
+  ends_at: number | null; // fin de la pluie en cours ; nul si elle dépasse la fenêtre
+  peak: number;
+  covered_until: number;
+  updated_at: number;
+  steps: RainStep[];
+}
+
+export type Sky = "clear" | "partly" | "cloudy" | "rain" | "storm" | "snow" | "fog" | "unknown";
+
+export interface ForecastDay {
+  day: string; // AAAA-MM-JJ
+  t_min: number | null;
+  t_max: number | null;
+  rain_mm: number | null; // cumul prévu sur 24 h
+  sky: Sky;
+  description: string | null;
+}
+
+/** Prévisions Météo-France ; ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas ou ne couvre pas le lieu. */
+/** Lieu de la maison pour les prévisions : son nom et d'où il vient, jamais ses coordonnées. */
+export interface HomePlace {
+  enabled: boolean;
+  label: string | null; // nul tant qu'aucun lieu n'est choisi
+}
+
+/** Une commune trouvée par code postal ou par position. */
+export interface FoundPlace {
+  name: string;
+  postal_codes: string[];
+  latitude: number;
+  longitude: number;
+}
+
+export interface Forecast {
+  place_known: boolean;
+  rain: ForecastRain | null;
+  days: ForecastDay[];
+  days_updated_at: number | null;
+}

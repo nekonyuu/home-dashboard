@@ -39,6 +39,7 @@ class Settings:
     meross_email: str = field(default="", repr=False)
     meross_password: str = field(default="", repr=False)
     meross_region: str = "eu"
+    meteofrance_token: str = field(default="", repr=False)
     off_peak_hours: tuple[tuple[int, int], ...] = ()
 
     @property
@@ -52,6 +53,10 @@ class Settings:
     @property
     def meross_enabled(self) -> bool:
         return bool(self.meross_email and self.meross_password)
+
+    @property
+    def meteofrance_enabled(self) -> bool:
+        return bool(self.meteofrance_token)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> Settings:
@@ -93,6 +98,7 @@ class Settings:
         meross_region = env.get("MEROSS_REGION", "eu").strip().lower() or "eu"
         if meross_region not in ("eu", "us", "ap"):
             raise ConfigError("MEROSS_REGION doit valoir eu, us ou ap")
+        meteofrance_token = env.get("METEOFRANCE_TOKEN", "").strip()
         return cls(
             username=username,
             password=password,
@@ -114,6 +120,7 @@ class Settings:
             meross_email=meross_email,
             meross_password=meross_password,
             meross_region=meross_region,
+            meteofrance_token=meteofrance_token,
             off_peak_hours=parse_hour_ranges(env.get("OFF_PEAK_HOURS", "").strip() or DEFAULT_OFF_PEAK_HOURS),
         )
 

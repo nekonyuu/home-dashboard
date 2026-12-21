@@ -238,3 +238,55 @@ class AssignmentIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     appliance_id: str | None = None
+
+
+class RainStepOut(BaseModel):
+    start: int
+    duration: int  # secondes : 300 au début de la fenêtre, 600 ensuite
+    level: int  # 1 = temps sec, 2 = faible, 3 = modérée, 4 = forte
+
+
+class RainOut(BaseModel):
+    state: Literal["dry", "raining", "coming"]
+    starts_at: int | None
+    ends_at: int | None
+    peak: int
+    covered_until: int
+    updated_at: int
+    steps: list[RainStepOut]
+
+
+class DayForecastOut(BaseModel):
+    day: str  # AAAA-MM-JJ
+    t_min: float | None
+    t_max: float | None
+    rain_mm: float | None
+    sky: str
+    description: str | None
+
+
+class ForecastOut(BaseModel):
+    place_known: bool  # faux : aucun lieu de maison choisi (Réglages) ; rien à prévoir
+    rain: RainOut | None
+    days: list[DayForecastOut]
+    days_updated_at: int | None
+
+
+class HomePlaceOut(BaseModel):
+    enabled: bool  # faux : METEOFRANCE_TOKEN absent, pas de prévisions
+    label: str | None  # nom du lieu choisi, nul tant qu'il n'y en a pas ; jamais les coordonnées
+
+
+class HomePlaceIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    latitude: float
+    longitude: float
+    label: str
+
+
+class FoundPlaceOut(BaseModel):
+    name: str
+    postal_codes: list[str]
+    latitude: float
+    longitude: float

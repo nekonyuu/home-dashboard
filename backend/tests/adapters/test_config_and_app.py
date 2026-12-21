@@ -128,3 +128,25 @@ def test_lifespan_wires_meross_without_network(tmp_path):
     with TestClient(app) as client:
         assert client.get("/api/health").status_code == 200
         assert app.state.container.backfill is not None
+
+
+def test_meteofrance_is_enabled_by_the_token_alone_and_it_does_not_leak_in_repr():
+    assert not Settings.from_env(ENV).meteofrance_enabled
+    s = Settings.from_env({**ENV, "METEOFRANCE_TOKEN": "tok-789"})
+    assert s.meteofrance_enabled and "tok-789" not in repr(s)
+    assert not hasattr(s, "meteofrance_lat")  # le lieu se choisit dans les Réglages, plus par variable d'environnement
+
+
+def test_lifespan_wires_forecast_only_when_configured(tmp_path):
+    base = {**ENV, "DB_PATH": str(tmp_path / "pac.db"), "BACKUP_DIR": str(tmp_path / "b")}
+    with TestClient(create_app(Settings.from_env(base), start_scheduler=False)) as client:
+        assert client.app.state.container.get_forecast is None
+        assert client.get("/api/forecast").status_code == 404
+        assert client.get("/api/settings/home-place").json() == {"enabled": False, "label": None}
+    configured = {**base, "DB_PATH": str(tmp_path / "pac2.db"), "METEOFRANCE_TOKEN": "t"}
+    with TestClient(create_app(Settings.from_env(configured), start_scheduler=False)) as client:
+        assert client.app.state.container.get_forecast is not None
+        assert client.get("/api/settings/home-place").json() == {"enabled": True, "label": None}
+        assert client.get("/api/forecast").json()["place_known"] is False  # aucun lieu choisi : rien à prévoir
+        client.put("/api/settings/home-place", json={"latitude": 48.0, "longitude": 2.0, "label": "Ici"})
+        assert client.get("/api/settings/home-place").json() == {"enabled": True, "label": "Ici"}

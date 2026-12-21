@@ -134,6 +134,147 @@
   }
 }
 
+/* ---------- Air & météo : pluie dans l'heure et prochains jours (Météo-France) ---------- */
+.wx-rain {
+  gap: 10px;
+}
+.wx-rain-sentence {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+/* fond hachuré = tranche manquante (un trou reste un trou) ; chaque tranche publiée a son fond uni */
+.wx-rain-chart {
+  position: relative;
+  height: 84px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--gap-fill) repeating-linear-gradient(45deg, var(--gap-ink) 0 1px, transparent 1px 6px);
+}
+.wx-rain-cell {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--surface-2);
+  border-left: 1px solid var(--surface);
+}
+.wx-rain-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--series-1);
+  border-radius: 3px 3px 0 0;
+}
+.wx-rain-bar.dry {
+  height: 3px;
+  background: var(--border-strong);
+}
+.wx-rain-axis {
+  position: relative;
+  height: 16px;
+  font-size: 12px;
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+.wx-rain-axis span {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.wx-rain-axis .first {
+  transform: none;
+}
+.wx-rain-axis .last {
+  transform: translateX(-100%);
+}
+.wx-rain-table summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.wx-rain-table table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-rain-table th,
+.wx-rain-table td {
+  padding: 4px 8px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.wx-rain-table th {
+  color: var(--text-3);
+  font-weight: 500;
+}
+.wx-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wx-day {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.wx-day-name {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+.wx-day-desc {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.wx-day-temp {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-day-temp strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+}
+.wx-day-min,
+.wx-day-rain {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.wx-day-rain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.wx-forecast {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+@media (max-width: 699px) {
+  .wx-forecast {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wx-days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .wx-day {
+    padding: 10px 8px;
+  }
+}
+
 /* ---------- Réglages : prises connectées et prix du kWh ---------- */
 .plug-hint {
   margin: 4px 0 12px;
@@ -240,5 +381,66 @@
 @media (max-width: 700px) {
   .price-fields {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Lieu de la maison (Réglages) */
+.home-place {
+  display: grid;
+  gap: 12px;
+}
+.home-place-now {
+  margin: 0;
+}
+.home-place-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.home-place-postal {
+  display: flex;
+  gap: 8px;
+}
+.home-place-postal input {
+  width: 9.5em;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.home-place-postal input[aria-invalid="true"] {
+  border-color: var(--critical, #c0392b);
+}
+.home-place-results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-place-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.home-place-problem {
+  margin: 0;
+  color: var(--text-2);
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .home-place-actions,
+  .home-place-postal {
+    width: 100%;
+  }
+  .home-place-postal input {
+    flex: 1;
   }
 }

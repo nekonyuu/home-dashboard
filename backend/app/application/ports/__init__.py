@@ -1,3 +1,4 @@
+from app.application.ports.forecast import ForecastSource, PlaceFinder
 from app.application.ports.gateway import EquipmentGateway
 from app.application.ports.history import HistoryCapabilities, HistorySource, MeasurementHistory
 from app.application.ports.metrics import MetricCatalog, MetricInfo
@@ -20,6 +21,7 @@ __all__ = [
     "EnergyRepository",
     "EquipmentGateway",
     "EquipmentRepository",
+    "ForecastSource",
     "GapRepository",
     "HistoryCapabilities",
     "HistorySource",
@@ -27,6 +29,7 @@ __all__ = [
     "MeasurementRepository",
     "MetricCatalog",
     "MetricInfo",
+    "PlaceFinder",
     "PollLogRepository",
     "SettingsRepository",
     "StorageStats",

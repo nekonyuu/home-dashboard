@@ -15,6 +15,7 @@ from fastapi import FastAPI
 
 from app.adapters.inbound.http import HttpApi, mount_spa, router
 from app.adapters.inbound.scheduler import Scheduler
+from app.adapters.outbound.geo.client import GeoClient
 from app.adapters.outbound.magellan.client import MagellanClient
 from app.adapters.outbound.magellan.gateway import MagellanGateway, MagellanHistorySource
 from app.adapters.outbound.magellan.mapping import Semantics
@@ -22,6 +23,8 @@ from app.adapters.outbound.meross.broker import MqttBroker
 from app.adapters.outbound.meross.client import MerossClient
 from app.adapters.outbound.meross.gateway import MerossGateway, MerossHistorySource
 from app.adapters.outbound.meross.mapping import Semantics as MerossSemantics
+from app.adapters.outbound.meteofrance.client import MeteoFranceClient
+from app.adapters.outbound.meteofrance.source import MeteoFranceSource
 from app.adapters.outbound.netatmo.client import NetatmoClient
 from app.adapters.outbound.netatmo.gateway import NetatmoGateway, NetatmoHistorySource
 from app.adapters.outbound.netatmo.mapping import Semantics as NetatmoSemantics
@@ -50,6 +53,8 @@ from app.application.usecases.backfill import BackfillMeasurements
 from app.application.usecases.backup import RunBackup
 from app.application.usecases.catch_up import CatchUp
 from app.application.usecases.collect import CollectSamples
+from app.application.usecases.forecast import GetForecast
+from app.application.usecases.home_place import FindPlaces, GetHomePlace, SetHomePlace
 from app.application.usecases.plug_energy import GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.application.usecases.purge import PurgeRaw
@@ -106,6 +111,10 @@ class Container:
     get_prices: GetTariffPrices
     set_prices: SetTariffPrices
     get_plug_energy: GetPlugEnergy
+    get_forecast: GetForecast | None
+    get_home_place: GetHomePlace | None
+    set_home_place: SetHomePlace | None
+    find_places: FindPlaces | None
     get_latest: GetLatest
     get_series: GetSeries
     get_gaps: GetGaps
@@ -198,6 +207,18 @@ async def build(settings: Settings) -> Container:
         secondaries.append(meross)
         catalogs.append(meross)
         histories.append(MerossHistorySource(meross, meross_semantics, clock))
+    # Météo-France (pluie dans l'heure, jours à venir) : optionnel, sans base ni collecte, appelé à la demande.
+    # Le lieu de la maison est un réglage (Réglages > Lieu de la maison), stocké en base ; sans lui, rien à prévoir.
+    get_home_place = GetHomePlace(user_settings) if settings.meteofrance_enabled else None
+    get_forecast = (
+        GetForecast(
+            MeteoFranceSource(MeteoFranceClient(session, settings.meteofrance_token), clock),
+            clock,
+            get_home_place.place,
+        )
+        if get_home_place is not None
+        else None
+    )
     backfill = (
         BackfillMeasurements(
             history=CompositeHistory(histories),
@@ -258,6 +279,10 @@ async def build(settings: Settings) -> Container:
         set_assignment=SetAssignment(equipment, assignments, lock),
         get_prices=GetTariffPrices(user_settings),
         set_prices=SetTariffPrices(user_settings, lock),
+        get_forecast=get_forecast,
+        get_home_place=get_home_place,
+        set_home_place=SetHomePlace(user_settings, lock) if get_home_place is not None else None,
+        find_places=FindPlaces(GeoClient(session)) if get_home_place is not None else None,
         get_plug_energy=GetPlugEnergy(
             equipment=equipment,
             measurements=measurements,
@@ -346,6 +371,10 @@ def create_app(settings: Settings | None = None, *, start_scheduler: bool = True
             get_prices=container.get_prices,
             set_prices=container.set_prices,
             get_plug_energy=container.get_plug_energy,
+            get_forecast=container.get_forecast,
+            get_home_place=container.get_home_place,
+            set_home_place=container.set_home_place,
+            find_places=container.find_places,
             get_latest=container.get_latest,
             get_series=container.get_series,
             get_gaps=container.get_gaps,
