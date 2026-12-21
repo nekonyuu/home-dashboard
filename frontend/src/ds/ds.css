@@ -478,6 +478,26 @@ a:has(> .status) {
   color: #f7b497;
 }
 
+/* Les tuiles sont peintes pour la scène sombre : posées sur la page (`ds-tiles-themed`), elles prennent le thème. */
+.ds-tiles-themed .ds-tile {
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 12px;
+}
+.ds-tiles-themed .ds-tile-label {
+  color: var(--text-3);
+}
+.ds-tiles-themed .ds-tile-meta {
+  color: var(--text-2);
+}
+.ds-tiles-themed .ds-tile-meta.good {
+  color: var(--good-text);
+}
+.meteo-tiles.ds-tiles-themed .ds-tile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
 /* ---------- Frise de la journée ---------- */
 .ds-timeline {
   display: flex;
@@ -880,4 +900,220 @@ a.ds-lane-label:hover {
   .card {
     padding: 18px 16px;
   }
+}
+
+/* ---------- Météo : bandeau du ciel ---------- */
+.ds-sky {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--scene-sky-night);
+  color: var(--scene-ink-strong);
+}
+.ds-sky p {
+  margin: 0;
+}
+.ds-sky-muted {
+  color: var(--scene-ink);
+  font-size: 14px;
+}
+.ds-sky-muted b {
+  color: var(--scene-good);
+}
+.ds-sky-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ds-sky-value {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 72px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.ds-sky-icon {
+  color: var(--scene-sun);
+}
+.ds-sky-sentence {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* ---------- Météo : heure par heure ---------- */
+.card.ds-hours {
+  padding-inline: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ds-hours-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 18px;
+}
+.ds-hours-empty,
+.ds-hours-table {
+  margin: 0;
+  padding-inline: 18px;
+}
+.ds-hours-table {
+  max-height: 320px;
+  overflow: auto;
+}
+.ds-hours-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+.ds-hours-table th,
+.ds-hours-table td {
+  padding: 8px 6px 8px 0;
+  border-top: 1px solid var(--border);
+}
+.ds-hours-scroll {
+  overflow-x: auto;
+  padding-inline: 8px;
+}
+.ds-hours-row {
+  display: flex;
+}
+.ds-hour {
+  flex: none;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 4px;
+  border-radius: 12px 12px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.ds-hour.night {
+  background: var(--surface-2);
+}
+.ds-hour.gap,
+.ds-hour-rain.gap {
+  background: var(--gap-fill) repeating-linear-gradient(45deg, var(--gap-ink) 0 2px, transparent 2px 7px);
+}
+.ds-hours-curve {
+  fill: none;
+  stroke: var(--series-2);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.ds-hours-dot {
+  fill: var(--series-2);
+}
+.ds-hours-temp {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.ds-hours-unit {
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+.ds-hours-row.rain {
+  border-bottom: 1px solid var(--border);
+}
+.ds-hour-rain {
+  flex: none;
+  width: 54px;
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--text-2);
+}
+.ds-hour-rain i {
+  width: 22px;
+  border-radius: 4px 4px 0 0;
+  background: var(--series-1);
+}
+
+/* ---------- Météo : un jour, minimum et maximum ---------- */
+.ds-range + .ds-range {
+  border-top: 1px solid var(--border);
+}
+.ds-range summary {
+  display: grid;
+  grid-template-columns: 100px 28px 30px minmax(0, 1fr) 30px;
+  gap: 8px;
+  align-items: center;
+  min-height: 62px;
+  cursor: pointer;
+  list-style: none;
+}
+.ds-range summary::-webkit-details-marker {
+  display: none;
+}
+.ds-range-name {
+  display: flex;
+  flex-direction: column;
+  font-size: 14px;
+  font-weight: 600;
+}
+.ds-range-name span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-2);
+}
+.ds-range-min,
+.ds-range-max {
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  text-align: right;
+}
+.ds-range-min {
+  color: var(--text-3);
+}
+.ds-range-max {
+  font-weight: 700;
+}
+.ds-range-track {
+  position: relative;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-3);
+}
+.ds-range-track i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--series-2);
+}
+.ds-range-detail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding-bottom: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.ds-range-name {
+  text-transform: capitalize;
+}
+.ds-range-name span {
+  text-transform: none;
 }

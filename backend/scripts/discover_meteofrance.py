@@ -9,7 +9,7 @@ Usage (depuis backend/, variables dans ../.env, jamais en ligne de commande) :
 Variables : PROBE_LAT et PROBE_LON (lieu de test ; aucune clé à fournir, le wrapper `meteofrance-api` la porte).
 
 Sorties : discover_meteofrance_output.json (BRUT, hors git, 600 : contient le lieu exact) et
-tests/fixtures/meteofrance_anonymized.json (lieu remplacé, prévisions horaires retirées ; à relire avant commit).
+tests/fixtures/meteofrance_anonymized.json (lieu remplacé ; à relire avant commit).
 `--refixture` régénère la fixture depuis le dump, sans réseau.
 """
 
@@ -56,7 +56,7 @@ def anonymize(dump: dict) -> dict:
             "position": position(forecast.get("position", {})),
             "updated_on": forecast["updated_on"],
             "daily_forecast": forecast["daily_forecast"],
-            "forecast": [],  # horaire : non utilisé par l'adaptateur
+            "forecast": forecast.get("forecast", []),  # horaire : valeurs météo seules, aucun lieu
             "probability_forecast": [],
         },
     }

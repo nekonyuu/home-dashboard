@@ -16,14 +16,16 @@ from datetime import datetime
 from app.application.ports import Clock, ForecastSource
 from app.domain.errors import CredentialsRejected, ProviderError, ProviderThrottled
 from app.domain.forecast import (
+    AT_HOME_KM,
     DayForecast,
     DaysOutlook,
-    HourTemperature,
+    HourForecast,
     Place,
     RainOutlook,
     RainSummary,
+    distance_km,
+    hour_at,
     summarize_rain,
-    temperature_now,
 )
 from app.domain.services import PARIS
 from app.domain.values import Instant
@@ -34,7 +36,7 @@ RAIN_TTL = 240  # s : la pluie est recalculée toutes les 5 minutes
 DAYS_TTL = 1800  # s
 FAILURE_PAUSE = 60  # s minimum entre deux essais après une erreur
 DAYS_MAX_AGE = 12 * 3600  # s : au-delà, les jours ne sont plus présentés comme actuels
-DAYS_COUNT = 3
+DAYS_COUNT = 8  # aujourd'hui et les 7 jours suivants
 HomeProvider = Callable[[], Awaitable[Place | None]]  # lieu de la maison à l'instant de la demande (réglage modifiable)
 MAX_PLACES = 8  # lieux gardés en mémoire (la maison + quelques positions de téléphone) ; le plus ancien est oublié
 
@@ -45,7 +47,9 @@ class ForecastView:
     rain_updated_at: Instant | None
     days: tuple[DayForecast, ...]
     days_updated_at: Instant | None
-    outdoor: HourTemperature | None = None  # température prévue pour l'heure en cours au lieu demandé
+    outdoor: HourForecast | None = None  # ce qui est prévu pour l'heure en cours au lieu demandé
+    hours: tuple[HourForecast, ...] = ()  # à partir de l'heure en cours
+    at_home: bool = False  # le lieu demandé est la maison (à moins de ``AT_HOME_KM``) : la station y vaut mesure
     place_known: bool = True  # faux tant que ni la maison ni un lieu demandé n'est connu : rien à prévoir
 
 
@@ -76,7 +80,8 @@ class GetForecast:
 
     async def run(self, place: Place | None = None) -> ForecastView:
         """Prévisions du lieu demandé, ou de la maison sans lieu."""
-        target = place or await self._home()
+        home = await self._home()
+        target = place or home
         if target is None:
             return ForecastView(None, None, (), None, place_known=False)
         async with self._lock:
@@ -93,17 +98,21 @@ class GetForecast:
         rain = summarize_rain(rain_outlook, now) if rain_outlook is not None else None
         days_outlook = slots.days.value
         days: tuple[DayForecast, ...] = ()
-        outdoor: HourTemperature | None = None
+        outdoor: HourForecast | None = None
+        hours: tuple[HourForecast, ...] = ()
         if days_outlook is not None and now - days_outlook.updated_at <= DAYS_MAX_AGE:
             today = datetime.fromtimestamp(now.epoch, PARIS).date()
             days = tuple(d for d in days_outlook.days if d.day >= today)[: self._count]
-            outdoor = temperature_now(days_outlook.hours, now)
+            outdoor = hour_at(days_outlook.hours, now)
+            hours = tuple(h for h in days_outlook.hours if h.at + h.span_hours * 3600 > now)
         return ForecastView(
             rain=rain,
             rain_updated_at=rain_outlook.updated_at if rain is not None and rain_outlook else None,
             days=days,
             days_updated_at=days_outlook.updated_at if days and days_outlook else None,
             outdoor=outdoor,
+            hours=hours,
+            at_home=home is not None and distance_km(home, target) <= AT_HOME_KM,
         )
 
     async def _refresh[T](self, slot: _Slot[T], fetch: Callable[[], Awaitable[T]], ttl: int, label: str) -> None:

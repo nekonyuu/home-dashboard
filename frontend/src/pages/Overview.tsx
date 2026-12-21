@@ -245,7 +245,7 @@ function WeatherCard({
         title="Air & météo"
         aside={worst ? <Status tone={AIR_TONE[worst]}>{AIR_LABEL[worst]}</Status> : null}
       />
-      <div className="home-weather">
+      <div className="home-weather ds-tiles-themed">
         {rain && (() => {
           const t = rainTile(rain, now);
           return <MetricTile label="Pluie · dans l'heure" value={t.value} meta={t.meta} tone={t.good ? "good" : undefined} />;
@@ -261,8 +261,13 @@ function WeatherCard({
         ))}
       </div>
       <Link to="/meteo" className="ds-link">
-        Air & météo →
+        Météo →
       </Link>
+      {modules.length > 0 && (
+        <Link to="/air" className="ds-link">
+          Air de la maison →
+        </Link>
+      )}
     </Surface>
   );
 }

@@ -71,8 +71,14 @@ export const usePower = (day: string) =>
 export const useCycles = (from: number, to: number) =>
   useQuery({ queryKey: ["cycles", from, to], queryFn: () => api.cycles(from, to), placeholderData: keepPreviousData });
 
-/** Pluie dans l'heure et prévisions à 3 jours (Météo-France), pour le lieu de la maison choisi dans les Réglages. */
-export const useForecast = () => useQuery({ queryKey: ["forecast"], queryFn: api.forecast, retry: false });
+/** Pluie dans l'heure et prévisions (Météo-France) : lieu de la maison, ou `at` (position, autre commune). */
+export const useForecast = (at?: { latitude: number; longitude: number }, enabled = true) =>
+  useQuery({
+    queryKey: at ? ["forecast", at.latitude, at.longitude] : ["forecast"],
+    queryFn: () => api.forecast(at),
+    enabled,
+    retry: false,
+  });
 
 export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api.schedule, retry: false });
 

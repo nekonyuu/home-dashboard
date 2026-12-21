@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useMatch } from "react-router-dom";
 
-import { useEquipment, useForecast, useHealth } from "../api/hooks";
+import { useEquipment, useHealth } from "../api/hooks";
 import { formatAge } from "../lib/format";
 import { weatherModules } from "../lib/weather";
 import {
@@ -11,6 +11,7 @@ import {
   IconChart,
   IconDrop,
   IconFlame,
+  IconGauge,
   IconHome,
   IconMoon,
   IconMore,
@@ -70,14 +71,15 @@ const NAV: NavItem[] = [
   { to: "/chauffage", label: "Chauffage", short: "Chauffage", icon: <IconFlame /> },
   { to: "/ecs", label: "Eau chaude", short: "Eau chaude", icon: <IconDrop /> },
   { to: "/energie", label: "Énergie", short: "Énergie", icon: <IconBolt /> },
-  { to: "/meteo", label: "Air & météo", short: "Météo", icon: <IconWeather /> },
+  { to: "/meteo", label: "Météo", short: "Météo", icon: <IconWeather /> },
+  { to: "/air", label: "Air", short: "Air", icon: <IconGauge /> },
   { to: "/appareils", label: "Appareils", short: "Appareils", icon: <IconAppliances /> },
   { to: "/historique", label: "Historique", short: "Historique", icon: <IconChart /> },
 ];
 
 /** Mobile : quatre onglets principaux, le reste derrière « Plus ». */
-const TABS: NavItem[] = [...NAV.slice(0, 4), { to: "/plus", label: "Plus", short: "Plus", icon: <IconMore /> }];
-const MORE_PATHS = ["/plus", "/meteo", "/appareils", "/historique", "/reglages", "/systeme", "/tablette"];
+const TABS: NavItem[] = [...NAV.filter((i) => ["/", "/chauffage", "/ecs", "/meteo"].includes(i.to)), { to: "/plus", label: "Plus", short: "Plus", icon: <IconMore /> }];
+const MORE_PATHS = ["/plus", "/energie", "/air", "/appareils", "/historique", "/reglages", "/systeme", "/tablette"];
 
 function CollectStatus() {
   const { data, isError } = useHealth();
@@ -94,10 +96,9 @@ export function Layout() {
   const kiosk = useMatch("/tablette") !== null;
   const health = useHealth();
   const last = health.data?.poller.last_success;
-  // la station Netatmo est optionnelle : sa page n'apparaît dans la navigation qu'une fois ses modules découverts
-  const forecast = useForecast().data;
-  const hasWeather = weatherModules(useEquipment().data).length > 0 || forecast != null;
-  const nav = NAV.filter((i) => i.to !== "/meteo" || hasWeather);
+  // la station Netatmo est optionnelle : la page Air n'apparaît dans la navigation qu'une fois ses modules découverts
+  const hasStation = weatherModules(useEquipment().data).length > 0;
+  const nav = NAV.filter((i) => i.to !== "/air" || hasStation);
 
   return (
     <div className={`shell${kiosk ? " kiosk-mode" : ""}`}>

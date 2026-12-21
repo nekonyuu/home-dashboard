@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum, StrEnum
+from math import asin, cos, radians, sin, sqrt
 
 from app.domain.values import Instant
 
@@ -25,6 +26,17 @@ class Place:
         if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
             raise ValueError("coordonnées hors limites")
         return cls(round(latitude, PLACE_PRECISION), round(longitude, PLACE_PRECISION))
+
+
+AT_HOME_KM = 2.0  # rayon dans lequel la mesure de la station vaut pour le lieu demandé
+
+
+def distance_km(a: Place, b: Place) -> float:
+    """Distance à vol d'oiseau (formule de haversine)."""
+    lat_a, lat_b = radians(a.latitude), radians(b.latitude)
+    h = sin((lat_b - lat_a) / 2) ** 2
+    h += cos(lat_a) * cos(lat_b) * sin(radians(b.longitude - a.longitude) / 2) ** 2
+    return 2 * 6371.0 * asin(sqrt(h))
 
 
 # Durée par défaut d'une tranche ; le fournisseur passe à 10 minutes après la première demi-heure.
@@ -130,27 +142,42 @@ class DayForecast:
     rain_mm: float | None  # cumul prévu sur 24 h
     sky: Sky
     description: str | None  # libellé du fournisseur, en français
+    sunrise: Instant | None = None
+    sunset: Instant | None = None
+    uv: float | None = None
 
 
 HOUR_SECONDS = 3600
 
 
 @dataclass(frozen=True, slots=True)
-class HourTemperature:
-    """Température **prévue** pour une heure (``at`` = début de l'heure) : une prévision du modèle, pas une mesure."""
+class HourForecast:
+    """Ce qui est **prévu** à partir de ``at`` : une prévision du modèle, pas une mesure.
+
+    Le fournisseur donne une entrée par heure, puis toutes les 3 et 6 heures ; ``rain_mm`` couvre ``span_hours``.
+    Un champ non publié reste ``None``.
+    """
 
     at: Instant
     temperature: float
+    feels_like: float | None = None
+    humidity: float | None = None
+    wind_kmh: float | None = None
+    wind_direction: int | None = None  # degrés (0 = nord) ; ``None`` si variable
+    rain_mm: float | None = None
+    span_hours: int = 1
+    sky: Sky = Sky.UNKNOWN
+    description: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class DaysOutlook:
     updated_at: Instant
     days: tuple[DayForecast, ...]
-    hours: tuple[HourTemperature, ...] = ()  # prochaines heures, triées ; sert à la température « maintenant »
+    hours: tuple[HourForecast, ...] = ()  # prochaines heures, triées
 
 
-def temperature_now(hours: tuple[HourTemperature, ...], now: Instant) -> HourTemperature | None:
+def hour_at(hours: tuple[HourForecast, ...], now: Instant) -> HourForecast | None:
     """L'heure prévue qui contient ``now``, sinon rien (jamais l'heure voisine : un trou reste un trou)."""
     for hour in hours:
         if hour.at <= now < hour.at + HOUR_SECONDS:

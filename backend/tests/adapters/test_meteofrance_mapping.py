@@ -162,3 +162,29 @@ def test_missing_hourly_forecast_gives_no_hours(hourly):
     payload = deepcopy(FIXTURE["forecast"])
     payload["forecast"] = hourly
     assert parse_days(payload, 3, TODAY).hours == ()
+
+
+def test_hour_steps_read_wind_in_kmh_and_the_span_of_the_rain():
+    def step(dt, **extra):
+        return {"dt": dt, "T": {"value": 7.0, "windchill": 4.5}, **extra}
+
+    raw = [
+        step(3600, humidity=85, wind={"speed": 5, "direction": 195}, rain={"1h": 0.2}, weather={"desc": "Pluie"}),
+        step(7200, wind={"speed": 2, "direction": -1}, rain={"3h": 1.5}),
+        step(18000),
+    ]
+    hours = parse_days({"updated_on": 1, "daily_forecast": [], "forecast": raw}, 8, date(2026, 12, 21)).hours
+    first, second, third = hours
+    assert (first.feels_like, first.humidity, first.wind_kmh, first.wind_direction) == (4.5, 85.0, 18.0, 195)
+    assert (first.rain_mm, first.span_hours, first.sky) == (0.2, 1, Sky.RAIN)
+    assert (second.wind_direction, second.rain_mm, second.span_hours) == (None, 1.5, 3)  # vent variable
+    assert (third.rain_mm, third.wind_kmh, third.sky) == (None, None, Sky.UNKNOWN)  # non publié : un trou
+
+
+def test_days_read_sunrise_sunset_and_uv():
+    today = date(2026, 12, 21)
+    dt = 1797811200  # 2026-12-21 00:00 UTC
+    raw = [{"dt": dt, "sun": {"rise": dt + 27000, "set": dt + 57000}, "uv": 1}, {"dt": dt + 86400}]
+    days = parse_days({"updated_on": 1, "daily_forecast": raw}, 8, today).days
+    assert (days[0].sunrise, days[0].sunset, days[0].uv) == (Instant(dt + 27000), Instant(dt + 57000), 1.0)
+    assert (days[1].sunrise, days[1].sunset, days[1].uv) == (None, None, None)

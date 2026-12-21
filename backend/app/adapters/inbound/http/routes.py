@@ -23,6 +23,7 @@ from app.adapters.inbound.http.schemas import (
     HealthOut,
     HomePlaceIn,
     HomePlaceOut,
+    HourForecastOut,
     LastErrorOut,
     LatestOut,
     MetricMetaOut,
@@ -467,9 +468,28 @@ async def forecast(
                 rain_mm=d.rain_mm,
                 sky=d.sky.value,
                 description=d.description,
+                sunrise=d.sunrise.epoch if d.sunrise else None,
+                sunset=d.sunset.epoch if d.sunset else None,
+                uv=d.uv,
             )
             for d in view.days
         ],
+        hours=[
+            HourForecastOut(
+                at=h.at.epoch,
+                temperature=h.temperature,
+                feels_like=h.feels_like,
+                humidity=h.humidity,
+                wind_kmh=h.wind_kmh,
+                wind_direction=h.wind_direction,
+                rain_mm=h.rain_mm,
+                span_hours=h.span_hours,
+                sky=h.sky.value,
+                description=h.description,
+            )
+            for h in view.hours
+        ],
+        at_home=view.at_home,
         days_updated_at=view.days_updated_at.epoch if view.days_updated_at else None,
         outdoor=OutdoorOut(temperature=view.outdoor.temperature, at=view.outdoor.at.epoch) if view.outdoor else None,
     )

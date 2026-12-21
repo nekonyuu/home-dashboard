@@ -6,8 +6,10 @@ Formats observés sur des réponses réelles (``docs/meteofrance-discovery.md``)
   comme le début de la tranche (comme le wrapper communautaire) : à confirmer sur une vraie pluie, la réponse
   observée n'avait que du temps sec.
 - ``forecast`` : ``daily_forecast: [{dt, T: {min, max}, precipitation: {"24h"}, weather12H: {desc}}]``,
-  ``dt`` = minuit UTC du jour. ``forecast`` (horaire) : ``[{dt, T: {value}}]``, une entrée par heure (``dt`` = début de
-  l'heure), seule la température prévue est lue.
+  ``dt`` = minuit UTC du jour, avec ``sun: {rise, set}`` et ``uv``.
+- ``forecast`` (horaire) : ``[{dt, T: {value, windchill}, humidity, wind, rain, weather: {desc}}]``, ``dt`` = début du
+  pas (1 h, puis 3 h et 6 h). ``wind`` = ``{speed, direction}`` : m/s, et -1 quand le vent est variable.
+  ``rain`` = ``{"1h"}``, ``{"3h"}`` ou ``{"6h"}`` selon le pas.
 Une valeur absente ou hors échelle reste un trou (``None`` ou tranche ignorée), jamais une valeur par défaut.
 """
 
@@ -22,7 +24,7 @@ from app.domain.forecast import (
     RAIN_STEP_SECONDS,
     DayForecast,
     DaysOutlook,
-    HourTemperature,
+    HourForecast,
     RainLevel,
     RainOutlook,
     RainStep,
@@ -78,7 +80,9 @@ def parse_days(payload: dict[str, Any], count: int, today: date) -> DaysOutlook:
         temperature = item.get("T") if isinstance(item.get("T"), dict) else {}
         precipitation = item.get("precipitation") if isinstance(item.get("precipitation"), dict) else {}
         weather = item.get("weather12H") if isinstance(item.get("weather12H"), dict) else {}
-        description = weather.get("desc") if isinstance(weather.get("desc"), str) and weather.get("desc") else None
+        description = _text(weather.get("desc"))
+        sun = item.get("sun") if isinstance(item.get("sun"), dict) else {}
+        rise, sunset = _int(sun.get("rise")), _int(sun.get("set"))
         days.append(
             DayForecast(
                 day=day,
@@ -87,6 +91,9 @@ def parse_days(payload: dict[str, Any], count: int, today: date) -> DaysOutlook:
                 rain_mm=_number(precipitation.get("24h")),
                 sky=classify_sky(description),
                 description=description,
+                sunrise=Instant(rise) if rise else None,
+                sunset=Instant(sunset) if sunset else None,
+                uv=_number(item.get("uv")),
             )
         )
     days.sort(key=lambda d: d.day)
@@ -96,19 +103,37 @@ def parse_days(payload: dict[str, Any], count: int, today: date) -> DaysOutlook:
 HOURS_KEPT = 48
 
 
-def _hours(raw: Any) -> tuple[HourTemperature, ...]:
-    """Températures horaires lisibles ; une entrée sans horaire ou sans valeur est ignorée (jamais de défaut)."""
+def _hours(raw: Any) -> tuple[HourForecast, ...]:
+    """Pas horaires lisibles ; une entrée sans horaire ou sans température est ignorée (jamais de défaut)."""
     if not isinstance(raw, list):
         return ()
-    hours: list[HourTemperature] = []
+    hours: list[HourForecast] = []
     for item in raw:
         if not isinstance(item, dict):
             continue
         dt = _int(item.get("dt"))
-        temperature = item.get("T")
-        value = _number(temperature.get("value")) if isinstance(temperature, dict) else None
-        if dt is not None and value is not None:
-            hours.append(HourTemperature(Instant(dt), value))
+        temperature = _dict(item.get("T"))
+        value = _number(temperature.get("value"))
+        if dt is None or value is None:
+            continue
+        wind, rain = _dict(item.get("wind")), _dict(item.get("rain"))
+        speed, direction = _number(wind.get("speed")), _int(wind.get("direction"))
+        span = next((n for n in (1, 3, 6) if f"{n}h" in rain), 1)
+        description = _text(_dict(item.get("weather")).get("desc"))
+        hours.append(
+            HourForecast(
+                at=Instant(dt),
+                temperature=value,
+                feels_like=_number(temperature.get("windchill")),
+                humidity=_number(item.get("humidity")),
+                wind_kmh=None if speed is None else round(speed * 3.6, 1),
+                wind_direction=direction if direction is not None and 0 <= direction <= 360 else None,
+                rain_mm=_number(rain.get(f"{span}h")),
+                span_hours=span,
+                sky=classify_sky(description),
+                description=description,
+            )
+        )
     hours.sort(key=lambda h: h.at.epoch)
     return tuple(hours[:HOURS_KEPT])
 
@@ -134,6 +159,14 @@ def classify_sky(description: str | None) -> Sky:
         if any(w in text for w in words):
             return sky
     return Sky.UNKNOWN
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    return value if isinstance(value, dict) else {}
+
+
+def _text(value: Any) -> str | None:
+    return value if isinstance(value, str) and value else None
 
 
 def _int(value: Any) -> int | None:
