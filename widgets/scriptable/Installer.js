@@ -65,7 +65,7 @@ if (typeof config !== "undefined") {
         },
       });
       alert.title = "Widgets installés";
-      alert.message = `${done.join("\n")}\n\nAjoutez un widget Scriptable à l'écran d'accueil et choisissez le script Chauffage ou Meteo.`;
+      alert.message = `${done.join("\n")}\n\nAjoutez un widget Scriptable à l'écran d'accueil (ou à l'écran verrouillé) et choisissez le script Chauffage ou Meteo. Le champ Parameter change la vue : ecs, conso, jours, heures, pluie, air, tel.`;
     } catch (e) {
       alert.title = "Installation impossible";
       alert.message = String((e && e.message) || e);

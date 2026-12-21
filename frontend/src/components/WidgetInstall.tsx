@@ -65,7 +65,12 @@ export function WidgetInstall() {
           </li>
           <li>
             Écran d'accueil : appui long, <strong>+</strong>, <strong>Scriptable</strong>, puis choisissez le script <strong>Chauffage</strong> ou{" "}
-            <strong>Meteo</strong>.
+            <strong>Meteo</strong>. Les widgets existent aussi sur l'écran verrouillé.
+          </li>
+          <li>
+            Facultatif : appui long sur le widget, <strong>Modifier le widget</strong>, <strong>Parameter</strong>. Chauffage : <code>ecs</code> ou{" "}
+            <code>conso</code>. Meteo : <code>pluie</code>, <code>heures</code>, <code>jours</code> ou <code>air</code>, et <code>tel</code> pour la
+            position du téléphone.
           </li>
         </ol>
 
