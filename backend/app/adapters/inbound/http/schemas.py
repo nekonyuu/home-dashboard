@@ -265,9 +265,17 @@ class DayForecastOut(BaseModel):
     description: str | None
 
 
+class OutdoorOut(BaseModel):
+    """Température **prévue** (Météo-France) pour l'heure en cours au lieu demandé : une prévision, pas une mesure."""
+
+    temperature: float
+    at: int  # début de l'heure prévue, secondes epoch UTC
+
+
 class ForecastOut(BaseModel):
     place_known: bool  # faux : aucun lieu de maison choisi (Réglages) ; rien à prévoir
     rain: RainOut | None
+    outdoor: OutdoorOut | None = None
     days: list[DayForecastOut]
     days_updated_at: int | None
 

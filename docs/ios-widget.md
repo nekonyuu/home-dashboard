@@ -39,7 +39,7 @@ On peut donc avoir un widget « maison » et un widget « tel » côte à côte.
 ni journalisée (cache mémoire de 8 lieux au plus). Pour `tel`, Scriptable doit avoir l'autorisation de localisation
 (*Réglages › Scriptable › Position › **Lorsque l'app est active** suffit pour lancer le script, mais pour le widget en arrière-plan choisir **Toujours***) ;
 sans autorisation ni signal, le widget retombe sur la maison et l'écrit (« Position indisponible : lieu de la maison »), jamais de lieu inventé.
-Hors de France, Météo-France ne calcule pas la pluie : la carte dit « pas de prévision ici ». La station Netatmo (dehors, air) reste celle de la maison.
+Hors de France, Météo-France ne calcule pas la pluie : la carte dit « pas de prévision ici ». L'air intérieur reste celui de la station Netatmo de la maison (carte « Air · maison »). La température « Dehors · Ici » devient la **prévision** Météo-France de l'heure en cours sur place (libellée « prévu », sans humidité) et non plus la station ; sans prévision, elle reste « — », jamais la température du jardin.
 
 ## Installation
 Le plus simple : dans le dashboard, **Réglages › Widgets iPhone** (ouvrir la page **depuis l'iPhone** si possible). Le bouton *Copier l'installeur* copie le

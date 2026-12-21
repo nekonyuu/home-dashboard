@@ -266,7 +266,14 @@ class DemoMeteoFranceClient:
                     "weather12H": {"icon": "p1", "desc": desc},
                 }
             )
-        return {"updated_on": self._now - 600, "daily_forecast": days}
+        # Températures horaires SYNTHÉTIQUES ; ailleurs qu'à la maison, 3 °C de moins (pour voir la différence).
+        at_home = (round(latitude, 2), round(longitude, 2)) == self.HOME
+        first = (self._now // 3600) * 3600
+        hours = [
+            {"dt": first + h * 3600, "T": {"value": round(8.4 + 0.3 * h - (0 if at_home else 3.0), 1), "windchill": 6.0}}
+            for h in range(24)
+        ]
+        return {"updated_on": self._now - 600, "daily_forecast": days, "forecast": hours}
 
 
 def plug_power(eq: str, minute: int, rnd: random.Random) -> float:

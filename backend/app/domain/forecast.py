@@ -132,10 +132,30 @@ class DayForecast:
     description: str | None  # libellé du fournisseur, en français
 
 
+HOUR_SECONDS = 3600
+
+
+@dataclass(frozen=True, slots=True)
+class HourTemperature:
+    """Température **prévue** pour une heure (``at`` = début de l'heure) : une prévision du modèle, pas une mesure."""
+
+    at: Instant
+    temperature: float
+
+
 @dataclass(frozen=True, slots=True)
 class DaysOutlook:
     updated_at: Instant
     days: tuple[DayForecast, ...]
+    hours: tuple[HourTemperature, ...] = ()  # prochaines heures, triées ; sert à la température « maintenant »
+
+
+def temperature_now(hours: tuple[HourTemperature, ...], now: Instant) -> HourTemperature | None:
+    """L'heure prévue qui contient ``now``, sinon rien (jamais l'heure voisine : un trou reste un trou)."""
+    for hour in hours:
+        if hour.at <= now < hour.at + HOUR_SECONDS:
+            return hour
+    return None
 
 
 @dataclass(frozen=True, slots=True)

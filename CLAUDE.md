@@ -65,7 +65,8 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 - `backend/app/adapters/outbound/meteofrance/` : pluie dans l'heure et prévisions 3 jours (service mobile Météo-France), via le wrapper `meteofrance-api`
   qui porte la clé de l'appli (**aucune variable d'environnement**) ; **seul** code qui importe `meteofrance_api`/`requests` (contrat import-linter) ;
   appel en thread, délai imposé, erreurs sans URL. `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune). Lieu de la maison =
-  réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. Détails : `docs/meteofrance-discovery.md`.
+  réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. `/api/forecast` donne aussi `outdoor` : température
+  **prévue** de l'heure en cours (`HourTemperature`, prévision horaire du fournisseur, pas une mesure ; nulle sans heure qui couvre l'instant), utilisée par le widget Météo hors de la maison. Détails : `docs/meteofrance-discovery.md`.
 - Widgets Scriptable (`widgets/scriptable/`) : `Installer.js` (collé une fois dans Scriptable) télécharge `maison-lib`, `Chauffage`, `Meteo` depuis `/widgets/*.js`, servis par le SPA
   depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Carte « Widgets iPhone » de Réglages (`components/WidgetInstall`,
   `lib/widgetInstaller.ts`) : copie l'installeur avec l'adresse de la page ; `vite.config.ts` sert `/widgets/` en dev. Tests : `node --test widgets/scriptable/maison-lib.test.js`.
