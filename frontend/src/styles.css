@@ -1133,21 +1133,6 @@ details.tech[open] > summary::after {
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 12px;
 }
-/* Les tuiles du DS sont peintes pour la scène sombre (texte clair) : sur la carte, elles prennent les jetons du thème. */
-.home-weather .ds-tile {
-  background: var(--surface-2);
-  color: var(--text);
-  border-radius: 12px;
-}
-.home-weather .ds-tile-label {
-  color: var(--text-3);
-}
-.home-weather .ds-tile-meta {
-  color: var(--text-2);
-}
-.home-weather .ds-tile-meta.good {
-  color: var(--good-text);
-}
 /* ===== fin Maison ===== */
 
 /* ===== Redesign : Chauffage et Eau chaude ===== */

@@ -34,7 +34,7 @@ def day(d: int, sky=Sky.RAIN) -> DayForecast:
 
 
 def days_outlook(updated=None) -> DaysOutlook:
-    return DaysOutlook(updated or NOW + -1200, tuple(day(d) for d in (21, 22, 23, 24)))
+    return DaysOutlook(updated or NOW + -1200, tuple(day(d) for d in range(21, 31)))
 
 
 @pytest.fixture
@@ -44,11 +44,11 @@ def env():
     return clock, source, GetForecast(source, clock, at_home())
 
 
-async def test_view_combines_rain_summary_and_the_next_three_days(env):
+async def test_view_combines_rain_summary_today_and_the_next_seven_days(env):
     _, _, uc = env
     view = await uc.run()
     assert view.rain.state is RainState.COMING and view.rain.starts_at == NOW + 1200
-    assert [d.day.day for d in view.days] == [21, 22, 23]  # le fournisseur en a quatre : on garde les trois premiers
+    assert [d.day.day for d in view.days] == list(range(21, 29))  # le fournisseur en a dix : aujourd'hui + 7
     assert view.days_updated_at == NOW + -1200 and view.rain_updated_at == NOW + -300
 
 
@@ -70,7 +70,7 @@ async def test_rain_not_covered_for_the_place_is_none(env):
     _, source, uc = env
     source.rain_outlook = None
     view = await uc.run()
-    assert view.rain is None and view.rain_updated_at is None and len(view.days) == 3
+    assert view.rain is None and view.rain_updated_at is None and len(view.days) == 8
 
 
 async def test_a_failure_keeps_what_is_still_valid_and_pauses_the_retries(env):
@@ -79,7 +79,7 @@ async def test_a_failure_keeps_what_is_still_valid_and_pauses_the_retries(env):
     clock.advance(RAIN_TTL + 1)
     source.fail_with = ProviderUnavailable("rain : HTTP 503")
     view = await uc.run()
-    assert view.rain is not None and len(view.days) == 3  # la dernière pluie connue couvre encore l'heure à venir
+    assert view.rain is not None and len(view.days) == 8  # la dernière pluie connue couvre encore l'heure à venir
     calls = dict(source.calls)
     clock.advance(FAILURE_PAUSE - 1)
     await uc.run()
@@ -184,10 +184,10 @@ def test_place_is_rounded_to_about_a_kilometre_and_checked():
 
 
 async def test_outdoor_is_the_forecast_hour_that_contains_now_and_follows_the_time():
-    from app.domain.forecast import HourTemperature
+    from app.domain.forecast import HourForecast
 
     clock = FixedClock(NOW)  # 17:20
-    hours = tuple(HourTemperature(paris(2026, 12, 21, h, 0), float(h)) for h in (16, 17, 18))
+    hours = tuple(HourForecast(paris(2026, 12, 21, h, 0), float(h)) for h in (16, 17, 18))
     source = FakeForecastSource(None, DaysOutlook(NOW + -600, tuple(day(d) for d in (21, 22, 23)), hours))
     uc = GetForecast(source, clock, at_home())
     assert (await uc.run()).outdoor == hours[1]
@@ -201,9 +201,32 @@ async def test_outdoor_is_the_forecast_hour_that_contains_now_and_follows_the_ti
 
 
 async def test_outdoor_is_dropped_with_stale_days():
-    from app.domain.forecast import HourTemperature
+    from app.domain.forecast import HourForecast
 
     clock = FixedClock(NOW)
-    hours = (HourTemperature(paris(2026, 12, 21, 17, 0), 6.0),)
+    hours = (HourForecast(paris(2026, 12, 21, 17, 0), 6.0),)
     source = FakeForecastSource(None, DaysOutlook(NOW + (-DAYS_MAX_AGE - 60), (day(21),), hours))
     assert (await GetForecast(source, clock, at_home()).run()).outdoor is None
+
+
+async def test_at_home_is_the_house_itself_or_within_two_kilometres():
+    source = FakeForecastSource(None, days_outlook())
+    uc = GetForecast(source, FixedClock(NOW), at_home())
+    assert (await uc.run()).at_home is True  # la maison par défaut
+    assert (await uc.run(Place.of(46.01, 2.0))).at_home is True  # ~1,1 km
+    assert (await uc.run(Place.of(46.03, 2.0))).at_home is False  # ~3,3 km
+    nowhere = GetForecast(source, FixedClock(NOW), at_home(None))
+    assert (await nowhere.run(HOME)).at_home is False  # pas de maison connue : jamais « chez vous »
+
+
+async def test_hours_start_with_the_step_that_contains_now():
+    from app.domain.forecast import HourForecast
+
+    hours = (
+        HourForecast(paris(2026, 12, 21, 16, 0), 1.0),
+        HourForecast(paris(2026, 12, 21, 17, 0), 2.0),
+        HourForecast(paris(2026, 12, 21, 18, 0), 3.0, span_hours=3),
+    )
+    source = FakeForecastSource(None, DaysOutlook(NOW + -600, (day(21),), hours))
+    view = await GetForecast(source, FixedClock(NOW), at_home()).run()
+    assert view.hours == hours[1:]

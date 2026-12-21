@@ -185,6 +185,23 @@ export interface ForecastDay {
   rain_mm: number | null; // cumul prévu sur 24 h
   sky: Sky;
   description: string | null;
+  sunrise: number | null;
+  sunset: number | null;
+  uv: number | null;
+}
+
+/** Prévision à partir de ``at`` (pas d'1 h, puis 3 h et 6 h : ``rain_mm`` couvre ``span_hours``). */
+export interface ForecastHour {
+  at: number;
+  temperature: number;
+  feels_like: number | null;
+  humidity: number | null;
+  wind_kmh: number | null;
+  wind_direction: number | null; // degrés ; nul si variable
+  rain_mm: number | null;
+  span_hours: number;
+  sky: Sky;
+  description: string | null;
 }
 
 /** Prévisions Météo-France ; ``rain`` nul et ``days`` vide quand le fournisseur ne répond pas ou ne couvre pas le lieu. */
@@ -213,4 +230,6 @@ export interface Forecast {
   outdoor?: ForecastOutdoor | null;
   days: ForecastDay[];
   days_updated_at: number | null;
+  hours: ForecastHour[];
+  at_home: boolean; // la station de la maison vaut mesure pour le lieu demandé
 }

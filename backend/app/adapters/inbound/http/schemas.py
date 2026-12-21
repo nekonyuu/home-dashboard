@@ -263,6 +263,24 @@ class DayForecastOut(BaseModel):
     rain_mm: float | None
     sky: str
     description: str | None
+    sunrise: int | None
+    sunset: int | None
+    uv: float | None
+
+
+class HourForecastOut(BaseModel):
+    """Prévision à partir de ``at`` (pas d'1 h, puis 3 h et 6 h : ``rain_mm`` couvre ``span_hours``)."""
+
+    at: int
+    temperature: float
+    feels_like: float | None
+    humidity: float | None
+    wind_kmh: float | None
+    wind_direction: int | None
+    rain_mm: float | None
+    span_hours: int
+    sky: str
+    description: str | None
 
 
 class OutdoorOut(BaseModel):
@@ -278,6 +296,8 @@ class ForecastOut(BaseModel):
     outdoor: OutdoorOut | None = None
     days: list[DayForecastOut]
     days_updated_at: int | None
+    hours: list[HourForecastOut] = []
+    at_home: bool = False  # la station de la maison vaut mesure pour le lieu demandé
 
 
 class HomePlaceOut(BaseModel):

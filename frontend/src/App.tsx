@@ -3,6 +3,7 @@ import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
 
 import { makeQueryClient } from "./api/queryClient";
 import { Layout } from "./components/Layout";
+import { Air } from "./pages/Air";
 import { Appliance } from "./pages/Appliance";
 import { DesignSystem } from "./pages/DesignSystem";
 import { Dhw } from "./pages/Dhw";
@@ -10,13 +11,13 @@ import { Energy } from "./pages/Energy";
 import { Heating } from "./pages/Heating";
 import { History } from "./pages/History";
 import { Home } from "./pages/Home";
+import { Meteo } from "./pages/Meteo";
 import { More } from "./pages/More";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/Overview";
 import { Settings } from "./pages/Settings";
 import { System } from "./pages/System";
 import { Tablet } from "./pages/Tablet";
-import { Weather } from "./pages/Weather";
 
 export const routes = [
   {
@@ -32,7 +33,8 @@ export const routes = [
       { path: "maison/*", element: <Navigate to="/" replace /> },
       { path: "historique", element: <History /> },
       { path: "energie", element: <Energy /> },
-      { path: "meteo", element: <Weather /> },
+      { path: "meteo", element: <Meteo /> },
+      { path: "air", element: <Air /> },
       { path: "reglages", element: <Settings /> },
       { path: "systeme", element: <System /> },
       { path: "plus", element: <More /> },

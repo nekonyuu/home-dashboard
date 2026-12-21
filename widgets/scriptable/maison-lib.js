@@ -190,7 +190,7 @@ function heatingState(d, th) {
 }
 
 // ---------- Air ambiant, météo ----------
-const CO2_GOOD = 800; // sain ≤ 800 ppm, à aérer ≤ 1 500, confiné au-delà (comme la page Air & météo)
+const CO2_GOOD = 800; // sain ≤ 800 ppm, à aérer ≤ 1 500, confiné au-delà (comme la page Air)
 const CO2_FAIR = 1500;
 
 const co2Level = (ppm) => (ppm === null ? null : ppm <= CO2_GOOD ? "good" : ppm <= CO2_FAIR ? "fair" : "poor");

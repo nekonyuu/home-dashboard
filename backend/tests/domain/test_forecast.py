@@ -50,16 +50,16 @@ def test_finished_steps_are_dropped_and_a_stale_outlook_is_unusable():
     assert summarize_rain(RainOutlook(Instant(0), ()), NOW) is None
 
 
-def test_temperature_now_is_the_hour_that_contains_now_or_nothing():
-    from app.domain.forecast import HourTemperature, temperature_now
+def test_hour_at_is_the_hour_that_contains_now_or_nothing():
+    from app.domain.forecast import HourForecast, hour_at
 
     hours = (
-        HourTemperature(Instant(3600), 4.0),
-        HourTemperature(Instant(7200), 5.0),
-        HourTemperature(Instant(14400), 7.0),
+        HourForecast(Instant(3600), 4.0),
+        HourForecast(Instant(7200), 5.0),
+        HourForecast(Instant(14400), 7.0),
     )
-    assert temperature_now(hours, Instant(3600)) == hours[0]  # début d'heure inclus
-    assert temperature_now(hours, Instant(7199)).temperature == 4.0
-    assert temperature_now(hours, Instant(7200)).temperature == 5.0
-    assert temperature_now(hours, Instant(10800 + 100)) is None  # trou entre 10800 et 14400 : jamais l'heure voisine
-    assert temperature_now(hours, Instant(100)) is None and temperature_now((), Instant(100)) is None
+    assert hour_at(hours, Instant(3600)) == hours[0]  # début d'heure inclus
+    assert hour_at(hours, Instant(7199)).temperature == 4.0
+    assert hour_at(hours, Instant(7200)).temperature == 5.0
+    assert hour_at(hours, Instant(10800 + 100)) is None  # trou entre 10800 et 14400 : jamais l'heure voisine
+    assert hour_at(hours, Instant(100)) is None and hour_at((), Instant(100)) is None

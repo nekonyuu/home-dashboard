@@ -1,6 +1,6 @@
-# Météo-France : pluie dans l'heure et prévisions à 3 jours
+# Météo-France : pluie dans l'heure et prévisions
 
-Source des cartes « Pluie dans l'heure » et « 3 prochains jours » (page Air & météo, carte de Maison, widget Scriptable `meteo.js`).
+Source de la page Météo, de la carte de Maison et du widget Scriptable `meteo.js`.
 Service **non documenté** : celui de l'application mobile Météo-France, lu en lecture seule. Il peut changer sans préavis ;
 la panne est silencieuse côté interface (cartes vides, jamais de valeur inventée) et journalisée côté serveur.
 
@@ -26,8 +26,8 @@ redémarrage et les cartes météo restent vides. Le correctif est dans le wrapp
 puis reconstruire l'image.
 
 ## API du dashboard
-- `GET /api/forecast[?lat&lon]` : toujours 200 (`place_known` faux sans lieu, `rain` nul et `days`
-  vide si le fournisseur est en panne). `lat` et `lon` (ensemble) demandent un autre lieu que la maison (widget « tel »), arrondi à ~1 km.
+- `GET /api/forecast[?lat&lon]` : toujours 200 (`place_known` faux sans lieu, `rain` nul, `days` et `hours`
+  vides si le fournisseur est en panne). `at_home` : le lieu demandé est à moins de 2 km de la maison. `lat` et `lon` (ensemble) demandent un autre lieu que la maison (widget « tel »), arrondi à ~1 km.
   Cache mémoire de 240 s pour la pluie, 30 min pour les jours, 8 lieux au plus.
 - `GET` / `PUT` / `DELETE /api/settings/home-place` : nom du lieu (nul tant qu'il n'y en a pas), **jamais les coordonnées**.
 - `GET /api/places/search?postal_code=` et `GET /api/places/locate?lat&lon` : annuaire des communes (400 mauvais code, 404 hors de
@@ -40,8 +40,10 @@ puis reconstruire l'image.
   **début** de la tranche (comme le wrapper ; non confirmé). La première tranche commence ~15 min après `updated_on`.
 - `GET /forecast?…` : `daily_forecast:[{dt (minuit UTC du jour), T:{min,max}, precipitation:{"24h"}, weather12H:{icon,desc}, …}]`, 15 jours ;
   libellés vus : Ciel clair, Ensoleillé, Ciel voilé, Eclaircies, Très nuageux, Couvert, Averses faibles, Averses, Pluie faible, Pluie.
-- `forecast` (même appel) : une entrée par heure, `[{dt, T:{value, windchill}, humidity, wind, rain:{"1h"}, weather:{desc}, …}]`, ~70 h, `dt` = début de l'heure (la première est celle en cours).
-  Seule `T.value` est lue : `/api/forecast.outdoor` = température **prévue** de l'heure qui contient l'instant, sinon rien (jamais l'heure voisine).
+- `forecast` (même appel) : `[{dt, T:{value, windchill}, humidity, wind:{speed, gust, direction, icon}, rain:{"1h"}, weather:{icon, desc}, …}]`, ~70 entrées,
+  `dt` = début du pas (la première est celle en cours). Observé sur un appel réel : pas d'1 h sur ~30 h, puis 3 h et 6 h (`rain` porte alors `"3h"` ou `"6h"`).
+  `wind.speed` en m/s (convention reprise de l'intégration Home Assistant), `direction` = -1 quand le vent est variable.
+  Les jours portent aussi `sun:{rise,set}` et `uv`. La fixture commitée date d'avant : son bloc horaire est vide, la sonde le conserve désormais.
 - Erreurs : 401/403 = clé refusée (arrêt des essais), 429 = limite (`Retry-After`, sinon 5 min), autre = indisponible (pause 60 s).
   Les messages d'erreur ne contiennent jamais l'URL (clé et coordonnées passent dans la requête).
 

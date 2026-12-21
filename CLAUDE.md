@@ -64,7 +64,8 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   branché avec Netatmo derrière `CompositeHistory` (`app/application/composite.py`). Unités mW/mA : plausibles, à confirmer contre une charge connue.
 - `backend/app/adapters/outbound/meteofrance/` : pluie dans l'heure et prévisions 3 jours (service mobile Météo-France), via le wrapper `meteofrance-api`
   qui porte la clé de l'appli (**aucune variable d'environnement**) ; **seul** code qui importe `meteofrance_api`/`requests` (contrat import-linter) ;
-  appel en thread, délai imposé, erreurs sans URL. `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune). Lieu de la maison =
+  appel en thread, délai imposé, erreurs sans URL. `/api/forecast` donne aujourd'hui + 7 jours (avec `sunrise`/`sunset`/`uv`), les `hours` à
+  partir de l'heure en cours (pas d'1 h puis 3 h et 6 h, `span_hours` ; ressenti, humidité, vent m/s → km/h, pluie) et `at_home` (lieu demandé à moins de 2 km de la maison, calculé côté serveur : les coordonnées de la maison ne sortent pas). `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune). Lieu de la maison =
   réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. `/api/forecast` donne aussi `outdoor` : température
   **prévue** de l'heure en cours (`HourTemperature`, prévision horaire du fournisseur, pas une mesure ; nulle sans heure qui couvre l'instant), utilisée par le widget Météo hors de la maison. Détails : `docs/meteofrance-discovery.md`.
 - Widgets Scriptable (`widgets/scriptable/`) : `Installer.js` (collé une fois dans Scriptable) télécharge `maison-lib`, `Chauffage`, `Meteo` depuis `/widgets/*.js`, servis par le SPA
@@ -110,7 +111,7 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 4. Côté front : couleur fixe dans `frontend/src/lib/palette.ts`, traduction d'enum dans `frontend/src/lib/format.ts` si besoin.
 
 ## API HTTP (lecture seule sauf `POST /api/refresh`, `PUT /api/assignments/{plug_id}` et `PUT /api/settings/prices`, `backend/app/adapters/inbound/http/routes.py`)
-`POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage et Eau chaude (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
+`POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage, Eau chaude et Météo (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
 `GET`/`PUT /api/settings/prices` (`{off_peak, peak}` en €/kWh, `null` = non renseigné, 400 hors de 0–10 €) ; `GET /api/plugs/energy?from&to` (kWh par prise et par jour, `off_peak_kwh`/`peak_kwh` nuls sans `OFF_PEAK_HOURS`).
 `GET /api/assignments` (`[{plug_id, appliance_id}]`) ; `PUT /api/assignments/{plug_id}` corps `{"appliance_id": "…" | null}` (null = dissocier), renvoie la liste à jour, 400 si prise ou appareil inconnu ou de mauvais type.
 `/api/health` (toujours 200, état dans le corps), `/api/equipment` (avec `first_seen`), `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
@@ -121,17 +122,20 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
 - Vite + React + TypeScript, TanStack Query (rafraîchissement 60 s), uPlot (courbes), SVG maison (colonnes énergie).
 - Navigation centrée sur la maison et la PAC (confort, eau chaude, consommation) ; le technique est replié.
   Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
-  Énergie (`/energie`, toujours visible, état vide explicite) · Appareils (`/appareils` = `Home`, puces vers
+  Énergie (`/energie`, toujours visible, état vide explicite) · Météo (`/meteo`) · Air (`/air`) · Appareils (`/appareils` = `Home`, puces vers
   `/appareils/:id` = `Appliance`) · Historique ; en pied : Système (`/systeme`, équipements et collecte) et Tablette.
   Réglages (`/reglages`, `pages/Settings`, pied de barre latérale et « Plus ») : prix du kWh (`components/PriceSettings`, aide « Atlantic facture en moyenne… » déduite des jours Atlantic, `lib/plugEnergy.ts`) et « Prises connectées » (`components/PlugSettings`, puissance en direct pour reconnaître chaque prise) ; sur la page d'un
   appareil associé, chiffre « Consommation » (W + Wh du jour) et graphique de puissance (`lib/plugs.ts`). Les prises (`smart_plug`) n'apparaissent ni dans Système
   ni dans le bandeau d'alerte (une prise hors ligne est grise, jamais rouge).
   Énergie : sélecteur de périmètre Pompe à chaleur / Prises / Tout (`components/PlugEnergy.tsx` : `PlugsEnergy`, `AllEnergy`) ; « Tout » compare PAC et prises sur les jours
   publiés par Atlantic et dit que ce n'est pas la consommation totale de la maison.
-  Air & météo (`/meteo`, `pages/Weather`) : entre Énergie et Appareils, visible seulement si la station est connectée (modules Netatmo
-  découverts) ; une couleur **par module**, stable (rang de découverte `first_seen`, `lib/weather.ts`) ; CO₂ : sain ≤ 800 ppm,
-  à aérer ≤ 1 500, confiné au-delà. Carte « Air & météo » sur Maison. Les modules météo n'alertent jamais (bandeau, Système).
-  Mobile : onglets Maison, Chauffage, Eau chaude, Énergie, Plus (`/plus` = `More` : météo, appareils, historique, système, tablette).
+  Météo (`/meteo`, `pages/Meteo`, toujours visible) : Aujourd'hui (24 prochaines heures), Demain, 7 jours (à droite en permanence dès 1100 px).
+  Lieu choisi sur l'appareil (`useWeatherPlace`, `components/PlacePicker`) : ma position (géolocalisation, HTTPS ou localhost ; refusée = maison), maison, commune par code postal.
+  Règle de la mesure (`lib/meteo.ts`) : à la maison (ou position refusée) le grand chiffre est la sonde Netatmo extérieure (en ligne, < 45 min) avec la prévision à côté ; ailleurs, Météo-France seul. Le widget `meteo.js` ouvre cette page.
+  Air (`/air`, `pages/Air`) : visible seulement si la station est connectée (modules Netatmo découverts) ; une couleur **par module**,
+  stable (rang de découverte `first_seen`, `lib/weather.ts`) ; CO₂ : sain ≤ 800 ppm, à aérer ≤ 1 500, confiné au-delà. Carte « Air & météo » sur Maison.
+  Les modules météo n'alertent jamais (bandeau, Système).
+  Mobile : onglets Maison, Chauffage, Eau chaude, Météo, Plus (`/plus` = `More` : énergie, air, appareils, historique, système, tablette).
   `/maison` redirige vers `/`.
   - Maison : salutation selon l'heure, `HouseScene` (coupe de la maison, ciel jour/nuit, phrase de résumé
     `lib/house.ts`, pastille « Tout fonctionne » via `useSystemState`, partagé avec le bandeau d'alerte), appareils à
@@ -151,7 +155,7 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   Un appareil hors ligne s'affiche en gris, jamais en rouge ; le bandeau d'état ne concerne que l'installation Atlantic.
 - Design system `src/ds/` (importé via `../ds`) : jetons `tokens.css` (couleurs clair/sombre, scène, polices Inter et
   Space Grotesk **embarquées** via `@fontsource-variable`, aucun appel externe), styles `ds.css`, composants `Status`,
-  `Surface`, `BigValue`, `SplitBar`, `ProgressRing`, `Gauge`, `MetricTile`, `HouseScene`, `DayTimeline`, calculs purs
+  `Surface`, `BigValue`, `SplitBar`, `ProgressRing`, `Gauge`, `MetricTile`, `HouseScene`, `DayTimeline`, `SkyHero`, `HourStrip`, `RangeRow`, calculs purs
   `geometry.ts`. Les écrans assemblent ces composants ; un nouveau motif visuel s'ajoute d'abord au DS et à `/design`.
   Tailles : téléphone < 700 px (scène simplifiée + tuiles), tablette 700–1100 px, desktop au-delà.
 - Règles de design (skill dataviz) :

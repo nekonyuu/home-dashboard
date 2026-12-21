@@ -692,7 +692,7 @@ def test_forecast_is_404_when_not_configured(client):
     assert client.get("/api/forecast").status_code == 404
 
 
-def test_forecast_gives_the_rain_summary_and_three_days(world):
+def test_forecast_gives_the_rain_summary_and_the_days(world):
     from datetime import date
 
     from app.adapters.outbound.fake import FakeForecastSource
@@ -710,7 +710,7 @@ def test_forecast_gives_the_rain_summary_and_three_days(world):
     )
     assert [s["level"] for s in body["rain"]["steps"]] == [1, 2, 3, 1]
     assert {s["duration"] for s in body["rain"]["steps"]} == {300}
-    assert [d["day"] for d in body["days"]] == ["2026-10-18", "2026-10-19", "2026-10-20"]
+    assert [d["day"] for d in body["days"]] == ["2026-10-18", "2026-10-19", "2026-10-20", "2026-10-21"]
     assert body["days"][0] == {
         "day": "2026-10-18",
         "t_min": 5.5,
@@ -718,6 +718,9 @@ def test_forecast_gives_the_rain_summary_and_three_days(world):
         "rain_mm": 0.4,
         "sky": "partly",
         "description": "Eclaircies",
+        "sunrise": None,
+        "sunset": None,
+        "uv": None,
     }
     assert body["days_updated_at"] == NOW.epoch - 600
     assert body["outdoor"] is None  # pas de prévision horaire fournie : un trou, pas 0 °C
@@ -725,9 +728,9 @@ def test_forecast_gives_the_rain_summary_and_three_days(world):
 
 def test_forecast_gives_the_forecast_temperature_of_the_current_hour(world):
     from app.adapters.outbound.fake import FakeForecastSource
-    from app.domain.forecast import DaysOutlook, HourTemperature
+    from app.domain.forecast import DaysOutlook, HourForecast
 
-    hours = (HourTemperature(NOW + -1200, 7.5), HourTemperature(NOW + 2400, 8.0))
+    hours = (HourForecast(NOW + -1200, 7.5), HourForecast(NOW + 2400, 8.0))
     c = _forecast_api(world, FakeForecastSource(None, DaysOutlook(NOW + -600, (), hours)))
     assert c.get("/api/forecast").json()["outdoor"] == {"temperature": 7.5, "at": NOW.epoch - 1200}
 
@@ -745,6 +748,8 @@ def test_forecast_is_200_and_empty_when_the_provider_is_down(world):
         "outdoor": None,
         "days": [],
         "days_updated_at": None,
+        "hours": [],
+        "at_home": True,
     }
 
 

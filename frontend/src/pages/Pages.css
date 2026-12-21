@@ -134,7 +134,7 @@
   }
 }
 
-/* ---------- Air & météo : pluie dans l'heure et prochains jours (Météo-France) ---------- */
+/* ---------- Météo : pluie dans l'heure (Météo-France) ---------- */
 .wx-rain {
   gap: 10px;
 }
@@ -211,70 +211,6 @@
   color: var(--text-3);
   font-weight: 500;
 }
-.wx-days {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.wx-day {
-  display: grid;
-  justify-items: start;
-  align-content: start;
-  gap: 4px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-.wx-day-name {
-  font-weight: 600;
-  text-transform: capitalize;
-}
-.wx-day-desc {
-  font-size: 13px;
-  color: var(--text-2);
-}
-.wx-day-temp {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-.wx-day-temp strong {
-  font-family: var(--font-display);
-  font-size: 26px;
-}
-.wx-day-min,
-.wx-day-rain {
-  font-size: 13px;
-  color: var(--text-2);
-}
-.wx-day-rain {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.wx-forecast {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
-}
-@media (max-width: 699px) {
-  .wx-forecast {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .wx-days {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .wx-day {
-    padding: 10px 8px;
-  }
-}
-
 /* ---------- Réglages : prises connectées et prix du kWh ---------- */
 .plug-hint {
   margin: 4px 0 12px;
@@ -483,4 +419,14 @@
   height: 1px;
   opacity: 0;
   font-size: 16px; /* iOS zoome sur les champs plus petits */
+}
+
+.wx-open {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
 }

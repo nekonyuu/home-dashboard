@@ -3,13 +3,11 @@ import { useMemo } from "react";
 import { Link } from "react-router-dom";
 
 import { useEquipment, useForecast, useLatest, useSeries } from "../api/hooks";
-import { DaysCard, RainCard } from "../components/ForecastCards";
 import { ChartCard } from "../components/charts";
 import { IconGauge, IconOutdoor, IconThermo, IconWeather } from "../components/icons";
 import { ErrorState, PageHeader, Segmented, TechDetails } from "../components/ui";
-import { useNow } from "../components/useNow";
 import { BigValue, Figure, Status, Surface, SurfaceHead, TopicHero } from "../ds";
-import { formatAge, formatNumberOnly } from "../lib/format";
+import { formatAge, formatClock, formatNumberOnly } from "../lib/format";
 import { indexLatest } from "../lib/latest";
 import type { ColoredSeries } from "../lib/palette";
 import { usePreset } from "../lib/usePreset";
@@ -111,11 +109,10 @@ const CHARTS: Chart[] = [
   { key: "p", metric: "pressure", title: "Pression atmosphérique", subtitle: "Niveau de la mer", indoorOnly: true },
 ];
 
-export function Weather() {
+export function Air() {
   const equipment = useEquipment();
   const latest = useLatest();
   const forecast = useForecast();
-  const now = useNow();
   const period = usePreset("24h");
   const modules = useMemo(() => weatherModules(equipment.data), [equipment.data]);
   const colors = useMemo(() => moduleColors(modules), [modules]);
@@ -138,9 +135,8 @@ export function Weather() {
       .sort((a, b) => modules.findIndex((m) => m.id === a.equipment) - modules.findIndex((m) => m.id === b.equipment));
 
   const pending = equipment.isPending || latest.isPending;
-  const fc = forecast.data ?? null; // nul tant qu'elles chargent
-  const showStation = pending || modules.length > 0;
-  const empty = !showStation && !forecast.isPending && !fc;
+  const rain = forecast.data?.rain ?? null; // pluie à la maison : pour dire si c'est le moment d'ouvrir
+  const empty = !pending && modules.length === 0;
   const rooms = readings.filter((r) => !r.outdoor && !r.offline);
   const out = readings.find((r) => r.outdoor && !r.offline && r.temperature !== null);
   const temps = rooms.map((r) => r.temperature).filter((t): t is number => t !== null);
@@ -157,32 +153,23 @@ export function Weather() {
   return (
     <>
       <PageHeader
-        title="Air & météo"
-        subtitle={
-          modules.length === 0 && fc
-            ? "Prévisions Météo-France : pluie dans l'heure et prochains jours"
-            : fc
-              ? "Station Netatmo et prévisions Météo-France"
-              : "Station Netatmo : dehors et dans chaque pièce"
-        }
+        title="Air"
+        subtitle="Station Netatmo : dehors et dans chaque pièce"
         actions={modules.length > 0 ? <Segmented label="Période" options={periods} value={period.id} onChange={period.setId} /> : undefined}
       />
-      {(equipment.isError || latest.isError || forecast.isError || curves.error) && (
-        <ErrorState error={equipment.error ?? latest.error ?? forecast.error ?? curves.error} />
-      )}
+      {(equipment.isError || latest.isError || curves.error) && <ErrorState error={equipment.error ?? latest.error ?? curves.error} />}
       <div className="stack topic-page">
         {empty ? (
           <div className="card empty-state">
             <IconWeather size={28} />
             <strong style={{ color: "var(--text-2)" }}>Aucune station météo connectée</strong>
             <span>
-              Renseignez NETATMO_CLIENT_ID, NETATMO_CLIENT_SECRET et NETATMO_REFRESH_TOKEN dans le fichier .env puis redémarrez. Les
-              prévisions Météo-France, elles, n'ont besoin que d'un lieu : choisissez-le dans les Réglages.
+              Renseignez NETATMO_CLIENT_ID, NETATMO_CLIENT_SECRET et NETATMO_REFRESH_TOKEN dans le fichier .env puis redémarrez. La page{" "}
+              <Link to="/meteo">Météo</Link>, elle, n'en a pas besoin.
             </span>
           </div>
         ) : (
           <>
-            {showStation && (
             <TopicHero
               tone="weather"
               sentence={pending ? "Lecture des mesures de la station…" : weatherSentence(readings)}
@@ -221,28 +208,14 @@ export function Weather() {
                 meta={base?.noise != null ? `bruit ${formatNumberOnly(base.noise, "dB")} dB` : undefined}
               />
             </TopicHero>
-            )}
 
-            {fc && !fc.place_known && (
-              <div className="card empty-state">
-                <IconWeather size={28} />
-                <strong style={{ color: "var(--text-2)" }}>Aucun lieu choisi pour les prévisions</strong>
-                <span>
-                  Choisissez le lieu de la maison par sa position ou son code postal dans les{" "}
-                  <Link to="/reglages">Réglages</Link>.
-                </span>
-              </div>
-            )}
+            <Link to="/meteo" className="card wx-open">
+              {rain?.state === "dry" && worst && worst !== "good"
+                ? `Sec jusqu'à ${formatClock(rain.covered_until)} : bon moment pour ouvrir`
+                : "Voir la météo"}
+              <span aria-hidden>›</span>
+            </Link>
 
-            {fc && fc.place_known && (
-              <div className="wx-forecast">
-                <RainCard rain={fc.rain} now={now} />
-                <DaysCard forecast={fc} now={now} />
-              </div>
-            )}
-
-            {showStation && (
-              <>
             <div className="wx-grid">
               {pending
                 ? [0, 1, 2].map((i) => <div key={i} className="card skeleton" style={{ minHeight: 190 }} />)
@@ -258,8 +231,6 @@ export function Weather() {
             })}
 
             <TechDetails hint="dernières mesures, batteries" rows={techRows} />
-              </>
-            )}
           </>
         )}
       </div>

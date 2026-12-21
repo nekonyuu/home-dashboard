@@ -82,7 +82,7 @@ export const api = {
   tariffSplit: (from: string, to: string) => get<TariffSplit>("/api/energy/tariff-split", { from, to }),
   energyPower: (day: string) => get<PowerDay>("/api/energy/power", { day }),
   schedule: () => get<Schedule>("/api/schedule"),
-  forecast: () => get<Forecast>("/api/forecast"),
+  forecast: (at?: { latitude: number; longitude: number }) => get<Forecast>("/api/forecast", { lat: at?.latitude, lon: at?.longitude }),
   homePlace: () => get<HomePlace>("/api/settings/home-place"),
   setHomePlace: (latitude: number, longitude: number, label: string) =>
     put<HomePlace>("/api/settings/home-place", { latitude, longitude, label }),

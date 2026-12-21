@@ -7,11 +7,14 @@ import {
   DayTimeline,
   Figure,
   Gauge,
+  HourStrip,
   HouseScene,
   LegendItem,
   MetricTile,
   ProgressRing,
+  RangeRow,
   SectionTitle,
+  SkyHero,
   SplitBar,
   Status,
   Surface,
@@ -185,6 +188,24 @@ export function DesignSystem() {
             }
           />
           <HouseScene night={false} summary="Exemple de jour : PAC à l'arrêt." label="Exemple de scène de jour" room={{ value: "19,8°", heating: false }} outdoor="11°" heatPump={{ active: false, label: "à l'arrêt" }} />
+        </Block>
+
+        <Block title="Météo" note="Bandeau du ciel, heure par heure (trou hachuré, vue tableau), jour sur une échelle commune.">
+          <SkyHero kicker="Exemple · Éclaircies" value="8°" source="Prévision" details="de 5° à 9°" sentence="Pluie de 14 h à 17 h." />
+          <HourStrip
+            title="Exemple"
+            columns={[
+              { key: "a", label: "12 h", icon: null, sky: "Couvert", temperature: 8, rain: 0 },
+              { key: "b", label: "13 h", icon: null, sky: "Pluie", temperature: 9, rain: 1.2 },
+              null,
+              { key: "c", label: "18 h", icon: null, sky: "Couvert", temperature: 7, rain: 0, night: true },
+            ]}
+          />
+          <Surface>
+            <RangeRow name="Demain" meta="sec" icon={null} min={3} max={10} scale={{ lo: 0, hi: 12 }}>
+              <span>Détail du jour</span>
+            </RangeRow>
+          </Surface>
         </Block>
 
         <Block title="Frise de la journée" note="Segments par activité, heures creuses en fond, trous hachurés, repère « maintenant », vue tableau.">

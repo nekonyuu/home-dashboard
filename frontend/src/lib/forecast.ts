@@ -92,7 +92,7 @@ export function rainChart(rain: ForecastRain, now: number): RainChart | null {
   return { bars, ticks, from, to };
 }
 
-const parisDay = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+export const parisDay = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 const weekday = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric" });
 
 /** « Aujourd'hui », « Demain », puis « mercredi 23 » ; ``day`` est un jour calendaire AAAA-MM-JJ. */

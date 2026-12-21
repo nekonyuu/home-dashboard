@@ -99,8 +99,8 @@ describe("dayLabel", () => {
 describe("hasForecastData", () => {
   it("est faux quand le fournisseur est muet", () => {
     expect(hasForecastData(null)).toBe(false);
-    expect(hasForecastData({ place_known: true, rain: null, days: [], days_updated_at: null })).toBe(false);
-    expect(hasForecastData({ place_known: true, rain: rain({}), days: [], days_updated_at: null })).toBe(true);
+    expect(hasForecastData({ place_known: true, rain: null, days: [], days_updated_at: null, hours: [], at_home: false })).toBe(false);
+    expect(hasForecastData({ place_known: true, rain: rain({}), days: [], days_updated_at: null, hours: [], at_home: false })).toBe(true);
   });
 });
 

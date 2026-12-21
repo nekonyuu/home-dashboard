@@ -24,7 +24,7 @@ import random
 import sys
 import tempfile
 from contextlib import asynccontextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -254,25 +254,44 @@ class DemoMeteoFranceClient:
             ("Éclaircies", 5.2, 11.0, 0.0),
             ("Très nuageux", 6.0, 9.4, 0.4),
             ("Pluie", 7.1, 9.0, 8.5),
+            ("Couvert", 4.3, 8.0, 0.2),
+            ("Ensoleillé", 1.0, 7.2, 0.0),
+            ("Ciel voilé", 0.4, 6.1, 0.0),
+            ("Éclaircies", 2.0, 8.3, 0.5),
         ]
         days = []
         for i, (desc, tmin, tmax, mm) in enumerate(kinds):
-            midnight = datetime(*(today.fromordinal(today.toordinal() + i)).timetuple()[:3], tzinfo=ZoneInfo("UTC"))
+            day = today + timedelta(days=i)
+            midnight = int(datetime(day.year, day.month, day.day, tzinfo=ZoneInfo("UTC")).timestamp())
             days.append(
                 {
-                    "dt": int(midnight.timestamp()),
+                    "dt": midnight,
                     "T": {"min": tmin, "max": tmax, "sea": None},
                     "precipitation": {"24h": mm},
                     "weather12H": {"icon": "p1", "desc": desc},
+                    "sun": {"rise": midnight + 7 * 3600 + 2400, "set": midnight + 16 * 3600 + 300},
+                    "uv": 1,
                 }
             )
-        # Températures horaires SYNTHÉTIQUES ; ailleurs qu'à la maison, 3 °C de moins (pour voir la différence).
+        # Heures SYNTHÉTIQUES ; ailleurs qu'à la maison, 3 °C de moins (pour voir la différence).
         at_home = (round(latitude, 2), round(longitude, 2)) == self.HOME
         first = (self._now // 3600) * 3600
-        hours = [
-            {"dt": first + h * 3600, "T": {"value": round(8.4 + 0.3 * h - (0 if at_home else 3.0), 1), "windchill": 6.0}}
-            for h in range(24)
-        ]
+        hours = []
+        for h in range(48):
+            local = datetime.fromtimestamp(first + h * 3600, PARIS)
+            temp = round(8.0 + 2.5 * math.sin((local.hour - 9) / 24 * 2 * math.pi) - (0 if at_home else 3.0), 1)
+            wet = 2 <= h <= 5 or 30 <= h <= 32
+            desc = "Averses faibles" if wet else ["Éclaircies", "Couvert", "Très nuageux"][(h // 5) % 3]
+            hours.append(
+                {
+                    "dt": first + h * 3600,
+                    "T": {"value": temp, "windchill": round(temp - 2.4, 1)},
+                    "humidity": 82 + (h % 5) * 2,
+                    "wind": {"speed": 4 + h % 3, "direction": 225},
+                    "rain": {"1h": [0.4, 1.1, 0.6, 0.2][h % 4] if wet else 0},
+                    "weather": {"desc": desc},
+                }
+            )
         return {"updated_on": self._now - 600, "daily_forecast": days, "forecast": hours}
 
 
