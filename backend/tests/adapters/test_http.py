@@ -665,6 +665,8 @@ def test_plug_energy_lists_days_per_plug(home, world):
             "unassigned_kwh": 0.0,
         }
     ]
+    [hours] = home.get("/api/plugs/energy/hourly", params={"day": "2026-10-17"}).json()
+    assert (hours["plug_id"], hours["hours_kwh"][2], sum(hours["hours_kwh"])) == ("plug_a", 0.12, 0.12)
 
 
 def test_plug_energy_rejects_a_bad_period(client):

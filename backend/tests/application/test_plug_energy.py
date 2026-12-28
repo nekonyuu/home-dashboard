@@ -11,7 +11,7 @@ from app.adapters.outbound.fake import (
     InMemorySettingsRepository,
 )
 from app.adapters.outbound.system import FixedClock
-from app.application.usecases.plug_energy import ENERGY_DAY, GetPlugEnergy
+from app.application.usecases.plug_energy import ENERGY_DAY, POWER, GetPlugEnergy
 from app.application.usecases.prices import GetTariffPrices, SetTariffPrices
 from app.domain.errors import InvalidSetting
 from app.domain.model import Equipment, TariffPrices
@@ -26,12 +26,13 @@ DAY = date(2026, 10, 17)
 OFF_PEAK = (TimeWindow(60, 360),)
 
 
-async def build(*points, windows=OFF_PEAK):
+async def build(*points, windows=OFF_PEAK, polls=()):
     equipment, measurements = InMemoryEquipmentRepository(), InMemoryMeasurementRepository()
     await equipment.upsert(
         [Equipment(PLUG, "Prise", "smart_plug"), Equipment(EquipmentId("fridge"), "Frigo", "fridge")]
     )
     await measurements.append([m(t, v, eq=PLUG, key=ENERGY_DAY) for t, v in points])
+    await measurements.append([m(t, 0, eq=PLUG, key=POWER) for t in polls])
     return GetPlugEnergy(
         equipment=equipment, measurements=measurements, off_peak=windows, clock=FixedClock(paris(2026, 10, 18, 12))
     )
@@ -68,6 +69,30 @@ async def test_only_plugs_are_reported_and_days_are_independent():
     )
     days = await usecase.run(date(2026, 10, 16), DAY)
     assert [(d.day.day, d.wh) for d in days] == [(16, 500), (17, 30)]  # la remise à zéro de minuit n'est pas un delta
+
+
+async def test_hourly_energy_follows_the_counter():
+    usecase = await build(
+        (paris(2026, 10, 17, 10).epoch, 0),
+        (paris(2026, 10, 17, 10, 30).epoch, 40),
+        (paris(2026, 10, 17, 11, 30).epoch, 100),
+    )
+    [plug] = await usecase.hourly(DAY)
+    assert (plug.wh[10], plug.wh[11], sum(plug.wh), plug.unassigned_wh) == (70, 30, 100, 0)
+
+
+async def test_after_idle_hours_the_last_poll_dates_the_first_increase():
+    # veille depuis minuit, prise interrogée à 13:55 sans changement : les 80 Wh datent d'après
+    usecase = await build((paris(2026, 10, 17, 14, 5).epoch, 80), polls=(paris(2026, 10, 17, 13, 55).epoch,))
+    [plug] = await usecase.hourly(DAY)
+    assert (plug.wh[13], plug.wh[14], plug.unassigned_wh) == (40, 40, 0)
+
+
+async def test_without_a_poll_the_increase_is_left_out_of_the_hours():
+    # la seule interrogation est celle qui a rapporté le changement
+    usecase = await build((paris(2026, 10, 17, 14, 5).epoch, 80), polls=(paris(2026, 10, 17, 14, 5).epoch,))
+    [plug] = await usecase.hourly(DAY)
+    assert sum(plug.wh) == 0 and plug.unassigned_wh == 80
 
 
 async def test_prices_are_validated_and_clearable():

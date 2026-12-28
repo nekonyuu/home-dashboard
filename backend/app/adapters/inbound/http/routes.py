@@ -31,6 +31,7 @@ from app.adapters.inbound.http.schemas import (
     OutdoorOut,
     OverrideOut,
     PlugEnergyDayOut,
+    PlugEnergyHoursOut,
     PointOut,
     PollerOut,
     PowerIntervalOut,
@@ -518,6 +519,23 @@ async def plug_energy(
             unassigned_kwh=round(d.unassigned_wh / 1000, 3),
         )
         for d in await a.get_plug_energy.run(since, until)
+    ]
+
+
+@router.get("/plugs/energy/hourly", response_model=list[PlugEnergyHoursOut])
+async def plug_energy_hourly(a: Api, day: str | None = None) -> list[PlugEnergyHoursOut]:
+    """Énergie de chaque prise heure par heure (kWh) sur une journée (heure de Paris)."""
+    today = datetime.fromtimestamp(a.clock.now().epoch, PARIS).date()
+    wanted = parse_day(day, "day", today)
+    if wanted > today:
+        raise bad_request("« day » ne peut pas être dans le futur")
+    return [
+        PlugEnergyHoursOut(
+            plug_id=str(p.plug_id),
+            hours_kwh=[round(wh / 1000, 4) for wh in p.wh],
+            unassigned_kwh=round(p.unassigned_wh / 1000, 4),
+        )
+        for p in await a.get_plug_energy.hourly(wanted)
     ]
 
 

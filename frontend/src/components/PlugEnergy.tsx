@@ -1,9 +1,10 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { useAssignments, useEnergy, useEquipment, useLatest, usePlugEnergy, usePrices } from "../api/hooks";
+import { useAssignments, useEnergy, useEquipment, useLatest, usePlugEnergy, usePlugHours, usePrices } from "../api/hooks";
 import type { EnergyDay, Equipment, PlugEnergyDay, Prices } from "../api/types";
 import { type Column, ColumnChart } from "./ColumnChart";
+import { DayPicker } from "./DayPicker";
 import { IconArrowDown, IconArrowUp, IconChart, IconTable } from "./icons";
 import { ErrorState, Segmented } from "./ui";
 import { Figure, LegendItem, Surface, SurfaceHead, SplitBar, TopicHero } from "../ds";
@@ -86,14 +87,14 @@ function dayColumn(day: string, segments: { key: string; label: string; color: s
   return { key: day, label: day.slice(8, 10) + "/" + day.slice(5, 7), title: formatDay(day), segments };
 }
 
-function DailyTable({ columns, unit }: { columns: Column[]; unit: string }) {
+function DailyTable({ columns, unit, head = "Jour" }: { columns: Column[]; unit: string; head?: string }) {
   const heads = columns[0]?.segments ?? [];
   return (
     <div className="table-wrap" style={{ maxHeight: 340, overflowY: "auto" }}>
       <table className="table">
         <thead>
           <tr>
-            <th>Jour</th>
+            <th>{head}</th>
             {heads.map((s) => (
               <th key={s.key} className="num">
                 {s.label} ({unit})
@@ -103,7 +104,7 @@ function DailyTable({ columns, unit }: { columns: Column[]; unit: string }) {
           </tr>
         </thead>
         <tbody>
-          {[...columns].reverse().map((col) => (
+          {(head === "Jour" ? [...columns].reverse() : columns).map((col) => (
             <tr key={col.key}>
               <td>{col.title}</td>
               {col.segments.map((s) => (
@@ -177,6 +178,74 @@ function DailyChart({
           </LegendItem>
         ))}
       </div>
+    </Surface>
+  );
+}
+
+/** Énergie heure par heure d'une journée, en Wh, un appareil par couleur. */
+function HourlyCard({ plugs, today }: { plugs: PlugInfo[]; today: string }) {
+  const [day, setDay] = useState(today);
+  const [asTable, setAsTable] = useState(false);
+  const { data, isPending, error } = usePlugHours(day);
+  const columns: Column[] = Array.from({ length: 24 }, (_, h) => ({
+    key: String(h),
+    label: `${h} h`,
+    title: `De ${h} h à ${h + 1} h`,
+    segments: plugs.map((p) => ({
+      key: p.id,
+      label: p.name,
+      color: p.color,
+      value: (data?.find((d) => d.plug_id === p.id)?.hours_kwh[h] ?? 0) * 1000,
+    })),
+  }));
+  const empty = columns.every((c) => c.segments.every((s) => s.value === 0));
+  const unassigned = (data ?? []).reduce((a, d) => a + d.unassigned_kwh, 0);
+  return (
+    <Surface className="energy-daily">
+      <SurfaceHead
+        title={
+          <span className="energy-title">
+            Consommation par heure
+            <small>Un appareil par couleur, empilés</small>
+          </span>
+        }
+        aside={
+          <button
+            type="button"
+            className="btn icon"
+            onClick={() => setAsTable((v) => !v)}
+            aria-label={asTable ? "Afficher le graphique" : "Afficher le tableau"}
+          >
+            {asTable ? <IconChart /> : <IconTable />}
+          </button>
+        }
+      />
+      <div className="energy-toolbar">
+        <DayPicker day={day} onChange={setDay} />
+      </div>
+      {error ? (
+        <ErrorState error={error} />
+      ) : isPending ? (
+        <div className="skeleton" style={{ height: 240 }} />
+      ) : empty ? (
+        <div className="chart-empty">{unassigned > 0 ? "Consommation impossible à placer dans les heures" : "Aucune consommation ce jour-là"}</div>
+      ) : asTable ? (
+        <DailyTable columns={columns} unit="Wh" head="Heure" />
+      ) : (
+        <ColumnChart columns={columns} unit="Wh" label="Consommation par heure" />
+      )}
+      <div className="ds-legend">
+        {plugs.map((p) => (
+          <LegendItem key={p.id} color={p.color}>
+            {p.name}
+          </LegendItem>
+        ))}
+      </div>
+      {unassigned >= 0.001 && (
+        <p className="note">
+          {formatNumber(unassigned * 1000, "Wh")} non placés dans une heure (relevés trop espacés).
+        </p>
+      )}
     </Surface>
   );
 }
@@ -283,6 +352,8 @@ export function PlugsEnergy() {
           loading={pending}
         />
       </TopicHero>
+
+      <HourlyCard plugs={plugs} today={today} />
 
       <DailyChart
         title="Consommation journalière des prises"

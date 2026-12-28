@@ -119,6 +119,13 @@ export interface PlugEnergyDay {
   unassigned_kwh: number;
 }
 
+export interface PlugEnergyHours {
+  plug_id: string;
+  /** 24 heures locales (Paris). */
+  hours_kwh: number[];
+  unassigned_kwh: number;
+}
+
 export interface TariffSplit {
   off_peak_hours: string[];
   days: { day: string; off_peak_kwh: number; peak_kwh: number; unassigned_kwh: number; covered_seconds: number }[];

@@ -227,6 +227,13 @@ class PlugEnergyDayOut(BaseModel):
     unassigned_kwh: float
 
 
+class PlugEnergyHoursOut(BaseModel):
+    plug_id: str
+    # 24 heures locales (Paris)
+    hours_kwh: list[float]
+    unassigned_kwh: float
+
+
 class AssignmentOut(BaseModel):
     plug_id: str
     appliance_id: str
