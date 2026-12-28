@@ -1,4 +1,4 @@
-import type { FoundPlace, HomePlace, Forecast, Assignment, PlugEnergyDay, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
+import type { FoundPlace, HomePlace, Forecast, Assignment, PlugEnergyDay, PlugEnergyHours, Prices, BucketSize, Cycle, EnergyDay, PowerDay, Equipment, Gap, Health, Latest, Schedule, Series, TariffSplit } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -90,6 +90,7 @@ export const api = {
   searchPlaces: (postalCode: string) => get<FoundPlace[]>("/api/places/search", { postal_code: postalCode }),
   locatePlace: (lat: number, lon: number) => get<FoundPlace>("/api/places/locate", { lat, lon }),
   plugEnergy: (from: string, to: string) => get<PlugEnergyDay[]>("/api/plugs/energy", { from, to }),
+  plugEnergyHourly: (day: string) => get<PlugEnergyHours[]>("/api/plugs/energy/hourly", { day }),
   prices: () => get<Prices>("/api/settings/prices"),
   setPrices: (prices: Prices) => put<Prices>("/api/settings/prices", prices),
   assignments: () => get<Assignment[]>("/api/assignments"),

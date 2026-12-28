@@ -28,7 +28,7 @@ function niceMax(v: number): number {
 }
 
 /** Colonnes empilées : <= 24 px, sommet arrondi 4 px, base carrée, axe Y unique. */
-export function ColumnChart({ columns, unit, height = 240 }: { columns: Column[]; unit: string; height?: number }) {
+export function ColumnChart({ columns, unit, height = 240, label = "Consommation journalière" }: { columns: Column[]; unit: string; height?: number; label?: string }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(600);
   const [hover, setHover] = useState<number | null>(null);
@@ -74,7 +74,7 @@ export function ColumnChart({ columns, unit, height = 240 }: { columns: Column[]
 
   return (
     <div ref={wrap} className="chart-box">
-      <svg ref={svg} className="columns" width={width} height={height} role="img" aria-label="Consommation journalière">
+      <svg ref={svg} className="columns" width={width} height={height} role="img" aria-label={label}>
         {ticks.map((t) => (
           <g key={t}>
             <line className="grid-line" x1={PAD.left} x2={width - PAD.right} y1={y(t)} y2={y(t)} />

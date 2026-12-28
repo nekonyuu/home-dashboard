@@ -85,6 +85,9 @@ export const useSchedule = () => useQuery({ queryKey: ["schedule"], queryFn: api
 export const usePlugEnergy = (from: string, to: string) =>
   useQuery({ queryKey: ["plug-energy", from, to], queryFn: () => api.plugEnergy(from, to) });
 
+export const usePlugHours = (day: string) =>
+  useQuery({ queryKey: ["plug-energy-hourly", day], queryFn: () => api.plugEnergyHourly(day), placeholderData: keepPreviousData });
+
 export const usePrices = () => useQuery({ queryKey: ["prices"], queryFn: api.prices });
 
 /** Enregistre les prix du kWh (`null` efface un prix) ; la réponse est la valeur enregistrée. */

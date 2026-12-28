@@ -76,7 +76,8 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).
 - Énergie des prises : `GetPlugEnergy` (`usecases/plug_energy.py`) répartit HC/HP le compteur `energy_day` de chaque prise, jour par jour, avec un zéro à minuit
-  (remise à zéro du matériel) via `TariffSplitter` ; intervalle trop long = `unassigned_kwh`, jamais chiffré. Rien n'est stocké.
+  (remise à zéro du matériel) via `TariffSplitter` ; intervalle trop long = `unassigned_kwh`, jamais chiffré. Après une veille, la dernière interrogation
+  réussie (point `power`) sans changement du compteur date le delta suivant. `hourly(day)` donne les 24 heures d'une journée (graphique « par heure » du périmètre Prises). Rien n'est stocké.
 - Association prise ↔ appareil (réglage de l'utilisateur, `PLUG_APPLIANCE_KINDS` = lave-linge et lave-vaisselle) : table `plug_assignment`
   (une prise par appareil, un appareil par prise, associer remplace), port `AssignmentRepository`, cas d'usage `GetAssignments`/`SetAssignment`
   (`usecases/assignments.py`). Seule écriture de l'API avec `POST /api/refresh`.
@@ -114,7 +115,7 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 
 ## API HTTP (lecture seule sauf `POST /api/refresh`, `PUT /api/assignments/{plug_id}` et `PUT /api/settings/prices`, `backend/app/adapters/inbound/http/routes.py`)
 `POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage, Eau chaude et Météo (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
-`GET`/`PUT /api/settings/prices` (`{off_peak, peak}` en €/kWh, `null` = non renseigné, 400 hors de 0–10 €) ; `GET /api/plugs/energy?from&to` (kWh par prise et par jour, `off_peak_kwh`/`peak_kwh` nuls sans `OFF_PEAK_HOURS`).
+`GET`/`PUT /api/settings/prices` (`{off_peak, peak}` en €/kWh, `null` = non renseigné, 400 hors de 0–10 €) ; `GET /api/plugs/energy?from&to` (kWh par prise et par jour, `off_peak_kwh`/`peak_kwh` nuls sans `OFF_PEAK_HOURS`) ; `GET /api/plugs/energy/hourly?day=` (24 valeurs par prise et `unassigned_kwh`).
 `GET /api/assignments` (`[{plug_id, appliance_id}]`) ; `PUT /api/assignments/{plug_id}` corps `{"appliance_id": "…" | null}` (null = dissocier), renvoie la liste à jour, 400 si prise ou appareil inconnu ou de mauvais type.
 `/api/health` (toujours 200, état dans le corps), `/api/equipment` (avec `first_seen`), `/api/latest`, `/api/series` (bucket 5m/1h/1d auto),
 `/api/gaps`, `/api/energy`, `/api/energy/tariff-split` (404 si `OFF_PEAK_HOURS=off`), `/api/energy/power?day=` (puissance moyenne par intervalle de relevé, dérivée des compteurs 57/59 : `PowerDeriver`, rien n'est stocké ; intervalle > 1 h avec énergie = `watts` nul, jamais réparti), `/api/cycles`, `/api/schedule` (programme hebdo de `room_1`, 404 tant qu'il n'est pas reçu). Instants en secondes epoch UTC ; libellés et unités viennent de `MetricCatalog`, le front ne voit
