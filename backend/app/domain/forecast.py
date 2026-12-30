@@ -187,11 +187,15 @@ def hour_at(hours: tuple[HourForecast, ...], now: Instant) -> HourForecast | Non
 
 @dataclass(frozen=True, slots=True)
 class FoundPlace:
-    """Une commune trouvée par code postal ou par position : son nom, ses codes postaux et son centre."""
+    """Un lieu trouvé par code postal, position ou adresse : sa commune, ses codes postaux et un point.
+
+    ``place`` est le centre de la commune, ou le point de l'adresse quand ``address`` est renseignée.
+    """
 
     name: str
     postal_codes: tuple[str, ...]
     place: Place
+    address: str | None = None  # libellé de l'adresse trouvée, pour la reconnaître ; jamais enregistré
 
 
 @dataclass(frozen=True, slots=True)

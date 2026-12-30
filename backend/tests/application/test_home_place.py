@@ -53,6 +53,16 @@ async def test_find_by_postal_code_checks_the_format_before_calling_the_director
             await uc.by_postal_code(bad)
 
 
+async def test_find_by_address_normalizes_and_bounds_the_query():
+    home = FoundPlace("Ville-Test", ("12345",), Place.of(48.81, 2.45), "1 Rue du Test 12345 Ville-Test")
+    uc = FindPlaces(FakePlaceFinder(addresses=[home]))
+    assert await uc.by_address("  1   rue du test ") == [home]
+    assert await uc.by_address("nulle part") == []
+    for bad in ("", "ab", "  a  ", "-rue", "x" * 201):
+        with pytest.raises(InvalidSetting):
+            await uc.by_address(bad)
+
+
 async def test_find_at_a_position_and_directory_failures_propagate():
     finder = FakePlaceFinder({"12345": [VILLE]})
     uc = FindPlaces(finder)

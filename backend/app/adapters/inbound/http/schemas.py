@@ -319,8 +319,15 @@ class HomePlaceIn(BaseModel):
     label: str
 
 
+class AddressSearchIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    query: str
+
+
 class FoundPlaceOut(BaseModel):
     name: str
     postal_codes: list[str]
     latitude: float
     longitude: float
+    address: str | None = None  # libellé trouvé (recherche par adresse)

@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.adapters.inbound.http.deps import HttpApi, api
 from app.adapters.inbound.http.schemas import (
+    AddressSearchIn,
     AssignmentIn,
     AssignmentOut,
     CycleOut,
@@ -580,7 +581,11 @@ async def assign(plug_id: str, body: AssignmentIn, a: Api) -> list[AssignmentOut
 
 def found_out(f: FoundPlace) -> FoundPlaceOut:
     return FoundPlaceOut(
-        name=f.name, postal_codes=list(f.postal_codes), latitude=f.place.latitude, longitude=f.place.longitude
+        name=f.name,
+        postal_codes=list(f.postal_codes),
+        latitude=f.place.latitude,
+        longitude=f.place.longitude,
+        address=f.address,
     )
 
 
@@ -625,6 +630,22 @@ async def search_places(a: Api, postal_code: Annotated[str, Query(min_length=1, 
         raise bad_request(str(exc)) from None
     except ProviderError:
         raise HTTPException(status_code=502, detail="annuaire des communes injoignable") from None
+
+
+@router.post("/places/address", response_model=list[FoundPlaceOut])
+async def search_address(body: AddressSearchIn, a: Api) -> list[FoundPlaceOut]:
+    """Adresses proches de la saisie (Géoplateforme). En POST : l'adresse reste hors des journaux d'accès.
+
+    N'écrit rien. 400 si la saisie est trop courte ou trop longue, 502 si l'annuaire est injoignable.
+    """
+    if a.find_places is None:
+        raise HTTPException(status_code=404, detail="prévisions non branchées")
+    try:
+        return [found_out(f) for f in await a.find_places.by_address(body.query)]
+    except InvalidSetting as exc:
+        raise bad_request(str(exc)) from None
+    except ProviderError:
+        raise HTTPException(status_code=502, detail="annuaire des adresses injoignable") from None
 
 
 @router.get("/places/locate", response_model=FoundPlaceOut)

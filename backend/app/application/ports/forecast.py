@@ -20,10 +20,14 @@ class ForecastSource(Protocol):
 
 
 class PlaceFinder(Protocol):
-    """Trouve des communes (annuaire officiel). Lève uniquement des ``ProviderError``."""
+    """Trouve des communes et des adresses (annuaires officiels). Lève uniquement des ``ProviderError``."""
 
     async def by_postal_code(self, postal_code: str) -> list[FoundPlace]:
         """Communes d'un code postal (plusieurs possibles), vide si le code n'existe pas."""
+        ...
+
+    async def by_address(self, query: str) -> list[FoundPlace]:
+        """Adresses qui ressemblent à la saisie, la plus probable d'abord ; vide si aucune."""
         ...
 
     async def at(self, place: Place) -> FoundPlace | None:

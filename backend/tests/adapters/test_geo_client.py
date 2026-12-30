@@ -25,6 +25,7 @@ class Fake:
     def app(self):
         app = web.Application()
         app.router.add_get("/communes", self.reply)
+        app.router.add_get("/search", self.reply)
         return app
 
     async def reply(self, request):
@@ -38,7 +39,8 @@ async def env():
     server = TestServer(fake.app())
     await server.start_server()
     async with aiohttp.ClientSession() as session:
-        yield fake, GeoClient(session, base_url=str(server.make_url("")))
+        url = str(server.make_url(""))
+        yield fake, GeoClient(session, base_url=url, address_url=url)
     await server.close()
 
 
@@ -78,3 +80,29 @@ async def test_errors_are_provider_unavailable_without_the_url(env, status, body
     with pytest.raises(ProviderUnavailable) as exc:
         await client.by_postal_code("12345")
     assert "12345" not in str(exc.value) and "http" not in str(exc.value)
+
+
+ADDRESS = {
+    "type": "Feature",
+    "geometry": {"type": "Point", "coordinates": [2.3456, 46.1234]},
+    "properties": {"label": "1 Rue du Test 12345 Ville-Test", "city": "Ville-Test", "postcode": "12345"},
+}
+
+
+async def test_address_gives_its_point_and_commune(env):
+    fake, client = env
+    fake.body = {"features": [{"geometry": ADDRESS["geometry"]}, {"properties": ADDRESS["properties"]}, ADDRESS]}
+    found = await client.by_address("1 rue du test")
+    assert [(f.name, f.postal_codes, f.place, f.address) for f in found] == [
+        ("Ville-Test", ("12345",), Place(46.12, 2.35), "1 Rue du Test 12345 Ville-Test")
+    ]
+    assert fake.queries[0] == {"q": "1 rue du test", "index": "address", "limit": "5"}
+
+
+@pytest.mark.parametrize("status, body", [(500, {}), (400, {"code": 400}), (200, [])])
+async def test_address_errors_never_carry_the_query(env, status, body):
+    fake, client = env
+    fake.status, fake.body = status, body
+    with pytest.raises(ProviderUnavailable) as exc:
+        await client.by_address("1 rue secrète")
+    assert "secr" not in str(exc.value) and "http" not in str(exc.value)

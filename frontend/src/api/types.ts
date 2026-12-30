@@ -217,10 +217,11 @@ export interface HomePlace {
   label: string | null; // nul tant qu'aucun lieu n'est choisi
 }
 
-/** Une commune trouvée par code postal ou par position. */
+/** Un lieu trouvé par code postal, position ou adresse. */
 export interface FoundPlace {
   name: string;
   postal_codes: string[];
+  address?: string | null; // recherche par adresse : libellé trouvé, jamais enregistré
   latitude: number;
   longitude: number;
 }
