@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api } from "../api/client";
 import { useHomePlace, useSetHomePlace } from "../api/hooks";
 import type { FoundPlace } from "../api/types";
-import { geolocationAvailable, geolocationError, isPostalCode, placeLabel } from "../lib/homePlace";
+import { geolocationAvailable, geolocationError, isPlaceQuery, isPostalCode, placeLabel } from "../lib/homePlace";
 import { Card, ErrorState } from "./ui";
 
 /** Une proposition : la commune, et le point à enregistrer (son centre, ou la position exacte du navigateur). */
@@ -15,14 +15,15 @@ interface Candidate {
 }
 
 /**
- * Lieu de la maison (page Réglages) pour la pluie dans l'heure et les prévisions : la position du navigateur, ou un code
- * postal. Rien n'est enregistré avant que l'on valide une commune. Le code postal ou la position est envoyé à l'annuaire
- * officiel des communes (geo.api.gouv.fr) le temps de la recherche ; le serveur ne garde que le nom et un point arrondi à 1 km.
+ * Lieu de la maison (page Réglages) pour la pluie dans l'heure et les prévisions : la position du navigateur, une adresse
+ * ou un code postal. Rien n'est enregistré avant que l'on valide un résultat. La saisie ou la position est envoyée à un
+ * annuaire officiel (IGN pour l'adresse, geo.api.gouv.fr pour la commune) le temps de la recherche ; le serveur ne garde
+ * que le nom de la commune et un point arrondi à 1 km, jamais l'adresse.
  */
 export function HomePlaceSettings() {
   const home = useHomePlace();
   const { save, reset } = useSetHomePlace();
-  const [postal, setPostal] = useState("");
+  const [query, setQuery] = useState("");
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [searching, setSearching] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -38,13 +39,14 @@ export function HomePlaceSettings() {
     setCandidates(null);
   };
 
-  const searchByPostal = async () => {
+  const search = async () => {
     clear();
     setSearching(true);
     try {
-      const code = postal.trim();
-      const found = await api.searchPlaces(code);
-      if (found.length === 0) setProblem(`Aucune commune pour le code postal ${code}.`);
+      const text = query.trim();
+      const code = isPostalCode(text) ? text : undefined;
+      const found = code ? await api.searchPlaces(code) : await api.searchAddress(text);
+      if (found.length === 0) setProblem(code ? `Aucune commune pour le code postal ${code}.` : "Aucune adresse trouvée.");
       setCandidates(found.map((f) => ({ found: f, latitude: f.latitude, longitude: f.longitude, label: placeLabel(f, code) })));
     } catch (e) {
       setProblem(e instanceof Error ? e.message : "Recherche impossible");
@@ -87,7 +89,7 @@ export function HomePlaceSettings() {
       {
         onSuccess: () => {
           setCandidates(null);
-          setPostal("");
+          setQuery("");
           setSaved(true);
         },
       },
@@ -114,36 +116,34 @@ export function HomePlaceSettings() {
               Utiliser ma position
             </button>
             <form
-              className="home-place-postal"
+              className="home-place-search"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (isPostalCode(postal)) void searchByPostal();
+                if (isPlaceQuery(query)) void search();
               }}
             >
-              <label htmlFor="home-postal" className="sr-only">
-                Code postal
+              <label htmlFor="home-query" className="sr-only">
+                Adresse ou code postal
               </label>
               <input
-                id="home-postal"
-                inputMode="numeric"
-                autoComplete="postal-code"
-                maxLength={5}
-                placeholder="Code postal"
-                value={postal}
-                aria-invalid={postal !== "" && !isPostalCode(postal)}
+                id="home-query"
+                autoComplete="street-address"
+                maxLength={200}
+                placeholder="Adresse ou code postal"
+                value={query}
                 onChange={(e) => {
-                  setPostal(e.target.value.replace(/\D/g, ""));
+                  setQuery(e.target.value);
                   clear();
                 }}
               />
-              <button type="submit" className="btn" disabled={!isPostalCode(postal) || searching}>
+              <button type="submit" className="btn" disabled={!isPlaceQuery(query) || searching}>
                 Chercher
               </button>
             </form>
           </div>
           {!canLocate && (
             <p className="meta">
-              La position du navigateur n'est proposée qu'en HTTPS (ou depuis localhost) : ici, saisissez le code postal.
+              La position du navigateur n'est proposée qu'en HTTPS (ou depuis localhost) : ici, saisissez une adresse ou un code postal.
             </p>
           )}
 
@@ -152,10 +152,12 @@ export function HomePlaceSettings() {
           {candidates && candidates.length > 0 && (
             <ul className="home-place-results">
               {candidates.map((c) => (
-                <li key={`${c.found.name}-${c.latitude}`}>
+                <li key={`${c.found.address ?? c.found.name}-${c.latitude}-${c.longitude}`}>
                   <span>
-                    <strong>{c.found.name}</strong>
-                    {c.found.postal_codes.length > 0 && <span className="meta"> · {c.found.postal_codes.join(", ")}</span>}
+                    <strong>{c.found.address ?? c.found.name}</strong>
+                    {!c.found.address && c.found.postal_codes.length > 0 && (
+                      <span className="meta"> · {c.found.postal_codes.join(", ")}</span>
+                    )}
                   </span>
                   <button type="button" className="btn" disabled={save.isPending} onClick={() => choose(c)}>
                     Utiliser ce lieu
@@ -176,8 +178,8 @@ export function HomePlaceSettings() {
           )}
           {reset.isError && <ErrorState error={reset.error} />}
           <p className="plug-hint">
-            Le code postal ou la position est envoyé à l'annuaire officiel des communes (geo.api.gouv.fr) le temps de la
-            recherche. Le dashboard ne garde que le nom du lieu et un point arrondi à 1 km. Le widget iPhone, lui, peut utiliser
+            L'adresse, le code postal ou la position est envoyé à un annuaire officiel (IGN ou geo.api.gouv.fr) le temps de
+            la recherche. Le dashboard ne garde que le nom de la commune et un point arrondi à 1 km, jamais l'adresse. Le widget iPhone, lui, peut utiliser
             la position du téléphone (paramètre <code>tel</code>).
           </p>
         </div>

@@ -26,14 +26,21 @@ async function get<T>(path: string, params: Record<string, string | number | und
   return res.json() as Promise<T>;
 }
 
-async function post<T>(path: string): Promise<T> {
+async function post<T>(path: string, body?: unknown): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: { Accept: "application/json" } });
+    res = await fetch(path, {
+      method: "POST",
+      headers: { Accept: "application/json", ...(body !== undefined && { "Content-Type": "application/json" }) },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError(0, "Serveur injoignable");
   }
-  if (!res.ok) throw new ApiError(res.status, `Erreur HTTP ${res.status}`);
+  if (!res.ok) {
+    const detail = await res.json().catch(() => null);
+    throw new ApiError(res.status, detail?.detail ?? `Erreur HTTP ${res.status}`);
+  }
   return res.json() as Promise<T>;
 }
 
@@ -88,6 +95,8 @@ export const api = {
     put<HomePlace>("/api/settings/home-place", { latitude, longitude, label }),
   resetHomePlace: () => del<HomePlace>("/api/settings/home-place"),
   searchPlaces: (postalCode: string) => get<FoundPlace[]>("/api/places/search", { postal_code: postalCode }),
+  // En POST : l'adresse saisie reste hors des journaux d'accès.
+  searchAddress: (query: string) => post<FoundPlace[]>("/api/places/address", { query }),
   locatePlace: (lat: number, lon: number) => get<FoundPlace>("/api/places/locate", { lat, lon }),
   plugEnergy: (from: string, to: string) => get<PlugEnergyDay[]>("/api/plugs/energy", { from, to }),
   plugEnergyHourly: (day: string) => get<PlugEnergyHours[]>("/api/plugs/energy/hourly", { day }),

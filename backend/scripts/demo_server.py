@@ -451,7 +451,11 @@ def main() -> None:
         ],
         "01235": [FoundPlace("Port-Démo", ("01235",), Place.of(44.5, -1.0))],
     }
-    main_module.GeoClient = lambda *a, **k: FakePlaceFinder(demo_places)  # type: ignore[assignment]
+    demo_addresses = [
+        FoundPlace("Ville-Démo", ("01234",), Place.of(46.0, 2.0), "1 Rue de la Démo 01234 Ville-Démo"),
+        FoundPlace("Bourg-Démo", ("01234",), Place.of(46.2, 2.3), "1 Rue de la Démo 01234 Bourg-Démo"),
+    ]
+    main_module.GeoClient = lambda *a, **k: FakePlaceFinder(demo_places, demo_addresses)  # type: ignore[assignment]
     settings = Settings(
         username="demo",
         password="demo",

@@ -798,6 +798,7 @@ def test_home_place_routes_are_404_when_the_forecast_is_not_wired(client):
     )
     assert client.get("/api/places/search", params={"postal_code": "12345"}).status_code == 404
     assert client.get("/api/places/locate", params={"lat": 48, "lon": 2}).status_code == 404
+    assert client.post("/api/places/address", json={"query": "rue"}).status_code == 404
 
 
 def test_home_place_setting_is_used_by_the_forecast_and_never_exposes_coordinates(world):
@@ -831,10 +832,33 @@ def test_home_place_rejects_bad_input(world):
     assert c.put("/api/settings/home-place", json={"latitude": 48, "longitude": 2}).status_code == 422
 
 
+def test_search_by_address(world):
+    from app.domain.errors import ProviderUnavailable
+    from app.domain.forecast import FoundPlace, Place
+
+    c, _, finder = _place_api(world)
+    finder.addresses = [FoundPlace("Ville-Test", ("12345",), Place.of(48.81, 2.45), "1 Rue du Test 12345 Ville-Test")]
+    search = lambda query: c.post("/api/places/address", json={"query": query})  # noqa: E731
+    assert search("rue du test").json() == [
+        {
+            "name": "Ville-Test",
+            "postal_codes": ["12345"],
+            "latitude": 48.81,
+            "longitude": 2.45,
+            "address": "1 Rue du Test 12345 Ville-Test",
+        }
+    ]
+    assert search("ab").status_code == 400
+    finder.fail_with = ProviderUnavailable("panne")
+    assert search("rue du test").status_code == 502
+
+
 def test_search_by_postal_code_and_by_position(world):
     c, _, finder = _place_api(world)
     found = c.get("/api/places/search", params={"postal_code": "12345"}).json()
-    assert found == [{"name": "Ville-Test", "postal_codes": ["12345"], "latitude": 48.8, "longitude": 2.44}]
+    assert found == [
+        {"name": "Ville-Test", "postal_codes": ["12345"], "latitude": 48.8, "longitude": 2.44, "address": None}
+    ]
     assert c.get("/api/places/search", params={"postal_code": "99999"}).json() == []
     assert c.get("/api/places/search", params={"postal_code": "12"}).status_code == 400
     assert c.get("/api/places/locate", params={"lat": 48.8, "lon": 2.44}).json()["name"] == "Ville-Test"

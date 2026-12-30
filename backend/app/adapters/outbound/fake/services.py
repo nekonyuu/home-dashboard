@@ -162,14 +162,23 @@ class FakeForecastSource:
 class FakePlaceFinder:
     """Annuaire en mémoire : ``communes`` par code postal ; ``at`` rend la commune à moins de 0,1° de la position."""
 
-    def __init__(self, communes: dict[str, list[FoundPlace]] | None = None) -> None:
+    def __init__(
+        self, communes: dict[str, list[FoundPlace]] | None = None, addresses: list[FoundPlace] | None = None
+    ) -> None:
         self.communes = communes or {}
+        self.addresses = addresses or []
         self.fail_with: Exception | None = None
 
     async def by_postal_code(self, postal_code: str) -> list[FoundPlace]:
         if self.fail_with is not None:
             raise self.fail_with
         return list(self.communes.get(postal_code, []))
+
+    async def by_address(self, query: str) -> list[FoundPlace]:
+        if self.fail_with is not None:
+            raise self.fail_with
+        words = query.casefold().split()
+        return [f for f in self.addresses if all(w in (f.address or "").casefold() for w in words)]
 
     async def at(self, place: Place) -> FoundPlace | None:
         if self.fail_with is not None:

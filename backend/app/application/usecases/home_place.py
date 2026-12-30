@@ -1,6 +1,7 @@
-"""Cas d'usage : lieu de la maison (réglage de l'utilisateur) et recherche de commune.
+"""Cas d'usage : lieu de la maison (réglage de l'utilisateur) et recherche de commune ou d'adresse.
 
-Le lieu se choisit dans les Réglages (position du navigateur ou code postal) et vit en base. Tant qu'il n'y en a pas,
+Le lieu se choisit dans les Réglages (position du navigateur, adresse ou code postal) et vit en base.
+Tant qu'il n'y en a pas,
 les prévisions attendent qu'on en choisisse un (jamais de lieu deviné).
 """
 
@@ -18,6 +19,7 @@ LON_KEY = "home_lon"
 LABEL_KEY = "home_label"
 LABEL_MAX = 80
 DEFAULT_LABEL = "Lieu choisi"
+ADDRESS_MIN, ADDRESS_MAX = 3, 200  # bornes de l'annuaire d'adresses
 
 
 def _number(raw: str | None) -> float | None:
@@ -81,6 +83,14 @@ class FindPlaces:
         if not re.fullmatch(r"\d{5}", code):
             raise InvalidSetting("un code postal fait 5 chiffres")
         return await self._finder.by_postal_code(code)
+
+    async def by_address(self, query: str) -> list[FoundPlace]:
+        text = " ".join(query.split())
+        if not (ADDRESS_MIN <= len(text) <= ADDRESS_MAX and text[0].isalnum()):
+            raise InvalidSetting(
+                f"une adresse fait de {ADDRESS_MIN} à {ADDRESS_MAX} caractères et commence par une lettre ou un chiffre"
+            )
+        return await self._finder.by_address(text)
 
     async def at(self, latitude: float, longitude: float) -> FoundPlace | None:
         try:

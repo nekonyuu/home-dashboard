@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { geolocationAvailable, geolocationError, isPostalCode, placeLabel } from "./homePlace";
+import { geolocationAvailable, geolocationError, isPlaceQuery, isPostalCode, placeLabel } from "./homePlace";
 
 const found = { name: "Ville-Test", postal_codes: ["12345"], latitude: 46, longitude: 2 };
 
@@ -27,5 +27,10 @@ describe("homePlace", () => {
   it("explique chaque échec de position et renvoie toujours vers le code postal", () => {
     for (const code of [1, 2, 3]) expect(geolocationError(code)).toMatch(/code postal/);
     expect(geolocationError(1)).toMatch(/Autorisation/);
+  });
+
+  it("accepte une adresse ou un code postal, pas une saisie trop courte", () => {
+    for (const ok of ["94700", "1 rue de la Démo", "  Évry  "]) expect(isPlaceQuery(ok)).toBe(true);
+    for (const bad of ["", "ab", "  a ", "-rue"]) expect(isPlaceQuery(bad)).toBe(false);
   });
 });
