@@ -18,13 +18,18 @@ permissions:
 jobs:
   app:
     name: App iOS (tests, compilation)
-    runs-on: macos-26
+    runs-on: xcode-27 # image GitHub dédiée (macOS 27, arm64)
     timeout-minutes: 30
     defaults:
       run:
         working-directory: clients/ios
     steps:
       - uses: actions/checkout@v5
+      # Même Xcode que sur le Mac de développement ; s'il quitte l'image, son Xcode 27 par défaut.
+      - name: Choix de Xcode
+        run: |
+          [ ! -d /Applications/Xcode_27.3.app ] || sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
       - run: swift test --package-path Kit
       - run: brew install xcodegen && xcodegen
       - run: >-
