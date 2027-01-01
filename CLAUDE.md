@@ -187,6 +187,9 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
 - Image unique (front compilé servi par FastAPI) : `Dockerfile` multi-stage, non-root uid 1000, healthcheck Python.
 - CI `.github/workflows/ci.yml` : lint + tests backend/frontend, puis image `linux/amd64` + `linux/arm64` publiée sur
   `ghcr.io/nekonyuu/home-dashboard` depuis `main` (`latest`, `sha-…`) et les tags `vX.Y.Z`. Dépôt et image **privés**.
+- Tester l'image sur le Mac (lima, dans `mise.toml`) : `mise x -- limactl start docker`, puis
+  `mise x -- limactl shell docker docker buildx build --platform linux/amd64 -t maison:test --load .` ; lancer le conteneur avec `--network none`
+  (aucun faux identifiant envoyé à Atlantic). Machine créée par `limactl start --name=docker template:docker` ; amd64 demande `qemu-user-binfmt` dedans (apt).
 - NAS : `docker-compose.yml` (image via `PAC_IMAGE`), volume `/data` sur disque **local** (jamais SMB/NFS), dossier
   appartenant à l'UID:GID de `user:` (sinon « Stockage inaccessible » au démarrage). Détails dans `README.md`.
 
