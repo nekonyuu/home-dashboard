@@ -47,7 +47,7 @@ struct WeatherIntent: WidgetConfigurationIntent {
     @Parameter(title: "Commune (code postal)") var town: Town?
 
     static var parameterSummary: some ParameterSummary {
-        When(\.$place, .equalTo, .town) {
+        When(\WeatherIntent.$place, .equalTo, .town) {
             Summary {
                 \.$view
                 \.$place
