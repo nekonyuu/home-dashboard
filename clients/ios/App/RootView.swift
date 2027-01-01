@@ -29,7 +29,10 @@ struct RootView: View {
     #if os(macOS)
     private var pages: some View {
         ZStack { if case .page(let p) = router.tab { stack(router.tab) { PageView(page: p) }.id(p) } }
-            .toolbar { TopBarItems() }
+            .toolbar {
+                // la capsule de `PageStrip` suffit : pas de seconde autour
+                ToolbarItem(placement: .principal) { PageStrip() }.sharedBackgroundVisibility(.hidden)
+            }
             .toolbar(removing: .title)
     }
     #else
@@ -37,77 +40,128 @@ struct RootView: View {
         @Bindable var router = router
         return TabView(selection: $router.tab) {
             ForEach(Page.tabs(compact: compact)) { p in
-                Tab(p.title, systemImage: p.icon, value: AppTab.page(p)) { stack(.page(p)) { PageView(page: p).modifier(TopBar(shown: !compact)) } }
+                Tab(p.title, systemImage: p.icon, value: AppTab.page(p)) { stack(.page(p)) { PageView(page: p).modifier(PlainBar(shown: !compact)) } }
             }
             if compact { Tab("Plus", systemImage: "ellipsis", value: AppTab.more) { stack(.more) { MoreView() } } }
         }
         .tabViewStyle(.tabBarOnly)
+        .overlay(alignment: .top) {
+            if !compact {
+                PageStrip()
+                    .padding(.horizontal, 62) // retour et boutons de la page
+                    .frame(maxWidth: .infinity)
+                    .containerCornerOffset(.leading, sizeToFit: true) // boutons de fenêtre d'iPadOS
+                    .frame(height: PageStrip.barHeight)
+            }
+        }
     }
     #endif
 
     private func stack(_ tab: AppTab, @ViewBuilder root: () -> some View) -> some View {
         NavigationStack(path: Binding { router.paths[tab] ?? [] } set: { router.paths[tab] = $0 }) {
-            root().navigationDestination(for: Page.self) { PageView(page: $0) }
+            root().navigationDestination(for: Page.self) { PageView(page: $0).modifier(PlainBar(shown: !compact)) }
         }
     }
 }
 
-/// Navigation d'un grand écran : toutes les pages du quotidien dans la barre du haut, les autres dans un menu. Le contenu garde
-/// toute la largeur, et rien n'est caché derrière un défilement (la barre d'onglets d'iPadOS n'en montre que quatre en portrait).
-private struct TopBarItems: ToolbarContent {
-    @Environment(Router.self) private var router
-
-    var body: some ToolbarContent {
-        // la capsule de `PageStrip` suffit : pas de seconde autour
-        ToolbarItem(placement: .principal) { PageStrip() }.sharedBackgroundVisibility(.hidden)
-        ToolbarItem(placement: .primaryAction) {
-            Menu("Plus", systemImage: "ellipsis") {
-                ForEach(Page.menu) { p in Button(p.title, systemImage: p.icon) { router.open(p, compact: false) } }
-            }
-            .menuIndicator(.hidden)
-        }
-    }
-}
-
-#if os(iOS)
-private struct TopBar: ViewModifier {
+/// Barre de navigation d'un grand écran, sans titre ni onglets : elle garde la place de `PageStrip`, le retour et les boutons de la page.
+private struct PlainBar: ViewModifier {
     let shown: Bool
 
     func body(content: Content) -> some View {
-        if shown { content.toolbarVisibility(.hidden, for: .tabBar).toolbar { TopBarItems() } } else { content }
+        #if os(iOS)
+        if shown {
+            content
+                // ce qui défile s'efface sous `PageStrip` : hors de la page, elle ne déclenche pas l'effet de bord d'iPadOS
+                .overlay(alignment: .top) {
+                    Color.clear.frame(height: 8)
+                        .background(LinearGradient(stops: [.init(color: Theme.background, location: 0.6), .init(color: Theme.background.opacity(0), location: 1)],
+                                                   startPoint: .top, endPoint: .bottom), ignoresSafeAreaEdges: .top)
+                        .allowsHitTesting(false)
+                }
+                .toolbarVisibility(.hidden, for: .tabBar)
+                .toolbar(removing: .title)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
-#endif
 
-/// Onglets : icône et nom si la place le permet, sinon le nom seul.
+/// Navigation d'un grand écran : toutes les pages du quotidien, puis les autres dans un menu. Le contenu garde toute la largeur.
+/// Une seule barre pour toute l'app, posée au-dessus des pages : dans la barre de chacune, iPadOS la ferait disparaître puis
+/// réapparaître à la première ouverture.
 private struct PageStrip: View {
+    /// Hauteur de la barre de navigation d'iPadOS.
+    static let barHeight: CGFloat = 44
+
     @Environment(Router.self) private var router
     @Environment(\.pageSize) private var size
 
+    /// Page du menu ouverte par-dessus l'onglet : c'est alors elle la page courante.
+    private var menuPage: Page? { router.paths[router.tab]?.first { Page.menu.contains($0) } }
+
     var body: some View {
+        // le menu a son propre verre : dans celui de la barre, l'ouvrir ferait fondre toute la barre dans le menu
+        HStack(spacing: 8) {
+            // fenêtre étroite : la barre défile plutôt que de passer sous les boutons
+            ViewThatFits(in: .horizontal) {
+                items
+                ScrollView(.horizontal) { items }.scrollIndicators(.hidden).clipShape(.capsule)
+            }
+            .glassEffect(.regular, in: .capsule)
+            menu
+        }
+        .buttonStyle(.plain)
+        .animation(.snappy(duration: 0.2), value: router.tab)
+        .animation(.snappy(duration: 0.2), value: menuPage)
+    }
+
+    private var menu: some View {
+        Menu {
+            ForEach(Page.menu) { p in Button(p.title, systemImage: p.icon) { router.open(p, compact: false) } }
+        } label: {
+            Image(systemName: "ellipsis").modifier(StripItem(on: menuPage != nil, padding: 11)).padding(4)
+        }
+        .menuIndicator(.hidden)
+        .glassEffect(.regular, in: .capsule)
+        .accessibilityLabel("Plus")
+    }
+
+    private var items: some View {
         HStack(spacing: 2) {
             ForEach(Page.tabs(compact: false)) { p in
-                // une page du menu ouverte par-dessus n'est pas celle de l'onglet
-                let on = router.tab == .page(p) && !(router.paths[router.tab] ?? []).contains(where: Page.menu.contains)
-                Button { withAnimation(.snappy(duration: 0.2)) { router.open(p, compact: false) } } label: {
+                let on = menuPage == nil && router.tab == .page(p)
+                Button { router.open(p, compact: false) } label: {
                     HStack(spacing: 6) {
+                        // icône et nom si la place le permet, sinon le nom seul
                         if size == .wide { Image(systemName: p.icon).imageScale(.small).symbolVariant(on ? .fill : .none) }
                         Text(p.title).fixedSize()
                     }
-                    .font(.subheadline.weight(on ? .semibold : .medium))
-                    .foregroundStyle(on ? Theme.blue : Theme.text)
-                    .padding(.horizontal, size == .wide ? 14 : 12)
-                    .frame(height: 36)
-                    .background { if on { Capsule().fill(Theme.blue.opacity(0.14)) } }
-                    .contentShape(.capsule)
+                    .modifier(StripItem(on: on, padding: size == .wide ? 14 : 11))
                 }
-                .buttonStyle(.plain)
                 .accessibilityLabel(p.title)
                 .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
             }
         }
         .padding(4)
-        .glassEffect(.regular, in: .capsule)
+    }
+}
+
+private struct StripItem: ViewModifier {
+    let on: Bool
+    let padding: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .font(.subheadline.weight(on ? .semibold : .medium))
+            .foregroundStyle(on ? Theme.blue : Theme.text)
+            .padding(.horizontal, padding)
+            .frame(height: 36)
+            .background { if on { Capsule().fill(Theme.blue.opacity(0.14)) } }
+            .contentShape(.capsule)
     }
 }
 

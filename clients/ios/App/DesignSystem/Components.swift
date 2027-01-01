@@ -18,7 +18,7 @@ struct Screen<Content: View>: View {
             .frame(maxWidth: 1440)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, size == .compact ? 16 : 20)
-            .padding(.top, isMac ? 16 : 0)
+            .padding(.top, isMac ? 16 : size == .compact ? 0 : 10)
             .padding(.bottom, 24)
         }
         .labeledContentStyle(SpreadLabeledContent())
