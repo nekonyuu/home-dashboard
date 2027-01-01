@@ -2,6 +2,12 @@
 python = "3.12"
 node = "22"
 uv = "latest"
+lima = "2.3.2"
 
 [env]
 _.python.venv = { path = "backend/.venv", create = false }
+
+[tasks."deploy:ios"]
+description = "Compile l'app iOS et l'installe sur l'iPhone (Luna par défaut : mise run deploy:ios [appareil])"
+run = "clients/ios/scripts/deploy.sh"
+tools = { xcodegen = "2.46.0" }

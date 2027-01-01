@@ -1,0 +1,2 @@
+// Signature propre à chaque machine : copier Signing.local.xcconfig.example en Signing.local.xcconfig (hors git).
+#include? "Signing.local.xcconfig"

@@ -7,6 +7,7 @@ plus lisible que l'application Cozytouch, avec un **historique durable**.
 - Historique dans SQLite, trous de collecte rendus visibles et jamais comblés par des valeurs inventées.
 - Rattrapage des consommations électriques journalières (environ 32 jours) fournies par Atlantic.
 - Un seul conteneur Docker (API FastAPI + front React), prévu pour un NAS, accessible sur le LAN.
+- App iPhone et iPad qui lit la même API (`clients/ios/README.md`).
 
 > L'API Magellan n'est pas officielle : elle peut changer sans préavis. Tout ce qui en dépend est isolé dans
 > `backend/app/adapters/outbound/magellan/` (voir `PLAN.md`, `docs/phase0-findings.md`).
@@ -142,7 +143,7 @@ Outils gérés par [mise](https://mise.jdx.dev) (`mise.toml` : Python 3.12, Node
 ```sh
 mise install
 cd backend && uv sync && uv run pytest          # 200+ tests, dont les contrats d'architecture
-cd frontend && npm ci && npm test
+cd clients/web && npm ci && npm test
 ```
 
 Front sans cloud ni identifiants, sur une base temporaire (données de la phase 0 anonymisées et
@@ -150,22 +151,25 @@ historique **synthétique**) :
 
 ```sh
 cd backend && uv run python scripts/demo_server.py --port 8765
-cd frontend && API_URL=http://127.0.0.1:8765 npm run dev
+cd clients/web && API_URL=http://127.0.0.1:8765 npm run dev
 ```
 
 Avec la vraie API (identifiants dans `.env`) :
 
 ```sh
 cd backend && set -a && source ../.env && set +a && DB_PATH=./dev.db BACKUP_DIR=./backup uv run uvicorn app.main:app
-cd frontend && npm run dev
+cd clients/web && npm run dev
 ```
 
 Lint et tests doivent passer avant chaque commit :
 
 ```sh
 cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q
-cd frontend && npx tsc -b && npm test
+cd clients/web && npx tsc -b && npm test
 ```
+
+Le dépôt contient le serveur (`backend/`) et ses clients (`clients/` : web, app iOS et ses widgets ; voir
+`clients/README.md`).
 
 Architecture : hexagonale + DDD (`PLAN.md` §3). Le domaine (`backend/app/domain`) n'importe que la
 bibliothèque standard ; les règles de dépendance sont vérifiées par `import-linter` dans les tests.
@@ -178,6 +182,8 @@ bibliothèque standard ; les règles de dépendance sont vérifiées par `import
 - puis construction de l'image `linux/amd64` + `linux/arm64` ;
 - publication sur `ghcr.io/nekonyuu/home-dashboard` depuis `main` (`latest`, `sha-xxxxxxx`) et
   depuis les tags `vX.Y.Z` (`X.Y.Z`, `X.Y`) ; les PR construisent sans publier.
+
+`.github/workflows/ios.yml` teste et compile l'app iOS, seulement quand `clients/ios/` change (exécuteur macOS).
 
 Publier une version :
 

@@ -4,10 +4,10 @@
 # 1. Front : résultat statique, construit sur l'architecture de la machine de build.
 FROM --platform=$BUILDPLATFORM node:22-alpine AS frontend
 WORKDIR /src
-COPY frontend/package.json frontend/package-lock.json ./
+COPY clients/web/package.json clients/web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
     npm ci --no-audit --no-fund
-COPY frontend/ ./
+COPY clients/web/ ./
 RUN npm run build
 
 # 2. Backend
@@ -22,8 +22,6 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 COPY backend/app ./app
 COPY --from=frontend /src/dist /app/static
-# Widgets Scriptable : servis tels quels sous /widgets/ (installeur de docs/ios-widget.md), jamais les tests
-COPY widgets/scriptable/Installer.js widgets/scriptable/maison-lib.js widgets/scriptable/chauffage.js widgets/scriptable/meteo.js /app/static/widgets/
 
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \

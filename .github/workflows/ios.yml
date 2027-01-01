@@ -1,0 +1,37 @@
+# App iOS : séparée de ci.yml, car les minutes macOS coûtent plus cher ; ne tourne que si l'app change.
+name: iOS
+
+on:
+  push:
+    branches: [main]
+    paths: ["clients/ios/**", ".github/workflows/ios.yml"]
+  pull_request:
+    paths: ["clients/ios/**", ".github/workflows/ios.yml"]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: App iOS (tests, compilation)
+    runs-on: xcode-27 # image GitHub dédiée (macOS 27, arm64)
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: clients/ios
+    steps:
+      - uses: actions/checkout@v5
+      # Même Xcode que sur le Mac de développement ; s'il quitte l'image, son Xcode 27 par défaut.
+      - name: Choix de Xcode
+        run: |
+          [ ! -d /Applications/Xcode_27.3.app ] || sudo xcode-select -s /Applications/Xcode_27.3.app
+          xcodebuild -version
+      - run: swift test --package-path Kit
+      - run: brew install xcodegen && xcodegen
+      - run: >-
+          xcodebuild build -project Maison.xcodeproj -scheme Maison -destination "generic/platform=iOS Simulator"
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet

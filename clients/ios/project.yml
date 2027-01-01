@@ -1,0 +1,116 @@
+# Projet Xcode généré : `xcodegen` dans ce dossier (voir README.md). Ne pas modifier Maison.xcodeproj à la main.
+name: Maison
+options:
+  bundleIdPrefix: com.nekonyuu
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: fr
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+packages:
+  MaisonKit:
+    path: Kit
+targets:
+  Maison:
+    type: application
+    platform: iOS
+    sources: [App, Shared]
+    dependencies:
+      - package: MaisonKit
+      - target: MaisonWidgets
+    entitlements:
+      path: App/Maison.entitlements
+      properties: &groups
+        # réglages du serveur communs à l'app et à ses widgets (ServerSettings)
+        com.apple.security.application-groups: [group.com.nekonyuu.maison]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nekonyuu.maison
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Maison
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        # liens des widgets : maison://heating
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nekonyuu.maison
+            CFBundleURLSchemes: [maison]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # http:// seulement vers le réseau local (nas, *.local, adresse IP) ; tout le reste exige HTTPS
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSLocalNetworkUsageDescription: Pour lire les mesures de la maison sur le serveur de votre réseau local.
+        NSLocationWhenInUseUsageDescription: &location Pour afficher la météo là où vous êtes. La position est arrondie à 1 km et n'est pas conservée.
+  MaisonWidgets:
+    type: app-extension
+    platform: iOS
+    sources: [Widgets, Shared]
+    dependencies:
+      - package: MaisonKit
+    entitlements:
+      path: Widgets/MaisonWidgets.entitlements
+      properties: *groups
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nekonyuu.maison.widgets
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Maison
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSWidgetWantsLocation: true
+        NSLocationWhenInUseUsageDescription: *location
+  # Visite de toutes les pages sur le serveur de démo (scripts/tour.sh) : hors CI
+  MaisonUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: Maison
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.nekonyuu.maison.uitests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+schemes:
+  Maison:
+    build:
+      targets:
+        Maison: all
+    test:
+      targets:
+        - package: MaisonKit/MaisonKitTests
+  Tour:
+    build:
+      targets:
+        Maison: all
+    test:
+      targets: [MaisonUITests]

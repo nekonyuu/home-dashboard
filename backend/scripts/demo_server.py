@@ -13,7 +13,7 @@
 
 Usage (depuis backend/) :
     uv run python scripts/demo_server.py [--port 8000]
-puis, dans frontend/ : npm run dev
+puis, dans clients/web/ : npm run dev
 """
 
 from __future__ import annotations
