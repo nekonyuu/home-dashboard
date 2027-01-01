@@ -70,7 +70,7 @@ struct MeteoView: View {
     }
 
     @Environment(HouseStore.self) private var store
-    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.pageSize) private var size
     @State private var place = WeatherPlace()
     @State private var query = Query<Forecast?>()
     @State private var tab = Tab.today
@@ -82,26 +82,32 @@ struct MeteoView: View {
     var body: some View {
         Screen(title: "Météo", showsAlert: store.error != nil) {
             if let problem = place.problem { Note("\(problem) La page montre la maison.") }
-            if width == .compact {
+            if size == .compact {
                 SegmentPicker(label: "Échéance", options: Tab.allCases, selection: $tab) { $0.rawValue }
                 if tab == .week { week } else { dayContent }
             } else {
-                SegmentPicker(label: "Échéance", options: [.today, .tomorrow], selection: Binding { tab == .week ? .today : tab } set: { tab = $0 }) { $0.rawValue }
-                HStack(alignment: .top, spacing: 16) {
+                HStack {
+                    SegmentPicker(label: "Échéance", options: [.today, .tomorrow], selection: Binding { tab == .week ? .today : tab } set: { tab = $0 }) { $0.rawValue }.frame(maxWidth: 380)
+                    Spacer()
+                    placeButton.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                }
+                Columns(weights: [2, 1], stacked: size == .medium) {
                     VStack(spacing: 16) { dayContent }
-                    week.frame(maxWidth: 400)
+                    week
                 }
             }
         }
-        .toolbar {
-            Button { picking = true } label: { Label(place.name(isHome: isHome), systemImage: isHome ? "house" : "location").labelStyle(.titleAndIcon) }
-                .accessibilityHint("Changer de lieu")
-        }
+        .toolbar { if size == .compact { placeButton } }
         .sheet(isPresented: $picking) { PlacePicker(place: place) }
         .task(id: place.choice) { await place.locate(store.api) }
         .load(query, Target(at: place.coordinates, waiting: place.isWaiting)) { store, t in
             t.waiting ? nil : try await store.api.forecast(at: t.at)
         }
+    }
+
+    private var placeButton: some View {
+        Button { picking = true } label: { Label(place.name(isHome: isHome), systemImage: isHome ? "house" : "location").labelStyle(.titleAndIcon) }
+            .accessibilityHint("Changer de lieu")
     }
 
     // MARK: Jour affiché
@@ -116,8 +122,12 @@ struct MeteoView: View {
         if let error = query.error { ErrorNote(error: error) }
         if let f = forecast {
             if f.placeKnown {
-                if tab == .tomorrow { tomorrowHero(f) } else { todayHero(f) }
-                if tab != .tomorrow { RainCard(rain: f.rain, now: now) }
+                if tab == .tomorrow { tomorrowHero(f) } else {
+                    Columns(stacked: size == .compact) {
+                        todayHero(f)
+                        RainCard(rain: f.rain, now: now)
+                    }
+                }
                 HourStrip(title: tab == .tomorrow ? "Demain, heure par heure" : "Les 24 prochaines heures", forecast: f, hours: hours(f), now: now)
                 if tab == .tomorrow { moments(f) } else { currentTiles(f) }
             } else {
@@ -188,13 +198,13 @@ struct MeteoView: View {
                 if days.isEmpty { Note("Les prévisions de Météo-France ne sont pas disponibles pour le moment.") }
                 VStack(spacing: 0) {
                     ForEach(days) { d in
-                        DayRow(day: d, scale: scale, now: now)
+                        DayRow(day: d, scale: scale, now: now).frame(maxHeight: .infinity)
                         if d.id != days.last?.id { Divider() }
                     }
                 }
                 Note("Météo-France" + (f.daysUpdatedAt.map { " · prévision de \(Paris.clock($0))" } ?? ""))
             }
-        } else if width == .compact, query.error == nil {
+        } else if size == .compact, query.error == nil {
             ProgressView().frame(maxWidth: .infinity, minHeight: 240)
         }
     }
@@ -217,7 +227,7 @@ private struct PlacePicker: View {
                     row("Ma position", "location", selected: place.choice == .here) { choose(.here) }
                 }
                 Section("Une autre commune") {
-                    TextField("Code postal", text: $code).keyboardType(.numberPad).textContentType(.postalCode)
+                    TextField("Code postal", text: $code, prompt: Text("Code postal")).field(.postalCode)
                     if let problem { Text(problem).font(.footnote).foregroundStyle(Tone.critical.color) }
                     ForEach(found ?? [], id: \.self) { f in
                         row(f.name, "building.2", selected: false) { choose(.town(name: f.name, at: f.coordinates)) }
@@ -226,11 +236,10 @@ private struct PlacePicker: View {
                 }
             }
             .task(id: code) { await search() }
-            .navigationTitle("Lieu")
-            .navigationBarTitleDisplayMode(.inline)
+            .pageTitle("Lieu")
             .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
         }
-        .presentationDetents([.medium, .large])
+        .sheetSize(half: true)
     }
 
     private func choose(_ c: PlaceChoice) {

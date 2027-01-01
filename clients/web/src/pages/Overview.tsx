@@ -5,33 +5,35 @@ import { useCycles, useEnergy, useEquipment, useForecast, useLatest, useLiveRefr
 import type { Equipment, ForecastRain, Latest } from "../api/types";
 import { useNow } from "../components/useNow";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
-import { IconBolt, IconDrop, IconFlame, IconWeather } from "../components/icons";
-import { useNextChange } from "../components/ScheduleCard";
+import { IconWeather } from "../components/icons";
 import { useSystemState } from "../components/StatusBanner";
 import { ErrorState, PageHeader } from "../components/ui";
-import { useDayTimeline } from "../components/useDayTimeline";
+import { useDayConsumption } from "../components/useDayConsumption";
+import { type DayTimelineData, useDayTimeline } from "../components/useDayTimeline";
 import {
   BigValue,
+  DayBars,
   DayTimeline,
   greeting,
   HouseScene,
   isNight,
   MetricTile,
   ProgressRing,
-  SplitBar,
   Status,
   Surface,
   SurfaceHead,
 } from "../ds";
 import { dhwState, reached } from "../lib/comfort";
+import { formatSmallKwh } from "../lib/consumption";
 import { dailyTotals, formatMonth, monthComparison } from "../lib/energy";
-import { formatAge, formatChange, formatClock, formatDuration, formatKwh, formatNumber, formatNumberOnly } from "../lib/format";
+import { formatAge, formatChange, formatClock, formatKwh, formatNumberOnly } from "../lib/format";
 import { APPLIANCE_NAME, houseSummary } from "../lib/house";
 import { cyclePhase, formatEndTime, homeAppliances, isNoteworthy, num } from "../lib/home";
 import { findMetric, indexLatest } from "../lib/latest";
-import { ENERGY_CATEGORY } from "../lib/palette";
+import { parisHour } from "../lib/meteo";
 import { isoDay } from "../lib/range";
 import { rainTile } from "../lib/forecast";
+import { parisDay } from "../lib/timeline";
 import { AIR_LABEL, AIR_TONE, airLevel, type ModuleReading, readModule, splitModules, weatherModules, worstAir } from "../lib/weather";
 
 const WEEK = 7 * 86_400;
@@ -44,17 +46,20 @@ function degrees(l: Latest | undefined): string | undefined {
   return v === null ? undefined : `${formatNumberOnly(v, "°C")}°`;
 }
 
-const DHW_TONE = {
-  off: { tone: "critical", label: "Désactivée" },
-  heating: { tone: "info", label: "En chauffe" },
-  ready: { tone: "good", label: "Prête" },
-  below: { tone: "info", label: "Sous la consigne" },
-} as const;
+const DHW_LABEL = { off: "désactivée", heating: "en chauffe", ready: "prête", below: "sous la consigne" } as const;
 
 /** Pastille d'état sur la scène : discrète si tout va bien, sinon lien vers la page Système. */
-function SystemPill() {
+function SystemPill({ errors }: { errors: number }) {
   const { loading, problem } = useSystemState();
   if (loading) return null;
+  if (errors > 0)
+    return (
+      <Link to="/chauffage">
+        <Status tone="critical" onDark>
+          {errors > 1 ? `${errors} erreurs` : "1 erreur"} sur la pompe à chaleur
+        </Status>
+      </Link>
+    );
   if (!problem)
     return (
       <Status tone="good" onDark>
@@ -87,128 +92,57 @@ function applianceStates(appliances: Equipment[], index: Map<string, Latest>): A
   });
 }
 
-function ComfortCard({ index, loading }: { index: Map<string, Latest>; loading: boolean }) {
-  const room = findMetric(index, "room_temperature");
-  const setpoint = findMetric(index, "room_setpoint");
-  const ongoing = findMetric(index, "heating_ongoing");
-  const errors = num(findMetric(index, "active_errors")) ?? 0;
-  const next = useNextChange();
-  const ok = reached(num(room), num(setpoint));
-  return (
-    <Surface>
-      <SurfaceHead
-        icon={<IconFlame size={18} style={{ color: "var(--series-3)" }} />}
-        title="Confort"
-        aside={
-          errors > 0 ? (
-            <Status tone="critical">{errors > 1 ? `${errors} erreurs` : "1 erreur"}</Status>
-          ) : ok === true ? (
-            <Status tone="good">Consigne atteinte</Status>
-          ) : ok === false ? (
-            <Status tone="info">{ongoing?.value === true ? "Chauffe en cours" : "Sous la consigne"}</Status>
-          ) : null
-        }
-      />
-      <BigValue loading={loading} value={num(room) === null ? "—" : formatNumberOnly(num(room) as number, "°C")} unit="°C" />
-      <p className="ds-text">
-        Consigne <b>{setpoint ? `${formatNumberOnly(num(setpoint) ?? 0, "°C")} °C` : "—"}</b>
-        {next && (
-          <>
-            , passe à <b>{next}</b>
-          </>
-        )}
-      </p>
-      <Link to="/chauffage" className="ds-link">
-        Chauffage →
-      </Link>
-    </Surface>
-  );
-}
-
-function HotWaterCard({ index, loading, cycles }: { index: Map<string, Latest>; loading: boolean; cycles: ReturnType<typeof useCycles> }) {
-  const temp = findMetric(index, "dhw_temperature");
-  const setpoint = findMetric(index, "dhw_setpoint");
-  const on = findMetric(index, "dhw_on");
-  const last = cycles.data?.at(-1);
-  const state = dhwState(typeof on?.value === "boolean" ? on.value : null, last?.ongoing === true, num(temp), num(setpoint));
-  return (
-    <Surface>
-      <SurfaceHead
-        icon={<IconDrop size={18} style={{ color: "var(--series-2)" }} />}
-        title="Eau chaude"
-        aside={state ? <Status tone={DHW_TONE[state].tone}>{DHW_TONE[state].label}</Status> : null}
-      />
-      <BigValue loading={loading} value={num(temp) === null ? "—" : formatNumberOnly(num(temp) as number, "°C")} unit="°C" />
-      <p className="ds-text">
-        Consigne <b>{setpoint ? `${formatNumberOnly(num(setpoint) ?? 0, "°C")} °C` : "—"}</b>
-        {cycles.isPending ? null : last ? (
-          <>
-            {" · "}
-            {last.ongoing ? "chauffe depuis" : "dernière chauffe"}{" "}
-            <b>
-              {formatClock(last.start)}
-              {!last.ongoing && last.duration_seconds !== null && ` · ${formatDuration(last.duration_seconds)}`}
-              {!last.ongoing && last.energy_wh !== null && ` · ${formatNumber(last.energy_wh / 1000, "kWh")}`}
-            </b>
-          </>
-        ) : (
-          " · aucune chauffe sur 7 jours"
-        )}
-      </p>
-      <Link to="/ecs" className="ds-link">
-        Eau chaude →
-      </Link>
-    </Surface>
-  );
-}
-
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-/** Mois en cours (jusqu'au dernier jour publié par Atlantic) et comparaison à la même période du mois précédent. */
-function EnergyCard() {
+/**
+ * Électricité du jour, heure par heure et par poste (pompe à chaleur et prises), sur le même axe que le fil de la journée ;
+ * en pied, le mois de la pompe à chaleur publié par Atlantic et sa comparaison.
+ */
+function ConsumptionCard({ timeline }: { timeline: DayTimelineData }) {
   const now = Date.now();
+  const c = useDayConsumption(parisDay(now));
   const energy = useEnergy(isoDay(now - 62 * DAY_MS), isoDay(now));
   const month = useMemo(() => monthComparison(dailyTotals(energy.data ?? [])), [energy.data]);
   return (
-    <Surface>
-      <SurfaceHead
-        icon={<IconBolt size={18} style={{ color: "var(--series-1)" }} />}
-        title="Consommation"
-        aside={
-          month ? (
-            <span className="meta">
-              {capitalize(formatMonth(month.current.from.slice(0, 7)))}, au {Number(month.current.to.slice(8, 10))}
-            </span>
-          ) : null
-        }
-      />
-      {energy.isPending ? (
-        <BigValue loading value="" />
-      ) : !month ? (
-        <p className="ds-text">Aucune consommation reçue d'Atlantic pour l'instant.</p>
-      ) : (
-        <>
+    <DayBars
+      title="Consommation du jour"
+      aside={
+        c.lanes.length > 0 && (
           <div className="home-energy-figure">
-            <BigValue value={formatKwh(month.current.kwh)} unit="kWh" />
-            <span className="meta">
-              {month.change === null
-                ? "mois précédent incomplet"
-                : `${formatChange(month.change)} vs ${formatMonth(month.previous!.from.slice(0, 7))} à date`}
-            </span>
+            <BigValue value={formatKwh(c.kwh)} unit="kWh" />
+            <span className="meta">{c.partial ? "au moins, mesurés depuis minuit" : "mesurés depuis minuit"}</span>
           </div>
-          <SplitBar
-            label="Répartition du mois"
-            parts={[
-              { key: "heating", label: ENERGY_CATEGORY[1].label, color: ENERGY_CATEGORY[1].color, value: month.current.heating, display: `${formatKwh(month.current.heating)} kWh` },
-              { key: "dhw", label: ENERGY_CATEGORY[2].label, color: ENERGY_CATEGORY[2].color, value: month.current.dhw, display: `${formatKwh(month.current.dhw)} kWh` },
-            ]}
-          />
-        </>
-      )}
-      <Link to="/energie" className="ds-link">
-        Énergie →
-      </Link>
-    </Surface>
+        )
+      }
+      from={timeline.from}
+      to={timeline.to}
+      now={timeline.now}
+      ticks={timeline.ticks}
+      offPeak={timeline.offPeak}
+      lanes={c.lanes.map((l) => ({
+        ...l,
+        bars: l.hours.map((h) => ({ start: h.start, end: h.end, value: h.kwh })),
+        total: `${l.unknown.length > 0 ? "≥ " : ""}${formatSmallKwh(l.kwh)}`,
+      }))}
+      formatHour={(t) => `${parisHour(t)} h – ${parisHour(t) + 1} h`}
+      formatValue={formatSmallKwh}
+      empty={
+        c.error ? <ErrorState error={c.error} /> : <p className="ds-text">{c.pending ? "Lecture des consommations…" : "Aucune consommation mesurée aujourd'hui."}</p>
+      }
+      footer={
+        <div className="home-energy-foot">
+          {month && (
+            <span className="ds-text">
+              Pompe à chaleur en {formatMonth(month.current.from.slice(0, 7))}, au {Number(month.current.to.slice(8, 10))} : <b>{formatKwh(month.current.kwh)} kWh</b>
+              {month.change !== null && `, ${formatChange(month.change)} par rapport à ${formatMonth(month.previous!.from.slice(0, 7))} à la même date`}
+            </span>
+          )}
+          <Link to="/energie" className="ds-link">
+            Énergie →
+          </Link>
+        </div>
+      }
+    />
   );
 }
 
@@ -334,11 +268,12 @@ export function Overview() {
   const fridge = appliances.find((a) => a.kind === "fridge");
   const fridgeSetpoint = fridge ? num(index.get(`${fridge.id}/fridge_setpoint`)) : null;
 
+  const dhw = dhwState(typeof dhwOn?.value === "boolean" ? dhwOn.value : null, dhwHeating, num(dhwTemp), num(findMetric(index, "dhw_setpoint")));
   const summary = houseSummary({
     comfortReached: reached(num(room), num(setpoint)),
     heatingOn,
     heatingSince,
-    dhw: dhwState(typeof dhwOn?.value === "boolean" ? dhwOn.value : null, dhwHeating, num(dhwTemp), num(findMetric(index, "dhw_setpoint"))),
+    dhw,
     running: states.filter((s) => s.running && APPLIANCE_NAME[s.equipment.kind]).map((s) => ({ name: APPLIANCE_NAME[s.equipment.kind], end: s.end })),
   });
   const pacActive = heatingOn || dhwHeating;
@@ -360,7 +295,7 @@ export function Overview() {
         <HouseScene
           night={isNight(now)}
           summary={loading ? "Lecture des dernières mesures…" : summary}
-          status={<SystemPill />}
+          status={<SystemPill errors={num(findMetric(index, "active_errors")) ?? 0} />}
           label={`Coupe de la maison. ${summary}`}
           room={room && { value: degrees(room) ?? "—", setpoint: degrees(setpoint), heating: heatingOn }}
           outdoor={degrees(outdoor)}
@@ -376,7 +311,7 @@ export function Overview() {
                 label="Eau chaude"
                 to="/ecs"
                 value={degrees(dhwTemp) ?? "—"}
-                meta={dhwHeating ? "en chauffe" : undefined}
+                meta={dhw ? DHW_LABEL[dhw] : undefined}
                 tone="dhw"
               />
               <MetricTile label="Dehors" value={degrees(outdoor) ?? "—"} />
@@ -386,11 +321,7 @@ export function Overview() {
         />
         <NoteworthyAppliances index={index} appliances={appliances} />
         <DayTimeline title="Le fil de la journée" {...timeline} />
-        <div className="home-cards">
-          <ComfortCard index={index} loading={loading} />
-          <HotWaterCard index={index} loading={loading} cycles={cycles} />
-          <EnergyCard />
-        </div>
+        <ConsumptionCard timeline={timeline} />
         <WeatherCard equipment={equipment.data} index={index} rain={forecast.data?.rain ?? null} now={nowSeconds} />
       </div>
     </>

@@ -1,24 +1,8 @@
-import type { EnergyDay } from "../api/types";
+import { type ConsumptionLane } from "./consumption";
 
-export interface DayEnergy {
-  day: string;
-  heating: number;
-  dhw: number;
-  total: number;
-  cost: number | null;
-}
-
-/**
- * Consommation du dernier jour pour lequel le fournisseur a publié des relevés (catégorie 1 = chauffage, 2 = eau chaude).
- * Le cloud publie avec retard : ce n'est pas forcément aujourd'hui, la tuile affiche la date.
- */
-export function latestEnergyDay(days: EnergyDay[] | undefined): DayEnergy | null {
-  if (!days?.length) return null;
-  const day = days.reduce((m, d) => (d.day > m ? d.day : m), days[0].day);
-  const rows = days.filter((d) => d.day === day);
-  const heating = rows.filter((d) => d.category === 1).reduce((a, d) => a + d.kwh, 0);
-  const dhw = rows.filter((d) => d.category === 2).reduce((a, d) => a + d.kwh, 0);
-  const costs = rows.map((d) => d.cost);
-  const cost = costs.every((c) => c === null) ? null : costs.reduce<number>((a, c) => a + (c ?? 0), 0);
-  return { day, heating, dhw, total: rows.reduce((a, d) => a + d.kwh, 0), cost };
+/** Parts de la tuile Électricité : chauffage, eau chaude, et toutes les prises ensemble (la tuile est petite). */
+export function consumptionParts(lanes: ConsumptionLane[]): { key: string; label: string; color: string; value: number }[] {
+  const pac = lanes.filter((l) => l.key === "heating" || l.key === "dhw").map((l) => ({ key: l.key, label: l.label, color: l.color, value: l.kwh }));
+  const plugs = lanes.filter((l) => l.key !== "heating" && l.key !== "dhw").reduce((a, l) => a + l.kwh, 0);
+  return plugs > 0 ? [...pac, { key: "plugs", label: "Prises", color: "--series-5", value: plugs }] : pac;
 }

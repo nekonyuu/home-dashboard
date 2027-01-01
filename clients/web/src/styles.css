@@ -1094,6 +1094,13 @@ details.tech[open] > summary::after {
   align-items: baseline;
   gap: 6px 12px;
 }
+.home-energy-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
 .home-appliances {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));

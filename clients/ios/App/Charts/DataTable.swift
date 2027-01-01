@@ -45,10 +45,10 @@ private struct TableSheet: View {
             }
             .listStyle(.plain)
             .overlay { if table.rows.isEmpty { ContentUnavailableView("Aucune donnée", systemImage: "tablecells") } }
-            .navigationTitle(table.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .pageTitle(table.title)
             .toolbar { Button("Fermer", systemImage: "xmark") { dismiss() } }
         }
+        .sheetSize(width: 560, height: 560)
     }
 
     private func line(_ cells: [String]) -> some View {

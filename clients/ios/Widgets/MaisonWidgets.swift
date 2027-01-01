@@ -10,7 +10,11 @@ struct MaisonWidgets: WidgetBundle {
     }
 }
 
+#if os(macOS)
+private let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge]
+#else
 private let families: [WidgetFamily] = [.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline]
+#endif
 
 /// L'API est relevée toutes les 5 min ; iOS espace souvent plus.
 private func nextRefresh() -> Date { Date(timeIntervalSinceNow: 300) }

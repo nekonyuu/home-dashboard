@@ -2,20 +2,39 @@ import MaisonKit
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.pageSize) private var size
+
     var body: some View {
-        Form {
-            Group {
-                ServerSection()
-                PriceSection()
-                HomePlaceSection()
-                PlugSection()
+        Group {
+            if size == .wide {
+                HStack(spacing: 0) {
+                    form {
+                        ServerSection()
+                        PriceSection()
+                    }
+                    form {
+                        HomePlaceSection()
+                        PlugSection()
+                    }
+                }
+            } else {
+                form {
+                    ServerSection()
+                    PriceSection()
+                    HomePlaceSection()
+                    PlugSection()
+                }
             }
-            .listRowBackground(Theme.surface)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .navigationTitle("Réglages")
-        .scrollDismissesKeyboard(.interactively)
+        .pageTitle("Réglages", large: size == .compact)
+    }
+
+    private func form(@ViewBuilder _ sections: () -> some View) -> some View {
+        Form { Group(content: sections).listRowBackground(Theme.surface) }
+            .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.interactively)
     }
 }
 
@@ -44,8 +63,8 @@ private struct ServerSection: View {
             Text("L'adresse de la maison est essayée en premier, celle de l'extérieur prend le relais si elle ne répond pas.")
         }
         Section {
-            TextField("Identifiant (facultatif)", text: $draft.user).textContentType(.username).textInputAutocapitalization(.never).autocorrectionDisabled()
-            SecureField("Mot de passe", text: $draft.password).textContentType(.password)
+            TextField("Identifiant", text: $draft.user, prompt: Text("Identifiant (facultatif)")).field(.username)
+            SecureField("Mot de passe", text: $draft.password, prompt: Text("Mot de passe")).field(.password)
             Problem(text: draft.problem)
             Button {
                 Task {
@@ -77,7 +96,7 @@ private struct ServerSection: View {
     private func field(_ label: String, _ prompt: String, _ text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label).font(.caption).foregroundStyle(Theme.text3)
-            TextField(prompt, text: text).keyboardType(.URL).textContentType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityLabel(label)
+            TextField(label, text: text, prompt: Text(prompt)).field(.url)
         }
     }
 }
@@ -131,7 +150,7 @@ private struct PriceSection: View {
     private func row(_ label: String, _ text: Binding<String>) -> some View {
         LabeledContent(label) {
             HStack {
-                TextField("0,0000", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).accessibilityLabel("\(label), euros par kWh")
+                TextField("\(label), euros par kWh", text: text, prompt: Text("0,0000")).field(.price)
                 Text("€")
             }
         }
@@ -172,7 +191,7 @@ private struct HomePlaceSection: View {
         Section {
             LabeledContent("Lieu", value: label ?? "Aucun")
             HStack {
-                TextField("Adresse ou code postal", text: $text).textContentType(.fullStreetAddress).submitLabel(.search).onSubmit(search)
+                TextField("Adresse ou code postal", text: $text, prompt: Text("Adresse ou code postal")).field(.address).submitLabel(.search).onSubmit(search)
                 if busy { ProgressView() } else {
                     Button("Chercher", systemImage: "magnifyingglass", action: search).labelStyle(.iconOnly).disabled(!FoundPlace.isQuery(trimmed))
                 }

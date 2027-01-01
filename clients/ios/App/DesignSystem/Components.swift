@@ -4,6 +4,7 @@ import SwiftUI
 /// Page : défilement, marges, tirer pour relever le cloud, bandeau d'alerte éventuel.
 struct Screen<Content: View>: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     let title: String
     var showsAlert = true
     @ViewBuilder var content: Content
@@ -14,14 +15,28 @@ struct Screen<Content: View>: View {
                 if showsAlert, let problem = store.problem { AlertBanner(problem: problem) }
                 content
             }
-            .frame(maxWidth: 1100)
+            .frame(maxWidth: 1440)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 16)
+            .padding(.horizontal, size == .compact ? 16 : 20)
+            .padding(.top, isMac ? 16 : 0)
             .padding(.bottom, 24)
         }
+        .labeledContentStyle(SpreadLabeledContent())
         .background(Theme.background)
-        .navigationTitle(title)
+        // sur un grand écran, l'onglet dit déjà le nom de la page : la place du grand titre va au contenu
+        .pageTitle(title, large: size == .compact)
         .refreshable { await store.liveRefresh(force: true) }
+    }
+}
+
+/// Libellé à gauche, valeur à droite, partout : hors d'un formulaire, macOS les collerait.
+private struct SpreadLabeledContent: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            configuration.label
+            Spacer(minLength: 8)
+            configuration.content.foregroundStyle(Theme.text2).multilineTextAlignment(.trailing)
+        }
     }
 }
 
@@ -90,19 +105,38 @@ struct Card<Aside: View, Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                if let icon { Image(systemName: icon).foregroundStyle(tint).accessibilityHidden(true) }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline).accessibilityAddTraits(.isHeader)
-                    if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Theme.text3) }
+            if subtitle == nil {
+                // carte étroite : le complément passe sous le titre plutôt que de le couper
+                ViewThatFits(in: .horizontal) {
+                    header
+                    VStack(alignment: .leading, spacing: 8) {
+                        HStack(alignment: .firstTextBaseline, spacing: 8) { heading }
+                        aside
+                    }
                 }
-                Spacer(minLength: 8)
-                aside
+            } else {
+                header
             }
             content
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .cardSurface()
+    }
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            heading
+            Spacer(minLength: 8)
+            aside
+        }
+    }
+
+    @ViewBuilder private var heading: some View {
+        if let icon { Image(systemName: icon).foregroundStyle(tint).accessibilityHidden(true) }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+            if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(Theme.text3) }
+        }
     }
 }
 
@@ -118,16 +152,25 @@ extension View {
     func placeholder(_ on: Bool) -> some View { redacted(reason: on ? .placeholder : []) }
 }
 
-/// Cartes côte à côte sur iPad, empilées sur iPhone ; celles d'une même rangée ont la même hauteur.
+/// Cartes semblables côte à côte, empilées sur téléphone.
 struct CardGrid<Content: View>: View {
-    @Environment(\.horizontalSizeClass) private var width
+    var minimum: CGFloat = 250
+    @ViewBuilder var content: Content
+
+    var body: some View { BalancedGrid(minimum: minimum) { content } }
+}
+
+/// Réglages d'affichage sur une ligne (périmètre, période…), à leur largeur ; empilés sur téléphone.
+struct ControlBar<Content: View>: View {
+    @Environment(\.pageSize) private var size
     @ViewBuilder var content: Content
 
     var body: some View {
-        if width == .compact {
-            VStack(spacing: 16) { content }
-        } else {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 16, alignment: .top)], alignment: .leading, spacing: 16) { content }
+        if size == .compact { VStack(spacing: 16) { content } } else {
+            HStack(spacing: 16) {
+                Group { content }.frame(maxWidth: 380)
+                Spacer(minLength: 0)
+            }
         }
     }
 }
@@ -168,7 +211,7 @@ struct Figure: View {
 
 /// Bandeau de tête d'une page : une phrase, un statut, des chiffres clés.
 struct Hero<Status: View, Figures: View>: View {
-    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.pageSize) private var size
     @Environment(\.dynamicTypeSize) private var typeSize
     let sentence: String
     let tint: Color
@@ -182,17 +225,19 @@ struct Hero<Status: View, Figures: View>: View {
         self.figures = figures()
     }
 
-    private var columns: Int { typeSize.isAccessibilitySize ? 1 : width == .compact ? 2 : 4 }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(sentence)
-                .font(.title3.weight(.semibold))
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            status
+            let head = size == .compact || typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
+            head {
+                Text(sentence)
+                    .font(.title3.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: size == .compact ? nil : .infinity, alignment: .leading)
+                status
+            }
             if Figures.self != EmptyView.self {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: columns), alignment: .leading, spacing: 16) { figures }
+                BalancedGrid(minimum: typeSize.isAccessibilitySize ? 260 : size == .compact ? 130 : 160) { figures }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -231,7 +276,7 @@ struct TileGrid<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: typeSize.isAccessibilitySize ? 260 : 140), spacing: 10)], spacing: 10) { content }
+        BalancedGrid(minimum: typeSize.isAccessibilitySize ? 260 : 140, spacing: 10) { content }
     }
 }
 
@@ -261,6 +306,8 @@ struct SplitBar: View {
     }
 
     let parts: [Part]
+    /// Une ligne par part : pour une carte étroite et haute.
+    var listed = false
     private var shown: [Part] { parts.filter { $0.value > 0 } }
 
     var body: some View {
@@ -275,8 +322,20 @@ struct SplitBar: View {
             .frame(height: 12)
             .clipShape(.capsule)
             .accessibilityHidden(true)
-            FlowLayout(spacing: 14, lineSpacing: 6) {
-                ForEach(parts) { p in LegendItem(color: p.color, label: p.label, value: p.display) }
+            if listed {
+                ForEach(parts) { p in
+                    HStack {
+                        LegendItem(color: p.color, label: p.label)
+                        Spacer()
+                        Text(p.display).font(.subheadline.weight(.semibold)).monospacedDigit()
+                    }
+                    .padding(.vertical, 3)
+                    .accessibilityElement(children: .combine)
+                }
+            } else {
+                FlowLayout(spacing: 14, lineSpacing: 6) {
+                    ForEach(parts) { p in LegendItem(color: p.color, label: p.label, value: p.display) }
+                }
             }
         }
     }
@@ -350,10 +409,13 @@ struct TechDetails<Content: View>: View {
         DisclosureGroup(isExpanded: $open) {
             VStack(alignment: .leading, spacing: 14) {
                 if open { content }
-                VStack(spacing: 0) {
+                // en colonnes sur un grand écran
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 300), spacing: 28)], spacing: 0) {
                     ForEach(rows, id: \.0) { r in
-                        LabeledContent(r.0, value: r.1).font(.subheadline).padding(.vertical, 9)
-                        Divider()
+                        VStack(spacing: 0) {
+                            LabeledContent(r.0, value: r.1).font(.subheadline).padding(.vertical, 9)
+                            Divider()
+                        }
                     }
                 }
             }
@@ -409,6 +471,7 @@ struct PageFooter: View {
                 Image(systemName: "chevron.right").font(.caption2.weight(.bold))
             }
             .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.tint)
         }
         .buttonStyle(.borderless)
     }

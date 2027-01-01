@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HeatingView: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = Period.day
     @State private var house = Query<SeriesData>()
     @State private var outdoorDay = Query<SeriesData>()
@@ -12,9 +13,11 @@ struct HeatingView: View {
     var body: some View {
         Screen(title: "Chauffage") {
             hero
-            SegmentPicker($period)
-            LineChartCard("Températures", subtitle: "Ambiance et consigne (pointillé), avec l'extérieur pour contexte", query: house)
-            powerCard
+            if size == .compact { SegmentPicker($period) }
+            Columns(stacked: size != .wide) {
+                LineChartCard("Températures", subtitle: "Ambiance et consigne (pointillé), avec l'extérieur pour contexte", query: house, height: size == .compact ? 220 : 250) { PeriodAside(period: $period) }
+                powerCard
+            }
             ScheduleCard()
             TechDetails(hint: "eau du circuit, pression, modulation…", rows: techRows) { WaterCharts(period: period) }
         }
@@ -80,12 +83,13 @@ struct HeatingView: View {
 }
 
 private struct WaterCharts: View {
+    @Environment(\.pageSize) private var size
     let period: Period
     @State private var water = Query<SeriesData>()
     @State private var pressure = Query<SeriesData>()
 
     var body: some View {
-        VStack(spacing: 16) {
+        Columns(stacked: size == .compact) {
             LineChartCard("Eau du circuit", subtitle: "Départ, retour et consigne de départ", query: water, height: 180)
             LineChartCard("Pression du circuit", query: pressure, height: 150)
         }

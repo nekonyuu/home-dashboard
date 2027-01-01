@@ -3,25 +3,53 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var energy = Query<[EnergyDay]>()
+    @State private var power = Query<PowerDay>()
+    @State private var plugs = Query<[PlugEnergyHours]>()
 
     var body: some View {
         Screen(title: Paris.greeting(store.now), showsAlert: !store.loaded || store.error != nil) {
-            Text(subtitle).font(.subheadline).foregroundStyle(Theme.text3).frame(maxWidth: .infinity, alignment: .leading)
-            scene
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                if size != .compact { Text(Paris.greeting(store.now)).font(.title.bold()).accessibilityAddTraits(.isHeader) }
+                Text(subtitle).font(.subheadline).foregroundStyle(Theme.text3)
+                Spacer(minLength: 0)
+            }
+            if size == .wide {
+                // la maison à gauche, sa journée à droite : les deux frises partagent le même axe
+                Columns(weights: [1, 1.08]) {
+                    VStack(spacing: 16) {
+                        scene
+                        appliances
+                        weather
+                    }
+                    VStack(spacing: 16) {
+                        timeline
+                        consumption
+                    }
+                }
+            } else {
+                scene
+                appliances
+                timeline
+                consumption
+                weather
+            }
+        }
+        .load(power, store.today) { store, day in try await store.api.power(day: day) }
+        .load(plugs, store.today) { store, day in try await store.api.plugEnergyHourly(day: day) }
+        .load(energy, store.today) { store, day in try await store.api.energy(from: Paris.shift(day, by: -62), to: day) }
+    }
+
+    private var appliances: some View {
+        CardGrid(minimum: 300) {
             ForEach(store.appliances.filter(\.isNoteworthy)) { a in
                 NavigationLink { ApplianceView(id: a.id) } label: { ApplianceRow(appliance: a) }.buttonStyle(.plain)
             }
-            if let t = store.timeline { DayTimelineView(timeline: t) }
-            CardGrid {
-                comfort
-                hotWater
-            }
-            consumption
-            weather
         }
-        .load(energy, store.today) { store, day in try await store.api.energy(from: Paris.shift(day, by: -62), to: day) }
     }
+
+    @ViewBuilder private var timeline: some View { if let t = store.timeline { DayTimelineView(timeline: t) } }
 
     private var subtitle: String {
         Paris.longDay(store.today) + " · " + (store.index.newest.map { "dernière mesure \(Format.age(store.now - $0))" } ?? "en attente des premières mesures")
@@ -45,26 +73,31 @@ struct HomeView: View {
         let sky = night ? Theme.Scene.night : Theme.Scene.day
         let appliance = { (kind: String) in store.appliances.first { $0.equipment.kind == kind } }
         let active = store.heatingOn || dhwHeating
+        // en portrait, la phrase et la maison se partagent la largeur
+        let split = size == .medium
         return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(summary).font(.body).foregroundStyle(Color(hex: 0xE1E7F3)).fixedSize(horizontal: false, vertical: true)
-                if store.loaded { systemPill }
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            HouseScene(
+            Columns(stacked: !split, spacing: 0) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(summary).font(split ? .title3 : .body).foregroundStyle(Color(hex: 0xE1E7F3)).fixedSize(horizontal: false, vertical: true)
+                    if store.loaded { systemPill }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 18)
+                .padding(.top, 18)
+                HouseScene(
                 night: night, heating: store.heatingOn, dhwHeating: dhwHeating, washer: appliance("washer")?.isRunning,
-                washerProgress: appliance("washer")?.progress, dishwasher: appliance("dishwasher")?.isRunning, fridge: appliance("fridge") != nil
-            )
-            .frame(maxWidth: 560)
-            .frame(maxWidth: .infinity)
+                    washerProgress: appliance("washer")?.progress, dishwasher: appliance("dishwasher")?.isRunning, fridge: appliance("fridge") != nil
+                )
+                .frame(maxWidth: 560, maxHeight: .infinity, alignment: .bottom)
+                .frame(maxWidth: .infinity)
+            }
             .background(alignment: .bottom) { Theme.Scene.ground.frame(height: 30) }
-            Grid(horizontalSpacing: 1, verticalSpacing: 1) {
-                GridRow {
+            BalancedGrid(minimum: 120, spacing: 1) {
+                Group {
                     tile("Séjour", Format.degrees(index.number("room_temperature")), index.number("room_setpoint").map { "consigne \(Format.degrees($0))" }, Theme.Scene.good, .heating)
                     tile("Eau chaude", Format.degrees(index.number("dhw_temperature")), dhwHeating ? "en chauffe" : store.dhwState?.label.lowercased(), Color(hex: 0xFFB08F), .dhw)
                 }
-                GridRow {
+                Group {
                     tile("Dehors", Format.degrees(index.number("outdoor_temperature")), nil, Theme.Scene.ink, .meteo)
                     tile("Pompe à chaleur", active ? "En marche" : index.bool("heating_ongoing") == nil ? "—" : "À l'arrêt", index.number("flow_temperature").map { "départ \(Format.degrees($0))" }, Color(hex: 0xA9CBF7), .heating)
                 }
@@ -77,7 +110,10 @@ struct HomeView: View {
     }
 
     @ViewBuilder private var systemPill: some View {
-        if store.problem == nil {
+        let errors = Int(index.number("active_errors") ?? 0)
+        if errors > 0 {
+            PageLink(page: .heating) { pill("xmark.octagon", "\(errors > 1 ? "\(errors) erreurs" : "1 erreur") sur la pompe à chaleur", Color(hex: 0xEF7A7A)) }.buttonStyle(.plain)
+        } else if store.problem == nil {
             pill("checkmark.circle", "Tout fonctionne", Theme.Scene.good)
         } else {
             PageLink(page: .system) { pill("exclamationmark.triangle", "À vérifier : voir le système", Theme.Scene.window) }.buttonStyle(.plain)
@@ -95,59 +131,27 @@ struct HomeView: View {
 
     // MARK: Cartes
 
-    private var comfort: some View {
-        let errors = Int(index.number("active_errors") ?? 0)
-        let next = store.schedule?.nextChange(now: store.now)
-        return Card("Confort", icon: "flame", tint: Theme.green) {
-            if errors > 0 {
-                StatusPill(.critical, errors > 1 ? "\(errors) erreurs" : "1 erreur")
-            } else if let ok = comfortReached {
-                StatusPill(ok ? .good : .info, ok ? "Consigne atteinte" : store.heatingOn ? "Chauffe en cours" : "Sous la consigne")
+    /// Électricité du jour par poste ; en pied, le mois de la pompe à chaleur publié par Atlantic.
+    @ViewBuilder private var consumption: some View {
+        let day = DayConsumption(day: store.today, power: power.value, plugHours: plugs.value ?? [], equipment: store.equipment, assignments: store.assignments)
+        if day.lanes.isEmpty {
+            Card("Consommation du jour") {
+                if let e = power.error ?? plugs.error { ErrorNote(error: e) } else {
+                    Text(power.isLoading || plugs.isLoading ? "Lecture des consommations…" : "Aucune consommation mesurée aujourd'hui.").font(.subheadline).foregroundStyle(Theme.text2)
+                }
+                monthFooter
             }
-        } content: {
-            BigValue(value: index.number("room_temperature").map { Format.number($0, unit: "°C") } ?? "—", unit: "°C")
-            Text("Consigne \(Text(Format.celsius(index.number("room_setpoint"))).bold())\(next.map { ", passe à \(Format.celsius($0.setpoint)) \($0.when)" } ?? "")")
-                .font(.subheadline).foregroundStyle(Theme.text2)
-            PageFooter(page: .heating)
+        } else {
+            DayConsumptionView(consumption: day, axis: DayAxis(now: store.now), offPeak: store.timeline?.offPeak ?? []) { monthFooter }
         }
     }
 
-    private var hotWater: some View {
-        Card("Eau chaude", icon: "drop", tint: Theme.orange) {
-            if let s = store.dhwState { StatusPill(s.tone, s.label) }
-        } content: {
-            BigValue(value: index.number("dhw_temperature").map { Format.number($0, unit: "°C") } ?? "—", unit: "°C")
-            Text("Consigne \(Text(Format.celsius(index.number("dhw_setpoint"))).bold())\(lastCycle)").font(.subheadline).foregroundStyle(Theme.text2)
-            PageFooter(page: .dhw)
-        }
-    }
-
-    private var lastCycle: String {
-        guard let cycles = store.weekCycles else { return "" }
-        guard let c = cycles.last else { return " · aucune chauffe sur 7 jours" }
-        if c.ongoing { return " · chauffe depuis \(Paris.clock(c.start))" }
-        return " · dernière chauffe " + [
-            "\(Paris.relativeDay(c.start, now: store.now).lowercased()) à \(Paris.clock(c.start))", c.durationSeconds.map { Format.duration($0) }, c.energyWh.map { Format.quantity($0 / 1000, "kWh") },
-        ].compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private var consumption: some View {
-        let month = MonthComparison(DayTotals.group(energy.value ?? []))
-        return Card("Consommation", icon: "bolt") {
-            if let r = month?.current.range { Text("\(Paris.month(r.from, short: true).capitalizedFirst), au \(Int(r.to.suffix(2)) ?? 0)").font(.caption).foregroundStyle(Theme.text3) }
-        } content: {
-            if let m = month {
-                BigValue(value: Format.kwh(m.current.kwh), unit: "kWh")
-                Text(m.change.map { "\(Format.change($0)) par rapport à \(Paris.month(m.previous!.range.from, short: true)), à la même date" } ?? "mois précédent incomplet")
-                    .font(.subheadline).foregroundStyle(Theme.text2)
-                SplitBar(parts: [
-                    .init(id: "1", label: "Chauffage", color: Theme.blue, value: m.current.heating, display: Format.kwh(m.current.heating) + " kWh"),
-                    .init(id: "2", label: "Eau chaude", color: Theme.orange, value: m.current.dhw, display: Format.kwh(m.current.dhw) + " kWh"),
-                ])
-            } else if let e = energy.error {
-                ErrorNote(error: e)
-            } else {
-                Text(energy.isLoading ? "Lecture des consommations…" : "Aucune consommation reçue d'Atlantic pour l'instant.").font(.subheadline).foregroundStyle(Theme.text2)
+    private var monthFooter: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let m = MonthComparison(DayTotals.group(energy.value ?? [])) {
+                let change = m.change.map { ", \(Format.change($0)) par rapport à \(Paris.month(m.previous!.range.from, short: true)) à la même date" } ?? ""
+                Text("Pompe à chaleur en \(Paris.month(m.current.range.from, short: true)), au \(Int(m.current.range.to.suffix(2)) ?? 0) : \(Text(Format.kwh(m.current.kwh) + " kWh").bold())\(change)")
+                    .font(.footnote).foregroundStyle(Theme.text2)
             }
             PageFooter(page: .energy)
         }

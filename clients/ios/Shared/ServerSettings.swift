@@ -60,7 +60,14 @@ struct ServerSettings {
 
 private enum Keychain {
     private static var query: [CFString: Any] {
-        [kSecClass: kSecClassGenericPassword, kSecAttrService: "maison.proxy", kSecAttrAccount: "credentials", kSecAttrAccessGroup: appGroup]
+        var q: [CFString: Any] = [kSecClass: kSecClassGenericPassword, kSecAttrService: "maison.proxy", kSecAttrAccount: "credentials"]
+        #if os(macOS)
+        // trousseau d'iOS plutôt que l'ancien ; sans groupe nommé, c'est celui des droits de l'app, le même pour ses widgets
+        q[kSecUseDataProtectionKeychain] = true
+        #else
+        q[kSecAttrAccessGroup] = appGroup
+        #endif
+        return q
     }
 
     static func read() -> BasicCredentials? {

@@ -580,6 +580,16 @@ a.ds-lane-label:hover {
   background: transparent;
   border: 2px dashed var(--lane);
 }
+.ds-lane > .ds-bar {
+  top: auto;
+  border-radius: 3px 3px 0 0;
+  border-right: 1px solid var(--surface-2);
+  background: var(--lane);
+}
+.ds-lane-label.with-total small {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}
 .ds-lane > .ds-lane-note {
   top: 50%;
   bottom: auto;
@@ -712,6 +722,11 @@ a.ds-lane-label:hover {
     min-height: 0;
     margin-top: 6px;
     font-size: 13px;
+  }
+  .ds-lane-label.with-total > span:last-child {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
   }
   .ds-lane {
     height: 26px;

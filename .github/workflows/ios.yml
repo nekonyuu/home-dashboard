@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   app:
-    name: App iOS (tests, compilation)
+    name: App iOS et Mac (tests, compilation)
     runs-on: xcode-27 # image GitHub dédiée (macOS 27, arm64)
     timeout-minutes: 30
     defaults:
@@ -34,4 +34,7 @@ jobs:
       - run: brew install xcodegen && xcodegen
       - run: >-
           xcodebuild build -project Maison.xcodeproj -scheme Maison -destination "generic/platform=iOS Simulator"
+          -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+      - run: >-
+          xcodebuild build -project Maison.xcodeproj -scheme Maison -destination "generic/platform=macOS"
           -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet

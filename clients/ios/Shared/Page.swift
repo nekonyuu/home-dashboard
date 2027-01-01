@@ -6,10 +6,14 @@ enum Page: String, Hashable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Onglets du téléphone ; les autres pages sont dans « Plus ». Sur iPad, tout est dans la barre latérale.
+    /// Onglets du téléphone ; les autres pages sont dans « Plus ».
     static let primary: [Page] = [.home, .heating, .dhw, .meteo]
     static let secondary: [Page] = [.energy, .air, .appliances, .history]
     static let utility: [Page] = [.system, .settings]
+
+    /// Onglets affichés. Sur un grand écran, toutes les pages du quotidien en ont un ; le reste est dans le menu de la barre.
+    static func tabs(compact: Bool) -> [Page] { compact ? primary : [.home, .heating, .dhw, .energy, .meteo, .air, .appliances] }
+    static let menu: [Page] = [.history, .system, .settings]
 
     var title: String {
         switch self {

@@ -67,7 +67,7 @@ struct SkyHero: View {
         }
         .font(.subheadline)
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .padding(20)
         .background(night ? Theme.Scene.night : Theme.Scene.day, in: .rect(cornerRadius: 26))
         .accessibilityElement(children: .combine)
@@ -130,7 +130,7 @@ struct RainCard: View {
                 }
             }
         }
-        .frame(height: 80)
+        .chartHeight(80)
         .clipShape(.rect(cornerRadius: 10))
         .accessibilityHidden(true)
     }

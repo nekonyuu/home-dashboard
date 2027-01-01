@@ -44,6 +44,7 @@ struct LineChartCard<Aside: View>: View {
     var height: CGFloat = 220
     var isLoading = false
     var error: APIError?
+    var footnote: String?
     let aside: Aside
 
     @State private var selection: Date?
@@ -51,7 +52,7 @@ struct LineChartCard<Aside: View>: View {
     init(
         _ title: String, subtitle: String? = nil, unit: String, lines: [ChartLine], domain: Interval? = nil, gaps: [Interval] = [],
         bands: [Interval] = [], bandColor: Color = Theme.bandInk, bandLabel: String? = nil, step: Bool = false, fromZero: Bool = false,
-        height: CGFloat = 220, isLoading: Bool = false, error: APIError? = nil, @ViewBuilder aside: () -> Aside = { EmptyView() }
+        height: CGFloat = 220, isLoading: Bool = false, error: APIError? = nil, footnote: String? = nil, @ViewBuilder aside: () -> Aside = { EmptyView() }
     ) {
         self.title = title
         self.subtitle = subtitle
@@ -67,6 +68,7 @@ struct LineChartCard<Aside: View>: View {
         self.height = height
         self.isLoading = isLoading
         self.error = error
+        self.footnote = footnote
         self.aside = aside()
     }
 
@@ -107,11 +109,12 @@ struct LineChartCard<Aside: View>: View {
                 ZStack {
                     if isLoading { ProgressView() } else if error == nil { Text("Aucune mesure sur la période").font(.subheadline).foregroundStyle(Theme.text3) }
                 }
-                .frame(maxWidth: .infinity, minHeight: height)
+                .frame(maxWidth: .infinity).chartHeight(height)
             } else {
-                chart.frame(height: height).opacity(isLoading ? 0.45 : 1)
+                chart.chartHeight(height).opacity(isLoading ? 0.45 : 1)
                 legend
             }
+            if let footnote { Note(footnote) }
         }
     }
 
@@ -298,6 +301,14 @@ extension HouseStore {
     }
 }
 
+/// Période dans l'en-tête de la carte qu'elle règle, sur un grand écran (sur téléphone, le choix est au-dessus).
+struct PeriodAside: View {
+    @Environment(\.pageSize) private var size
+    @Binding var period: Period
+
+    var body: some View { if size != .compact { SegmentPicker($period).frame(width: 230) } }
+}
+
 /// Choix de période, en segments.
 struct SegmentPicker<Value: Hashable>: View {
     let label: String
@@ -308,6 +319,9 @@ struct SegmentPicker<Value: Hashable>: View {
     var body: some View {
         Picker(label, selection: $selection) { ForEach(options, id: \.self) { Text(title($0)).tag($0) } }
             .pickerStyle(.segmented)
+            // le nom reste lu par VoiceOver ; macOS l'afficherait à gauche
+            .labelsHidden()
+            .buttonSizing(.flexible)
     }
 }
 

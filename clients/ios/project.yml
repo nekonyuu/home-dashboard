@@ -4,6 +4,7 @@ options:
   bundleIdPrefix: com.nekonyuu
   deploymentTarget:
     iOS: "26.0"
+    macOS: "26.0"
   createIntermediateGroups: true
   developmentLanguage: fr
 configFiles:
@@ -16,13 +17,19 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
+    # Mac : bac à sable (exigé par les widgets), réseau sortant et position
+    ENABLE_APP_SANDBOX[sdk=macosx*]: YES
+    ENABLE_OUTGOING_NETWORK_CONNECTIONS[sdk=macosx*]: YES
+    ENABLE_RESOURCE_ACCESS_LOCATION[sdk=macosx*]: YES
+    ENABLE_HARDENED_RUNTIME[sdk=macosx*]: YES
 packages:
   MaisonKit:
     path: Kit
 targets:
   Maison:
     type: application
-    platform: iOS
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources: [App, Shared]
     dependencies:
       - package: MaisonKit
@@ -32,6 +39,8 @@ targets:
       properties: &groups
         # réglages du serveur communs à l'app et à ses widgets (ServerSettings)
         com.apple.security.application-groups: [group.com.nekonyuu.maison]
+        # identifiants du proxy : sur Mac, un App Group ne partage pas le trousseau
+        keychain-access-groups: [$(AppIdentifierPrefix)com.nekonyuu.maison]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.nekonyuu.maison
@@ -64,7 +73,8 @@ targets:
         NSLocationWhenInUseUsageDescription: &location Pour afficher la météo là où vous êtes. La position est arrondie à 1 km et n'est pas conservée.
   MaisonWidgets:
     type: app-extension
-    platform: iOS
+    platform: auto
+    supportedDestinations: [iOS, macOS]
     sources: [Widgets, Shared]
     dependencies:
       - package: MaisonKit

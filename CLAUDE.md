@@ -14,7 +14,7 @@ Extension station météo Netatmo (base, extérieur, pièces) : adaptateur, conf
 détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`).
 Extension prises Meross MSS315 : adaptateur, config optionnelle (`MEROSS_*`), association prise ↔ lave-linge/lave-vaisselle (panneau « Réglage des prises »
 de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`).
-App iOS (`clients/ios`) : toutes les pages et les widgets (qui remplacent Scriptable) faits, vérifiées sur la démo en simulateur. Reste : essai sur un vrai iPhone, adresse HTTPS à saisir.
+App iPhone, iPad et Mac (`clients/ios`) : toutes les pages et les widgets (qui remplacent Scriptable) faits, vérifiées sur la démo. Reste : adresse HTTPS à saisir.
 Client TRMNL prévu (`clients/trmnl/`), pas commencé. S'arrêter aux phases marquées ⏸ et montrer le résultat.
 
 ## Environnement et commandes
@@ -27,7 +27,7 @@ Client TRMNL prévu (`clients/trmnl/`), pas commencé. S'arrêter aux phases mar
 - **Avant tout commit, lint et tests verts** :
   - `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q` (inclut les contrats import-linter)
   - `cd clients/web && npx tsc -b && npx vitest run && npm run build`
-  - `cd clients/ios/Kit && swift test` si `clients/ios` ou l'API change (et compiler l'app, voir « App iOS »)
+  - `cd clients/ios/Kit && swift test` si `clients/ios` ou l'API change (et compiler l'app, voir « App iOS et Mac »)
 - CLI (dans le conteneur : `docker compose exec pac-dashboard python -m app.adapters.inbound.cli ...`) :
   `discover` (1 cycle réel), `catch-up [--since AAAA-MM-JJ]`, `backup`.
 - Sonde LG ThinQ : `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_thinq.py` (même principe).
@@ -143,7 +143,9 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
     signaler (`isNoteworthy`), « Le fil de la journée » (`DayTimeline` alimenté par `components/useDayTimeline.ts` :
     chauffe = `heating_ongoing`, chauffes ECS = cycles, appareils = `run_state`, heures creuses, températures ;
     segments d'état calculés par `lib/timeline.ts`, état inconnu avant le premier point et pendant un trou), puis
-    cartes Confort, Eau chaude, Consommation (mois en cours vs même période du mois précédent).
+    « Consommation du jour » (`DayBars`, `lib/consumption.ts` = `Consumption.swift` : une ligne par poste, chauffage, eau chaude et chaque prise,
+    une barre par heure, échelle propre à chaque ligne ; relevé trop espacé = hachuré et total « ≥ » ; en pied, mois de la PAC). Pas de cartes
+    Confort ni Eau chaude : la scène montre déjà ces valeurs (choix du propriétaire).
   - Chauffage / Eau chaude : 4 chiffres clés (`Kpi`), graphiques avec bandes de fond (heures creuses, chauffes :
     `lib/bands.ts`), bloc `TechDetails` replié (eau du circuit, pression, V40… ; graphiques chargés à l'ouverture).
   - Énergie : onglets Vue d'ensemble (mois en cours vs même période du mois précédent, kWh/DJU, mois par mois) et Analyse
@@ -151,12 +153,12 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
     incomplet ; DJU base 18 °C depuis la moyenne journalière extérieure, jour couvert à moins de 80 % exclu.
   `/tablette` (`pages/Tablet`, styles `pages/Tablet.css`) : tablette murale toujours sombre (`.theme-dark`), sans
   barre latérale ni onglets, tient en 1180×820 sans défiler : horloge, cadrans `Gauge` séjour et eau chaude, PAC,
-  énergie = dernier jour publié (`lib/tablet.ts`), appareils, frise compacte ; cartes cliquables vers le détail.
+  électricité du jour, prises comprises (`lib/tablet.ts`), appareils, frise compacte ; cartes cliquables vers le détail.
   `/design` (`pages/DesignSystem`, lien depuis Système) : vitrine du design system, valeurs d'exemple (pas des mesures).
   Un appareil hors ligne s'affiche en gris, jamais en rouge ; le bandeau d'état ne concerne que l'installation Atlantic.
 - Design system `src/ds/` (importé via `../ds`) : jetons `tokens.css` (couleurs clair/sombre, scène, polices Inter et
   Space Grotesk **embarquées** via `@fontsource-variable`, aucun appel externe), styles `ds.css`, composants `Status`,
-  `Surface`, `BigValue`, `SplitBar`, `ProgressRing`, `Gauge`, `MetricTile`, `HouseScene`, `DayTimeline`, `SkyHero`, `HourStrip`, `RangeRow`, calculs purs
+  `Surface`, `BigValue`, `SplitBar`, `ProgressRing`, `Gauge`, `MetricTile`, `HouseScene`, `DayTimeline`, `DayBars`, `SkyHero`, `HourStrip`, `RangeRow`, calculs purs
   `geometry.ts`. Les écrans assemblent ces composants ; un nouveau motif visuel s'ajoute d'abord au DS et à `/design`.
   Tailles : téléphone < 700 px (scène simplifiée + tuiles), tablette 700–1100 px, desktop au-delà.
 - Règles de design (skill dataviz) :
@@ -168,8 +170,8 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
 - Vérifier visuellement tout changement d'UI sur la démo : desktop 1440 px, tablette 820 px et mobile 390 px, clair et
   sombre (et `/tablette` en 1180×820).
 
-## App iOS (`clients/ios`, détails dans son `README.md`)
-- SwiftUI, Swift 6, iOS 26, aucune dépendance tierce. Projet **généré** (`mise x xcodegen@2.46.0 -- xcodegen` dans `clients/ios`, à relancer à chaque
+## App iOS et Mac (`clients/ios`, détails dans son `README.md`)
+- SwiftUI, Swift 6, iOS 26 et macOS 26 (mêmes cibles, `supportedDestinations`), aucune dépendance tierce. Projet **généré** (`mise x xcodegen@2.46.0 -- xcodegen` dans `clients/ios`, à relancer à chaque
   fichier ajouté) : ne jamais modifier `Maison.xcodeproj`, hors git comme `App/Info.plist` et `Config/Signing.local.xcconfig` (équipe Apple).
 - `Kit/` (`MaisonKit`) : modèles de l'API, client HTTP, calculs et phrases, portage de `clients/web/src/lib` ; **une règle métier modifiée d'un côté
   l'est aussi de l'autre**. Réponses d'exemple : `scripts/refresh-fixtures.sh` (serveur de démo, jamais la vraie installation).
@@ -179,8 +181,10 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   `group.com.nekonyuu.maison` ; un toucher ouvre la page (`maison://<page>`, enum `Page`). Vérifier : argument `-widgetGallery chauffage` (ou `chauffage-grand`,
   `meteo`, `meteo-grand`, `air`, `verrouille`) en Debug, clair et sombre. Les `*.entitlements` et `Widgets/Info.plist` sont générés, hors git.
 - Serveur : adresse locale (`http://nas:8080`) essayée d'abord, puis HTTPS ; identifiants HTTP Basic (trousseau) envoyés à la seule adresse HTTPS.
-- Vérifier visuellement : `scripts/tour.sh "iPhone 18 Pro" dark` et `"iPad Pro 11-inch (M5)" light` (démo sur le port 8765), captures dans `build/captures/`.
-- Installer sur le téléphone : `mise run deploy:ios [appareil]` (« Luna » par défaut, `scripts/deploy.sh`), à la demande du propriétaire seulement.
+- **Pas de barre latérale** (choix du propriétaire) : sur iPad et Mac, barre de pages en haut (`PageStrip`) et menu « … ». Disposition selon la largeur de la fenêtre
+  (`PageSize`), avec `Columns`/`BalancedGrid`. Différences iOS/macOS dans `Shared/Platform.swift`, pas de `#if` dans les écrans.
+- Vérifier visuellement (portrait, et paysage sur iPad : `ORIENTATION=landscape`) : `scripts/tour.sh "iPhone 18 Pro" dark` et `"iPad Pro 11-inch (M5)" light` (démo sur le port 8765), captures dans `build/captures/`.
+- Installer sur le téléphone : `mise run deploy:ios [appareil]` (« Luna » par défaut, `scripts/deploy.sh`), à la demande du propriétaire seulement ; de même `mise run deploy:mac` (/Applications).
 - CI : `.github/workflows/ios.yml`, seulement si `clients/ios/` change.
 
 ## Déploiement
