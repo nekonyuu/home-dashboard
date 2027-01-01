@@ -13,18 +13,21 @@ détails et décisions dans `docs/thinq-discovery.md`. Reste : déploiement NAS 
 Extension station météo Netatmo (base, extérieur, pièces) : adaptateur, config optionnelle (`NETATMO_*`), page Air & météo faits ;
 détails dans `docs/netatmo-discovery.md`. Reste : déploiement NAS (identifiants Netatmo dans `.env`).
 Extension prises Meross MSS315 : adaptateur, config optionnelle (`MEROSS_*`), association prise ↔ lave-linge/lave-vaisselle (panneau « Réglage des prises »
-de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`). S'arrêter aux phases marquées ⏸ et montrer le résultat.
+de la page Appareils), conso sur la page de l'appareil faits ; détails dans `docs/meross-discovery.md`. Reste : déploiement NAS (`MEROSS_*` dans `.env`).
+App iOS (`clients/ios`) : toutes les pages et les widgets (qui remplacent Scriptable) faits, vérifiées sur la démo en simulateur. Reste : essai sur un vrai iPhone, adresse HTTPS à saisir.
+Client TRMNL prévu (`clients/trmnl/`), pas commencé. S'arrêter aux phases marquées ⏸ et montrer le résultat.
 
 ## Environnement et commandes
 - Outils gérés par **mise** (`mise.toml` : Python 3.12, Node 22, uv) : `mise install` à la racine.
 - Backend : `cd backend && uv sync` ; tout via `uv run ...` ; lockfile `uv.lock` commité.
-- Frontend : `cd frontend && npm ci` ; `npm run dev` (proxy `/api` vers `API_URL`, défaut `127.0.0.1:8000`).
+- Frontend : `cd clients/web && npm ci` ; `npm run dev` (proxy `/api` vers `API_URL`, défaut `127.0.0.1:8000`).
 - Démo sans cloud ni identifiants (base temporaire, fixture + historique **synthétique** : 7 jours de courbes, 75 jours
   de température extérieure et de consommations) :
-  `cd backend && uv run python scripts/demo_server.py --port 8765` puis `cd frontend && API_URL=http://127.0.0.1:8765 npm run dev`.
+  `cd backend && uv run python scripts/demo_server.py --port 8765` puis `cd clients/web && API_URL=http://127.0.0.1:8765 npm run dev`.
 - **Avant tout commit, lint et tests verts** :
   - `cd backend && uv run ruff check . && uv run ruff format --check . && uv run pytest -q` (inclut les contrats import-linter)
-  - `cd frontend && npx tsc -b && npx vitest run && npm run build`
+  - `cd clients/web && npx tsc -b && npx vitest run && npm run build`
+  - `cd clients/ios/Kit && swift test` si `clients/ios` ou l'API change (et compiler l'app, voir « App iOS »)
 - CLI (dans le conteneur : `docker compose exec pac-dashboard python -m app.adapters.inbound.cli ...`) :
   `discover` (1 cycle réel), `catch-up [--since AAAA-MM-JJ]`, `backup`.
 - Sonde LG ThinQ : `cd backend && set -a && source ../.env && set +a && uv run python scripts/discover_thinq.py` (même principe).
@@ -68,11 +71,6 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
   partir de l'heure en cours (pas d'1 h puis 3 h et 6 h, `span_hours` ; ressenti, humidité, vent m/s → km/h, pluie) et `at_home` (lieu demandé à moins de 2 km de la maison, calculé côté serveur : les coordonnées de la maison ne sortent pas). `adapters/outbound/geo/` : annuaire `geo.api.gouv.fr` (code postal ↔ commune) et adresses (Géoplateforme IGN, `POST /api/places/address` ; l'adresse n'est jamais enregistrée ni journalisée). Lieu de la maison =
   réglage en base (`home_lat/home_lon/home_label`, arrondi 0,01°), choisi dans Réglages ; sans lieu, aucun appel. `/api/forecast` donne aussi `outdoor` : température
   **prévue** de l'heure en cours (`HourTemperature`, prévision horaire du fournisseur, pas une mesure ; nulle sans heure qui couvre l'instant), utilisée par le widget Météo hors de la maison. Détails : `docs/meteofrance-discovery.md`.
-- Widgets Scriptable (`widgets/scriptable/`) : `Installer.js` (collé une fois dans Scriptable) télécharge `maison-lib`, `Chauffage`, `Meteo` depuis `/widgets/*.js`, servis par le SPA
-  depuis l'image (`COPY` du `Dockerfile`, jamais le test) ; tout ou rien, THEME conservé. Style plein cadre (dégradé par situation, sans cartes) ; petit/moyen/grand/écran verrouillé ;
-  vues par paramètre (chauffage : `ecs`, `conso` ; météo : `pluie`, `heures`, `jours`, `air`, combinables avec le lieu), à ajouter **dans ces trois
-  fichiers** (la liste de l'installeur, qui ne se met pas à jour seul, est figée). Carte « Widgets iPhone » de Réglages (`components/WidgetInstall`,
-  `lib/widgetInstaller.ts`) : copie l'installeur avec l'adresse de la page ; `vite.config.ts` sert `/widgets/` en dev. Tests : `node --test widgets/scriptable/maison-lib.test.js`.
 - Réglages utilisateur : table `setting` (clé/valeur texte, port `SettingsRepository`), prix du kWh HC/HP (`TariffPrices`, `GetTariffPrices`/`SetTariffPrices`,
   `usecases/prices.py`), saisis comme dans l'app Atlantic ; servent à chiffrer les prises (le coût PAC reste celui d'Atlantic).
 - Énergie des prises : `GetPlugEnergy` (`usecases/plug_energy.py`) répartit HC/HP le compteur `energy_day` de chaque prise, jour par jour, avec un zéro à minuit
@@ -111,7 +109,7 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 1. Trouver le `capabilityId` dans un dump réel (`discover_magellan.py`) et le catalogue ; ne rien supposer.
 2. L'ajouter dans `semantics.yaml` (`label` FR, `capability`, éventuellement `unit`, `cumulative`).
 3. Vérifier `tests/adapters/test_magellan_mapping.py` (toute capacité décrite doit exister dans la fixture et le catalogue).
-4. Côté front : couleur fixe dans `frontend/src/lib/palette.ts`, traduction d'enum dans `frontend/src/lib/format.ts` si besoin.
+4. Côté front : couleur fixe dans `clients/web/src/lib/palette.ts`, traduction d'enum dans `clients/web/src/lib/format.ts` si besoin.
 
 ## API HTTP (lecture seule sauf `POST /api/refresh`, `PUT /api/assignments/{plug_id}`, `PUT /api/settings/prices` et `PUT`/`DELETE /api/settings/home-place` ; `POST /api/places/address` cherche sans rien écrire, `backend/app/adapters/inbound/http/routes.py`)
 `POST /api/refresh` : relève immédiate du cloud (`Scheduler.refresh`), appelée par le front à l'ouverture de Maison, Chauffage, Eau chaude et Météo (`useLiveRefresh`) ; la tablette n'en déclenche jamais et relit l'API toutes les 5 min (client de requêtes dédié) ; au plus une par minute, refusée (`unavailable`) en backoff/429 ou collecte arrêtée, jamais d'erreur HTTP.
@@ -121,7 +119,7 @@ de la page Appareils), conso sur la page de l'appareil faits ; détails dans `do
 `/api/gaps`, `/api/energy`, `/api/energy/tariff-split` (404 si `OFF_PEAK_HOURS=off`), `/api/energy/power?day=` (puissance moyenne par intervalle de relevé, dérivée des compteurs 57/59 : `PowerDeriver`, rien n'est stocké ; intervalle > 1 h avec énergie = `watts` nul, jamais réparti), `/api/cycles`, `/api/schedule` (programme hebdo de `room_1`, 404 tant qu'il n'est pas reçu). Instants en secondes epoch UTC ; libellés et unités viennent de `MetricCatalog`, le front ne voit
 jamais de `capabilityId`. Repli SPA pour toute route non-API.
 
-## Frontend (`frontend/src`)
+## Frontend (`clients/web/src`)
 - Vite + React + TypeScript, TanStack Query (rafraîchissement 60 s), uPlot (courbes), SVG maison (colonnes énergie).
 - Navigation centrée sur la maison et la PAC (confort, eau chaude, consommation) ; le technique est replié.
   Barre latérale : Maison (`/`, `pages/Overview`) · Chauffage (`/chauffage`, `Heating`) · Eau chaude (`/ecs`, `Dhw`) ·
@@ -134,7 +132,7 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   publiés par Atlantic et dit que ce n'est pas la consommation totale de la maison.
   Météo (`/meteo`, `pages/Meteo`, toujours visible) : Aujourd'hui (24 prochaines heures), Demain, 7 jours (à droite en permanence dès 1100 px).
   Lieu choisi sur l'appareil (`useWeatherPlace`, `components/PlacePicker`) : ma position (géolocalisation, HTTPS ou localhost ; refusée = maison), maison, commune par code postal.
-  Règle de la mesure (`lib/meteo.ts`) : à la maison (ou position refusée) le grand chiffre est la sonde Netatmo extérieure (en ligne, < 45 min) avec la prévision à côté ; ailleurs, Météo-France seul. Le widget `meteo.js` ouvre cette page.
+  Règle de la mesure (`lib/meteo.ts`) : à la maison (ou position refusée) le grand chiffre est la sonde Netatmo extérieure (en ligne, < 45 min) avec la prévision à côté ; ailleurs, Météo-France seul.
   Air (`/air`, `pages/Air`) : visible seulement si la station est connectée (modules Netatmo découverts) ; une couleur **par module**,
   stable (rang de découverte `first_seen`, `lib/weather.ts`) ; CO₂ : sain ≤ 800 ppm, à aérer ≤ 1 500, confiné au-delà. Carte « Air & météo » sur Maison.
   Les modules météo n'alertent jamais (bandeau, Système).
@@ -169,6 +167,21 @@ jamais de `capabilityId`. Repli SPA pour toute route non-API.
   - textes et nombres en français (`lib/format.ts`, enums du catalogue traduits).
 - Vérifier visuellement tout changement d'UI sur la démo : desktop 1440 px, tablette 820 px et mobile 390 px, clair et
   sombre (et `/tablette` en 1180×820).
+
+## App iOS (`clients/ios`, détails dans son `README.md`)
+- SwiftUI, Swift 6, iOS 26, aucune dépendance tierce. Projet **généré** (`mise x xcodegen@2.46.0 -- xcodegen` dans `clients/ios`, à relancer à chaque
+  fichier ajouté) : ne jamais modifier `Maison.xcodeproj`, hors git comme `App/Info.plist` et `Config/Signing.local.xcconfig` (équipe Apple).
+- `Kit/` (`MaisonKit`) : modèles de l'API, client HTTP, calculs et phrases, portage de `clients/web/src/lib` ; **une règle métier modifiée d'un côté
+  l'est aussi de l'autre**. Réponses d'exemple : `scripts/refresh-fixtures.sh` (serveur de démo, jamais la vraie installation).
+- `App/` : `Model/HouseStore` (état partagé), `Model/Query` (chargement par page), `DesignSystem/`, `Charts/`, `Screens/`. Mêmes règles de design que le web.
+- Widgets (`docs/ios-widget.md`) : extension `MaisonWidgets` (`Widgets/` : lecture, réglages par `AppIntent`), dessin dans `Shared/` (compilé dans l'app et
+  l'extension), calculs et textes dans `Kit` (`Widgets.swift`). Style plein cadre (dégradé par situation, sans cartes). Réglages du serveur communs par l'App Group
+  `group.com.nekonyuu.maison` ; un toucher ouvre la page (`maison://<page>`, enum `Page`). Vérifier : argument `-widgetGallery chauffage` (ou `chauffage-grand`,
+  `meteo`, `meteo-grand`, `air`, `verrouille`) en Debug, clair et sombre. Les `*.entitlements` et `Widgets/Info.plist` sont générés, hors git.
+- Serveur : adresse locale (`http://nas:8080`) essayée d'abord, puis HTTPS ; identifiants HTTP Basic (trousseau) envoyés à la seule adresse HTTPS.
+- Vérifier visuellement : `scripts/tour.sh "iPhone 18 Pro" dark` et `"iPad Pro 11-inch (M5)" light` (démo sur le port 8765), captures dans `build/captures/`.
+- Installer sur le téléphone : `mise run deploy:ios [appareil]` (« Luna » par défaut, `scripts/deploy.sh`), à la demande du propriétaire seulement.
+- CI : `.github/workflows/ios.yml`, seulement si `clients/ios/` change.
 
 ## Déploiement
 - Image unique (front compilé servi par FastAPI) : `Dockerfile` multi-stage, non-root uid 1000, healthcheck Python.

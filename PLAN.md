@@ -193,7 +193,7 @@ pac-dashboard/
 │  │  └─ main.py                  # composition root + lifespan
 │  ├─ scripts/discover_magellan.py # phase 0
 │  └─ tests/                      # domain/, application/, contract/, adapters/, architecture/
-└─ frontend/
+└─ clients/web/
    ├─ package.json  package-lock.json  vite.config.ts   # proxy /api en dev
    └─ src/
 ```
@@ -354,7 +354,7 @@ Routage : si le front utilise un routeur côté client, le backend doit servir `
 
 **Dockerfile (multi-stage)**
 1. Étape Node (`FROM --platform=$BUILDPLATFORM node:22-alpine`, le résultat est statique) : `npm ci && npm run build` (nécessite `package-lock.json`).
-2. Étape `python:3.12-slim` : installer le backend depuis le lockfile, copier `frontend/dist` vers **`/app/static`** (variable `STATIC_DIR`), utilisateur non-root, `EXPOSE 8000`.
+2. Étape `python:3.12-slim` : installer le backend depuis le lockfile, copier `clients/web/dist` vers **`/app/static`** (variable `STATIC_DIR`), utilisateur non-root, `EXPOSE 8000`.
 3. `CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]` en forme exec (uvicorn est PID 1, SIGTERM bien géré), **un seul worker**.
 4. `HEALTHCHECK` en Python (l'image slim n'a ni `curl` ni `wget`) : `python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"`.
 5. `StaticFiles` monté **après** les routes `/api`, avec un handler de repli vers `index.html` pour le routage SPA.

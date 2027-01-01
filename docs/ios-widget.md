@@ -1,84 +1,57 @@
-# Widget iOS (Scriptable)
+# Widgets iPhone et iPad
 
-Un PWA ne peut pas fournir de widget iOS (WidgetKit exige une app native). Les widgets passent par **Scriptable**
-(gratuit, App Store) : un script JS lit l'API du dashboard et dessine le widget. Rien à installer côté serveur.
+Fournis par l'app Maison (`clients/ios`, extension WidgetKit `MaisonWidgets`). Deux widgets, en **petit**, **moyen**, **grand** et sur
+l'**écran verrouillé** (rond, rectangle, ligne au-dessus de l'heure ; iOS y impose sa teinte). Style « plein cadre » : pas de cartes, un
+dégradé qui dit la situation, texte blanc, grands chiffres fins. Ils remplacent les anciens scripts Scriptable, avec le même rendu.
 
-Deux widgets, qui partagent une petite bibliothèque. Style « plein cadre » : pas de cartes, un dégradé qui dit la situation, texte blanc,
-grands chiffres fins. Chaque widget existe en **petit**, **moyen**, **grand** et sur l'**écran verrouillé** (rond, rectangle, ligne au-dessus de
-l'heure ; iOS y impose sa teinte). La vue se choisit par le **paramètre du widget** (appui long › *Modifier le widget* › *Parameter*).
+Ajouter : écran d'accueil, appui long, *Modifier › Ajouter un widget*, **Maison**. Choisir la vue : appui long sur le widget, *Modifier le widget*.
 
-## Chauffage (`chauffage.js`)
-| Paramètre | Vue |
+## Chauffage
+| Vue | Contenu |
 |---|---|
-| vide | le **séjour** : température, état (Chauffe en cours / Au repos / Dérogation en cours / Absence probable / À l'arrêt), consigne ; en moyen, aussi eau chaude, dehors et conso |
-| `ecs` | l'**eau chaude** en grand (« En chauffe » quand la vanne 3 voies est sur l'ECS), le séjour en ligne |
-| `conso` | le dernier jour publié par Atlantic et les **7 jours** en barres (chauffage plein, eau chaude en transparence ; jour sans donnée = vide) |
+| Séjour (défaut) | température, état (Chauffe en cours / Au repos / Dérogation en cours / Absence probable / À l'arrêt), consigne ; en moyen, aussi eau chaude, dehors et conso |
+| Eau chaude | le ballon en grand (« En chauffe » quand la vanne 3 voies est sur l'ECS), le séjour en ligne |
+| Consommation | le dernier jour publié par Atlantic et les **7 jours** en barres (chauffage plein, eau chaude en transparence ; jour sans donnée = vide) |
 
 Le grand format ajoute les 7 jours sous le séjour. Fond orange quand ça chauffe, ardoise au repos, bleu-vert pour le ballon au repos.
-Séjour = moyenne des modules intérieurs de la station Netatmo, sinon thermostat de la PAC. Un toucher ouvre `/chauffage`, `/ecs` ou `/energie`.
+Séjour = moyenne des modules intérieurs de la station Netatmo, sinon thermostat de la PAC. Un toucher ouvre Chauffage, Eau chaude ou Énergie.
 
-## Météo & air (`meteo.js`)
-| Paramètre | Vue |
+## Météo & air
+| Vue | Contenu |
 |---|---|
-| vide | automatique : le **graphique de pluie** quand elle arrive ou tombe, sinon les **jours** |
-| `pluie` | toujours la pluie dans l'heure (hauteur = intensité, durée réelle de chaque tranche, tranche manquante = vide) |
-| `heures` | les 6 prochaines échéances (heure, ciel, température prévue ; lune la nuit) |
-| `jours` | aujourd'hui et les 3 jours suivants, maxi et mini |
-| `air` | **air intérieur** : une ligne par pièce, la plus chargée en CO₂ en tête ; fond vert (≤ 800 ppm), ambre (≤ 1 500) ou rouge |
+| Automatique (défaut) | le **graphique de pluie** quand elle arrive ou tombe, sinon les **jours** |
+| Pluie dans l'heure | toujours la pluie (hauteur = intensité, durée réelle de chaque tranche, tranche manquante = vide) |
+| Prochaines heures | les 6 prochaines échéances (heure, ciel, température prévue ; lune la nuit) |
+| Prochains jours | aujourd'hui et les 3 jours suivants, maxi et mini |
+| Air intérieur | une ligne par pièce, la plus chargée en CO₂ en tête ; fond vert (≤ 800 ppm), ambre (≤ 1 500) ou rouge |
 
-Ces vues s'appliquent au moyen format (`air` à tous les formats) ; le petit montre la température et la pluie, le grand montre pluie, heures et jours.
-La température « Dehors » est le module extérieur Netatmo. La ligne du bas nomme la pièce la plus chargée en CO₂. Un toucher ouvre `/meteo` (`/air`).
-Source : Météo-France, via `GET /api/forecast`. Tant que le lieu de la maison n'est pas choisi dans Réglages (et sans `tel` ni `lat;lon`),
-le widget le dit et le reste fonctionne.
+Ces vues s'appliquent au moyen format (Air intérieur à tous les formats) ; le petit montre la température et la pluie, le grand montre pluie,
+heures et jours. « Dehors » est le module extérieur Netatmo. La ligne du bas nomme la pièce la plus chargée en CO₂. Un toucher ouvre Météo ou Air.
 
 ### Lieu des prévisions
-Par défaut, la pluie et les prévisions sont celles de la maison : le lieu choisi dans **Réglages › Lieu de la maison** du dashboard (position du navigateur ou code postal). Sans lieu choisi, le widget le dit. Le même **paramètre** permet de
-changer de lieu, widget par widget, seul ou avec une vue (`tel jours`, `48,85;2,35 heures`) :
-
-| Paramètre | Lieu |
+| Lieu | Prévisions |
 |---|---|
-| vide, ou `maison` | la maison (lieu des Réglages du dashboard) |
-| `tel` | la position du téléphone (`Location.current()`, précision 3 km) ; titre « Ici » |
-| `48,85;2,35` | des coordonnées fixes (latitude;longitude) ; titre « Lieu fixe » |
+| Maison (défaut) | le lieu choisi dans Réglages ; sans lieu choisi, le widget le dit |
+| Ma position | la position du téléphone ; titre « Ici » |
+| Une commune | cherchée par code postal, ou des coordonnées tapées telles quelles (`48,85;2,35`) ; titre = le nom de la commune, ou « Lieu fixe » |
 
-On peut donc avoir un widget « maison » et un widget « tel » côte à côte. La position est arrondie à ~1 km par le serveur et n'est ni stockée
-ni journalisée (cache mémoire de 8 lieux au plus). Pour `tel`, Scriptable doit avoir l'autorisation de localisation
-(*Réglages › Scriptable › Position › **Lorsque l'app est active** suffit pour lancer le script, mais pour le widget en arrière-plan choisir **Toujours***) ;
-sans autorisation ni signal, le widget retombe sur la maison et l'écrit (« Position indisponible : lieu de la maison »), jamais de lieu inventé.
-Hors de France, Météo-France ne calcule pas la pluie : le widget dit « pas de prévision ». L'air intérieur reste celui de la station Netatmo de la maison (les pièces gardent leur nom). La température devient la **prévision** Météo-France de l'heure en cours sur place (libellée « prévu », sans humidité) et non plus la station ; sans prévision, elle reste « — », jamais la température du jardin.
+La position est arrondie à ~1 km avant l'envoi au dashboard et n'est ni stockée ni journalisée. L'autorisation se donne dans l'app (page Météo,
+« Ma position ») ; sans elle, le widget retombe sur la maison et l'écrit (« Position indisponible : lieu de la maison »), jamais de lieu inventé.
+Hors de la maison, la température devient la **prévision** Météo-France de l'heure en cours (libellée « prévu ») ; sans prévision, « — », jamais
+la température du jardin. L'air intérieur reste celui de la maison. Hors de France, Météo-France ne calcule pas la pluie : « pas de prévision ».
 
-## Installation
-Le plus simple : dans le dashboard, **Réglages › Widgets iPhone** (ouvrir la page **depuis l'iPhone** si possible). Le bouton *Copier l'installeur* copie le
-script `Installer.js` avec l'adresse du dashboard déjà renseignée (modifiable, avec un avertissement si elle désigne `localhost`). Il reste à le coller
-dans un nouveau script Scriptable nommé `Installer` et à le lancer. Les étapes ci-dessous sont les mêmes, à la main.
-
-Le dashboard sert lui-même les fichiers des widgets (`/widgets/…`) : l'**installeur** les télécharge et les place dans Scriptable.
-1. Installer **Scriptable** sur l'iPhone.
-2. Créer **un seul** script (`+`) nommé `Installer` et y coller le contenu de `widgets/scriptable/Installer.js`. En haut, régler `BASE_URL`
-   (adresse du dashboard joignable depuis l'iPhone, `http://nas:8080` par défaut).
-3. Lancer `Installer` (toucher le script). Il télécharge `maison-lib`, `Chauffage` et `Meteo`, les écrit dans le dossier Scriptable et affiche ce qu'il a fait.
-4. Écran d'accueil : appui long, `+`, **Scriptable**, petit, moyen ou grand, puis appui sur le widget, *Script* = « Chauffage » ou « Meteo » (et *Parameter* au besoin). Écran verrouillé : appui long sur l'écran, *Personnaliser*, ajouter un widget Scriptable.
-5. **Mise à jour** : relancer `Installer` (après un déploiement du dashboard). Les trois scripts sont remplacés ; votre `THEME` (`"auto"`, `"dark"`, `"light"`,
-   en haut de `maison-lib`) est conservé, et `BASE_URL` est celui de l'installeur. Il n'écrit rien si un téléchargement échoue (« tout ou rien »).
-L'installeur lui-même ne se met pas à jour : il ne change presque jamais. Les fichiers servis sont ceux de l'image Docker : un dashboard déployé avant cette
-fonction répond sans eux, et l'installeur le dit (« réponse inattendue ») sans rien écraser.
-
-Installation à la main (sans installeur) : créer trois scripts aux noms **exacts** `maison-lib`, `Chauffage`, `Meteo`, avec le contenu de `maison-lib.js`,
-`chauffage.js` et `meteo.js` ; les widgets chargent la bibliothèque par `importModule("maison-lib")`.
-
-Tests de la logique et de l'installeur (hors iPhone) : `node --test widgets/scriptable/maison-lib.test.js` (exécute aussi chaque format et chaque vue sur un faux Scriptable ;
-la mise en page, elle, se vérifie sur l'iPhone).
-
-## Limites
-- Le widget tourne sur l'iPhone : il faut joindre `nas:8080` depuis là où on le regarde. Hors du Wi-Fi maison, il faut un VPN
-  (Tailscale par exemple) ; la position du téléphone est envoyée au dashboard seulement avec le paramètre `tel`. **Ne pas exposer l'API telle quelle sur Internet** (aucune authentification).
-- iOS décide de la fréquence de rafraîchissement ; le script demande 5 min (cadence de l'API), iOS espace souvent plus.
+## Fonctionnement
+- Adresses et identifiants du serveur : ceux de l'app (Réglages › Serveur), partagés par l'App Group `group.com.nekonyuu.maison` (réglages et
+  trousseau). L'adresse de la maison est essayée d'abord, puis l'adresse HTTPS si elle est renseignée.
+- Rafraîchissement demandé toutes les 5 min (cadence de l'API) ; iOS espace souvent plus. L'app relance aussi les widgets quand on la quitte.
 - Une donnée absente s'affiche « — » ; le dashboard injoignable affiche un message d'erreur, jamais de valeur ancienne.
+- Code : calculs et textes dans `Kit/Sources/MaisonKit/Widgets.swift` (testés par `WidgetTests`), dessin dans `Shared/`, lecture et réglages dans
+  `Widgets/`. Toutes les variantes d'un coup, en Debug : argument de lancement `-widgetGallery chauffage` (voir `App/WidgetGallery.swift`).
 
-## Si le widget affiche « timeout »
-- *Réglages › Confidentialité et sécurité › Réseau local* : activer **Scriptable** (sinon les requêtes vers le LAN expirent sans message).
-- Remplacer `nas` par l'IP du NAS (ou `nas.local`) dans `BASE_URL` : Safari et Scriptable ne résolvent pas toujours le nom de la même façon.
-- Hors du Wi-Fi maison, le NAS n'est joignable que par VPN.
+## Si un widget affiche une erreur
+- Ouvrir l'app : si elle ne joint pas le serveur non plus, corriger l'adresse dans Réglages › Serveur (l'IP du NAS si `nas` n'est pas résolu).
+- *Réglages d'iOS › Confidentialité et sécurité › Réseau local* : activer **Maison**.
+- Hors du Wi-Fi maison, il faut l'adresse HTTPS ou un VPN. L'API n'a **aucune authentification** : ne pas l'exposer telle quelle sur Internet.
 
 ## Absence
 Atlantic ne signale pas l'absence par un mode (le mode reste « Programmé », sans dérogation) : la consigne tombe simplement bien sous celle

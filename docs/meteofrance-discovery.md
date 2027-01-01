@@ -1,6 +1,6 @@
 # Météo-France : pluie dans l'heure et prévisions
 
-Source de la page Météo, de la carte de Maison et du widget Scriptable `meteo.js`.
+Source de la page Météo, de la carte de Maison et du widget iOS « Météo & air ».
 Service **non documenté** : celui de l'application mobile Météo-France, lu en lecture seule. Il peut changer sans préavis ;
 la panne est silencieuse côté interface (cartes vides, jamais de valeur inventée) et journalisée côté serveur.
 
@@ -33,7 +33,7 @@ puis reconstruire l'image.
 
 ## API du dashboard
 - `GET /api/forecast[?lat&lon]` : toujours 200 (`place_known` faux sans lieu, `rain` nul, `days` et `hours`
-  vides si le fournisseur est en panne). `at_home` : le lieu demandé est à moins de 2 km de la maison. `lat` et `lon` (ensemble) demandent un autre lieu que la maison (widget « tel »), arrondi à ~1 km.
+  vides si le fournisseur est en panne). `at_home` : le lieu demandé est à moins de 2 km de la maison. `lat` et `lon` (ensemble) demandent un autre lieu que la maison (widget iOS, « Ma position » ou une commune), arrondi à ~1 km.
   Cache mémoire de 240 s pour la pluie, 30 min pour les jours, 8 lieux au plus.
 - `GET` / `PUT` / `DELETE /api/settings/home-place` : nom du lieu (nul tant qu'il n'y en a pas), **jamais les coordonnées**.
 - `GET /api/places/search?postal_code=` et `GET /api/places/locate?lat&lon` : annuaire des communes (400 mauvais code, 404 hors de

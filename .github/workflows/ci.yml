@@ -40,14 +40,14 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: frontend
+        working-directory: clients/web
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: clients/web/package-lock.json
       - run: npm ci
       - run: npx tsc -b
       - run: npx vitest run
@@ -89,7 +89,7 @@ jobs:
           path: |
             npm-cache
             uv-cache
-          key: buildkit-mounts-${{ hashFiles('frontend/package-lock.json', 'backend/uv.lock', 'Dockerfile') }}
+          key: buildkit-mounts-${{ hashFiles('clients/web/package-lock.json', 'backend/uv.lock', 'Dockerfile') }}
           restore-keys: buildkit-mounts-
       - uses: reproducible-containers/buildkit-cache-dance@v3
         with:
