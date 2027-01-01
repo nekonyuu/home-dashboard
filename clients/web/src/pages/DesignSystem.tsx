@@ -4,6 +4,7 @@ import { IconDrop, IconFlame } from "../components/icons";
 import { PageHeader } from "../components/ui";
 import {
   BigValue,
+  DayBars,
   DayTimeline,
   Figure,
   Gauge,
@@ -234,6 +235,24 @@ export function DesignSystem() {
               ],
             }}
             formatTime={formatClock}
+          />
+        </Block>
+
+        <Block title="Quantités de la journée" note="Même axe que la frise ; une barre par heure, échelle propre à chaque ligne (le total dit combien), énergie non répartie hachurée, vue tableau.">
+          <DayBars
+            title="Exemple"
+            from={at(0)}
+            to={at(24)}
+            now={at(18.67)}
+            ticks={[0, 6, 12, 18, 24].map((h) => ({ at: at(h), label: `${h} h` }))}
+            offPeak={[{ start: at(1.63), end: at(6.63) }]}
+            lanes={[
+              { key: "h", label: "Chauffage", color: "--series-1", total: "11,4 kWh", bars: [2, 2.4, 2.2, 1.8, 1.6, 1.4].map((value, h) => ({ start: at(h), end: at(h + 1), value })) },
+              { key: "d", label: "Eau chaude", color: "--series-2", total: "≥ 0,9 kWh", unknown: [{ start: at(6), end: at(13) }], bars: [{ start: at(14), end: at(15), value: 0.9 }] },
+              { key: "w", label: "Lave-linge", color: "--series-5", total: "0,7 kWh", bars: [0.2, 0.5].map((value, h) => ({ start: at(9 + h), end: at(10 + h), value })) },
+            ]}
+            formatHour={formatClock}
+            formatValue={(v) => `${v.toLocaleString("fr-FR")} kWh`}
           />
         </Block>
       </div>

@@ -11,3 +11,8 @@ _.python.venv = { path = "backend/.venv", create = false }
 description = "Compile l'app iOS et l'installe sur l'iPhone (Luna par défaut : mise run deploy:ios [appareil])"
 run = "clients/ios/scripts/deploy.sh"
 tools = { xcodegen = "2.46.0" }
+
+[tasks."deploy:mac"]
+description = "Compile l'app Mac et l'installe dans /Applications (mise run deploy:mac [dossier])"
+run = "clients/ios/scripts/deploy-mac.sh"
+tools = { xcodegen = "2.46.0" }

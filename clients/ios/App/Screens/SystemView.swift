@@ -20,7 +20,7 @@ struct SystemView: View {
                 Figure(label: "Interruptions (7 j)", value: health == nil ? "—" : "\(gaps.count)", meta: gaps.isEmpty ? "aucune" : Format.duration(gaps.reduce(0) { $0 + $1.durationSeconds }))
                 Figure(label: "Base de données", value: health.map { Format.bytes($0.dbSizeBytes) } ?? "—")
             }
-            CardGrid {
+            CardGrid(minimum: 320) {
                 Card("Connexion au dashboard") {
                     row("Adresse utilisée", store.route == .local ? "À la maison" : store.route == .remote ? "À l'extérieur" : "Aucune")
                     row("Serveur", (store.route == .remote ? store.settings.remoteURL : store.settings.configuration.local)?.host() ?? "—")

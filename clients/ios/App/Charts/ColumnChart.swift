@@ -58,7 +58,7 @@ struct ColumnChart: View {
                 }
             }
             .chartXSelection(value: $selection)
-            .frame(height: height)
+            .chartHeight(height)
             if let selected { Text("\(selected.title) · \(Format.quantity(selected.total, unit))").font(.footnote.weight(.semibold)) }
             FlowLayout(spacing: 14, lineSpacing: 6) {
                 ForEach(columns.first?.segments ?? []) { s in

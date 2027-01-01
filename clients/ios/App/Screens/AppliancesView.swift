@@ -13,15 +13,24 @@ struct ApplianceRow: View {
                 Image(systemName: appliance.icon).font(.title2).foregroundStyle(Theme.purple).frame(width: 46, height: 46).background(Theme.surface2, in: .rect(cornerRadius: 12)).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(appliance.equipment.label).font(.headline)
-                    Spacer(minLength: 4)
-                    StatusPill(s.tone, s.status)
+                // dans une carte étroite, l'état passe sous le nom plutôt que de le couper
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(appliance.equipment.label).font(.headline).lineLimit(1)
+                        Spacer(minLength: 4)
+                        StatusPill(s.tone, s.status)
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(appliance.equipment.label).font(.headline)
+                        StatusPill(s.tone, s.status)
+                    }
                 }
                 Text([s.headline, s.detail].compactMap { $0 }.joined(separator: " · ")).font(.footnote).foregroundStyle(Theme.text2)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .multilineTextAlignment(.leading)
         }
+        .frame(maxHeight: .infinity)
         .cardSurface()
         .opacity(appliance.equipment.isOffline ? 0.65 : 1)
         .contentShape(.rect)
@@ -42,9 +51,13 @@ extension Appliance {
 
 struct AppliancesView: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
+    @State private var selected: String?
 
     var body: some View {
         let items = store.appliances
+        // l'appareil qui a quelque chose à dire d'abord
+        let shown = items.first { $0.id == selected } ?? items.first(where: \.isNoteworthy) ?? items.first
         Screen(title: "Appareils", showsAlert: store.error != nil) {
             if items.isEmpty {
                 if store.loaded {
@@ -54,18 +67,45 @@ struct AppliancesView: View {
                 Hero(Appliance.sentence(items), tint: Theme.purple) {
                     // au-delà de 30 min, LG ne répond plus : mieux vaut le dire que montrer d'anciens états
                     if let seen = items.compactMap(\.equipment.lastSeen).max(), store.now - seen > 1800 {
-                        StatusPill(.warning, "LG ThinQ ne répond plus")
-                        Text("Dernière réponse \(Format.age(store.now - seen)). Ces états ne sont pas à jour.").font(.subheadline).foregroundStyle(Theme.text2)
+                        VStack(alignment: size == .compact ? .leading : .trailing, spacing: 8) {
+                            StatusPill(.warning, "LG ThinQ ne répond plus")
+                            Text("Dernière réponse \(Format.age(store.now - seen)). Ces états ne sont pas à jour.").font(.subheadline).foregroundStyle(Theme.text2)
+                        }
                     }
                 }
-                ForEach(items) { a in NavigationLink { ApplianceView(id: a.id) } label: { ApplianceRow(appliance: a) }.buttonStyle(.plain) }
+                if size == .compact {
+                    ForEach(items) { a in NavigationLink { ApplianceView(id: a.id) } label: { ApplianceRow(appliance: a) }.buttonStyle(.plain) }
+                } else {
+                    // grand écran : les appareils en rangée, le détail de celui qui est choisi dessous
+                    BalancedGrid(minimum: 230) {
+                        ForEach(items) { a in
+                            Button { selected = a.id } label: {
+                                ApplianceRow(appliance: a).overlay { if a.id == shown?.id { RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.purple, lineWidth: 2) } }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(a.id == shown?.id ? .isSelected : [])
+                        }
+                    }
+                    if let shown { ApplianceDetail(id: shown.id).id(shown.id) }
+                }
             }
         }
     }
 }
 
+/// Page d'un appareil (téléphone, ou ouverte depuis l'accueil).
 struct ApplianceView: View {
     @Environment(HouseStore.self) private var store
+    let id: String
+
+    var body: some View {
+        Screen(title: store.appliances.first { $0.id == id }?.equipment.label ?? "Appareil", showsAlert: store.error != nil) { ApplianceDetail(id: id) }
+    }
+}
+
+private struct ApplianceDetail: View {
+    @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     let id: String
     @State private var period = Period.week
     @State private var activity = Query<SeriesData>()
@@ -77,23 +117,25 @@ struct ApplianceView: View {
     }
 
     var body: some View {
-        Screen(title: appliance?.equipment.label ?? "Appareil", showsAlert: store.error != nil) {
+        VStack(spacing: 16) {
             if let a = appliance {
                 hero(a)
-                SegmentPicker($period)
-                LineChartCard(
-                    a.isFridge ? "Consignes" : "Activité",
-                    subtitle: a.isFridge ? "Réfrigérateur et congélateur" : "Temps restant du cycle : chaque descente est un lavage", query: activity
-                )
-                if let plug, let data = power.value.flatMap({ $0 }) {
+                if size == .compact { SegmentPicker($period) }
+                Columns(stacked: size != .wide) {
                     LineChartCard(
-                        "Consommation électrique", subtitle: "Puissance mesurée par la prise « \(plug.label) »", unit: "W", lines: data.series.map { ChartLine($0) },
-                        domain: data.range, gaps: data.series.mergedGaps(from: data.range.start, to: data.range.end), step: true, fromZero: true, height: 190,
-                        isLoading: power.isLoading, error: power.error
+                        a.isFridge ? "Consignes" : "Activité",
+                        subtitle: a.isFridge ? "Réfrigérateur et congélateur" : "Temps restant du cycle : chaque descente est un lavage", query: activity,
+                        aside: { PeriodAside(period: $period) }
                     )
-                } else if !a.isFridge, plug == nil, !store.plugs.isEmpty {
-                    Note("Aucune prise associée à cet appareil : Réglages › Prises connectées.")
+                    if let plug, let data = power.value.flatMap({ $0 }) {
+                        LineChartCard(
+                            "Consommation électrique", subtitle: "Puissance mesurée par la prise « \(plug.label) »", unit: "W", lines: data.series.map { ChartLine($0) },
+                            domain: data.range, gaps: data.series.mergedGaps(from: data.range.start, to: data.range.end), step: true, fromZero: true, height: 190,
+                            isLoading: power.isLoading, error: power.error
+                        )
+                    }
                 }
+                if !a.isFridge, plug == nil, !store.plugs.isEmpty { Note("Aucune prise associée à cet appareil : Réglages › Prises connectées.") }
             } else {
                 EmptyCard(icon: "questionmark", title: "Appareil introuvable", text: "Il n'est plus déclaré par LG ThinQ.")
             }

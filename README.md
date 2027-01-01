@@ -7,7 +7,7 @@ plus lisible que l'application Cozytouch, avec un **historique durable**.
 - Historique dans SQLite, trous de collecte rendus visibles et jamais comblés par des valeurs inventées.
 - Rattrapage des consommations électriques journalières (environ 32 jours) fournies par Atlantic.
 - Un seul conteneur Docker (API FastAPI + front React), prévu pour un NAS, accessible sur le LAN.
-- App iPhone et iPad qui lit la même API (`clients/ios/README.md`).
+- App iPhone, iPad et Mac qui lit la même API (`clients/ios/README.md`).
 
 > L'API Magellan n'est pas officielle : elle peut changer sans préavis. Tout ce qui en dépend est isolé dans
 > `backend/app/adapters/outbound/magellan/` (voir `PLAN.md`, `docs/phase0-findings.md`).
@@ -183,7 +183,7 @@ bibliothèque standard ; les règles de dépendance sont vérifiées par `import
 - publication sur `ghcr.io/nekonyuu/home-dashboard` depuis `main` (`latest`, `sha-xxxxxxx`) et
   depuis les tags `vX.Y.Z` (`X.Y.Z`, `X.Y`) ; les PR construisent sans publier.
 
-`.github/workflows/ios.yml` teste et compile l'app iOS, seulement quand `clients/ios/` change (exécuteur macOS).
+`.github/workflows/ios.yml` teste et compile l'app iOS et Mac, seulement quand `clients/ios/` change (exécuteur macOS).
 
 Publier une version :
 

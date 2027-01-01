@@ -7,28 +7,24 @@ import XCTest
 
     override func setUp() async throws {
         continueAfterFailure = false
-        app.launchArguments = ["-localURL", "http://127.0.0.1:8765", "-remoteURL", ""]
+        app.launchArguments = ["-localURL", ProcessInfo.processInfo.environment["SERVER"] ?? "http://127.0.0.1:8765", "-remoteURL", ""]
         XCUIDevice.shared.appearance = ProcessInfo.processInfo.environment["APPEARANCE"] == "dark" ? .dark : .light
+        XCUIDevice.shared.orientation = ProcessInfo.processInfo.environment["ORIENTATION"] == "landscape" ? .landscapeLeft : .portrait
         app.launch()
     }
 
     var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     func open(_ name: String) {
-        let tab = app.tabBars.buttons[name]
-        if tab.exists { return tab.tap() }
-        // iPad : la barre du haut n'a que les pages principales, le reste est dans la barre latérale
-        let sidebar = app.collectionViews.containing(NSPredicate(format: "label == 'Réglages'")).firstMatch
-        if !sidebar.exists { app.buttons["ToggleSideBar"].firstMatch.tap() }
-        XCTAssertTrue(sidebar.waitForExistence(timeout: 5))
-        sidebar.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch.tap()
+        // iPad : les onglets sont en haut, hors de `tabBars`
+        let tab = isPad ? app.buttons[name].firstMatch : app.tabBars.buttons[name]
+        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        tab.tap()
     }
 
+    /// Page de « Plus » : une liste sur téléphone, un menu sur iPad (où les pages du quotidien ont leur onglet).
     func secondary(_ name: String) {
-        if isPad {
-            open(name)
-            return
-        }
+        if isPad, !["Historique", "Système", "Réglages"].contains(name) { return open(name) }
         open("Plus")
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap()
         XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 5))
@@ -42,13 +38,15 @@ import XCTest
     func capture(_ name: String, screens: Int = 1) {
         sleep(1)
         for i in 1...screens {
-            let shot = XCTAttachment(screenshot: app.screenshot())
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = screens == 1 ? name : "\(name)-\(i)"
             shot.lifetime = .keepAlways
             add(shot)
             if i < screens {
-                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.82))
-                from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.17)), withVelocity: .slow, thenHoldForDuration: 0.3)
+                // le long de la marge ; sur iPad un peu plus loin du bord, qui redimensionne la fenêtre
+                let x = isPad ? 0.5 : 0.02
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.82))
+                from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.2)), withVelocity: .slow, thenHoldForDuration: 0.3)
             }
         }
         // retour en haut : toucher la barre d'état

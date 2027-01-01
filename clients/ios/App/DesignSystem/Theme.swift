@@ -64,7 +64,7 @@ nonisolated enum Theme {
     static func plug(_ rank: Int) -> Color { [pink, forest, purple, green][rank % 4] }
 
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+        Color(light: Color(hex: light), dark: Color(hex: dark))
     }
 }
 
@@ -96,7 +96,7 @@ extension Tone {
     }
 
     private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
-        Color(uiColor: UIColor { UIColor(Color(hex: $0.userInterfaceStyle == .dark ? dark : light)) })
+        Color(light: Color(hex: light), dark: Color(hex: dark))
     }
 }
 

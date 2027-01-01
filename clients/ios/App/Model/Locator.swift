@@ -6,7 +6,7 @@ enum LocationError: Error {
 
     var message: String {
         switch self {
-        case .denied: "Position refusée : autorisez-la dans les réglages de l'iPhone, ou choisissez une commune."
+        case .denied: "Position refusée : autorisez-la dans les réglages de l'appareil, ou choisissez une commune."
         case .unavailable: "Position indisponible pour le moment."
         }
     }

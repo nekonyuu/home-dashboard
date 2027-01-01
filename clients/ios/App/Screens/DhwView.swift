@@ -3,7 +3,9 @@ import SwiftUI
 
 struct DhwView: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = Period.day
+    @State private var allCycles = false
     @State private var curve = Query<SeriesData>()
     @State private var shown = Query<[Cycle]>()
     @State private var energy = Query<[EnergyDay]>()
@@ -11,12 +13,15 @@ struct DhwView: View {
     var body: some View {
         Screen(title: "Eau chaude") {
             hero
-            SegmentPicker($period)
-            LineChartCard(
-                "Température du ballon", subtitle: "Consigne en pointillé", query: curve,
-                bands: (shown.value ?? []).map { Interval($0.start, $0.end ?? store.now) }, bandColor: Theme.orange.opacity(0.45), bandLabel: "Chauffe"
-            )
-            cyclesCard
+            if size == .compact { SegmentPicker($period) }
+            Columns(weights: [1.9, 1], stacked: size != .wide, equalHeights: !allCycles) {
+                LineChartCard(
+                    "Température du ballon", subtitle: "Consigne en pointillé", query: curve,
+                    bands: (shown.value ?? []).map { Interval($0.start, $0.end ?? store.now) }, bandColor: Theme.orange.opacity(0.45), bandLabel: "Chauffe",
+                    height: size == .compact ? 220 : 320
+                ) { PeriodAside(period: $period) }
+                cyclesCard
+            }
             TechDetails(hint: "charge V40, boost, vanne…", rows: techRows) { Note("Le volume d'eau chaude restant n'est pas fourni par ce ballon.") }
         }
         .load(curve, period) { store, p in try await store.series([("dhw", "dhw_temperature"), ("dhw", "dhw_setpoint")], p) }
@@ -58,16 +63,22 @@ struct DhwView: View {
         return "\(Format.degrees(a)) → \(c.ongoing ? "…" : Format.degrees(c.endTemperature))"
     }
 
+    /// Chauffes montrées avant « Voir les … ».
+    private static let brief = 6
+
     private var cyclesCard: some View {
-        let cycles = shown.value ?? []
+        // à côté de la courbe, la liste a la place de montrer au moins la semaine
+        let week = size != .compact && period == .day
+        let cycles = (week ? store.weekCycles : shown.value) ?? []
+        let listed = allCycles ? cycles.reversed() : Array(cycles.reversed().prefix(Self.brief))
         let s = CycleSummary(cycles)
-        return Card("Dernières chauffes", subtitle: s.count == 0 ? nil : "\(s.count) chauffe\(s.count > 1 ? "s" : "")\(s.energyKwh.map { " · \(Format.kwh($0)) kWh" } ?? "") sur \(period.label)") {
+        return Card("Dernières chauffes", subtitle: s.count == 0 ? nil : "\(s.count) chauffe\(s.count > 1 ? "s" : "")\(s.energyKwh.map { " · \(Format.kwh($0)) kWh" } ?? "") sur \((week ? Period.week : period).label)") {
             if let e = shown.error { ErrorNote(error: e) }
             if cycles.isEmpty {
                 Note(shown.isLoading ? "Lecture des chauffes…" : "Aucune chauffe sur la période. Une chauffe commence quand la vanne bascule vers l'eau chaude et finit quand elle revient au chauffage.")
             }
             VStack(spacing: 0) {
-                ForEach(cycles.reversed(), id: \.start) { c in
+                ForEach(listed, id: \.start) { c in
                     HStack(alignment: .firstTextBaseline) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(Paris.relativeDay(c.start, now: store.now)) à \(Paris.clock(c.start))").font(.subheadline.weight(.semibold))
@@ -81,9 +92,10 @@ struct DhwView: View {
                     .monospacedDigit()
                     .padding(.vertical, 9)
                     .accessibilityElement(children: .combine)
-                    if c.start != cycles.first?.start { Divider() }
+                    if c.start != listed.last?.start { Divider() }
                 }
             }
+            if cycles.count > Self.brief { Button(allCycles ? "Réduire" : "Voir les \(cycles.count) chauffes") { allCycles.toggle() }.font(.subheadline.weight(.semibold)).buttonStyle(.borderless) }
             if cycles.contains(where: { !$0.ongoing && $0.energyWh == nil }) { Note("« Non mesurée » : un trou de collecte recouvre la chauffe, l'énergie n'est pas estimée.") }
         }
     }

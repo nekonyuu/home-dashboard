@@ -39,7 +39,23 @@ struct WidgetGradient: View {
 }
 
 extension WidgetFamily {
-    var isAccessory: Bool { [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(self) }
+    enum Accessory { case circular, rectangular, inline }
+
+    /// Forme sur l'écran verrouillé ; elle n'existe pas sur Mac.
+    var accessory: Accessory? {
+        #if os(macOS)
+        nil
+        #else
+        switch self {
+        case .accessoryCircular: .circular
+        case .accessoryRectangular: .rectangular
+        case .accessoryInline: .inline
+        default: nil
+        }
+        #endif
+    }
+
+    var isAccessory: Bool { accessory != nil }
 }
 
 /// Texte d'une ligne, en blanc plus ou moins marqué.
@@ -214,9 +230,9 @@ struct AccessoryWidget: View {
     let inline: String
 
     var body: some View {
-        switch family {
-        case .accessoryInline: Text(inline)
-        case .accessoryCircular:
+        switch family.accessory {
+        case .inline: Text(inline)
+        case .circular:
             ZStack {
                 AccessoryWidgetBackground()
                 VStack(spacing: 0) {
@@ -246,7 +262,7 @@ struct WidgetFailure: View {
 
     var body: some View {
         if family.isAccessory {
-            Text(family == .accessoryCircular ? "—" : "Dashboard injoignable")
+            Text(family.accessory == .circular ? "—" : "Dashboard injoignable")
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Ink("Dashboard injoignable", 14, .semibold)

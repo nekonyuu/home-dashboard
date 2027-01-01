@@ -10,6 +10,7 @@ struct HistoryView: View {
     }
 
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = Period.week
     @State private var selected = ["room_1/room_temperature", "heat_pump/outdoor_temperature", "dhw/dhw_temperature"]
     @State private var curves = Query<SeriesData>()
@@ -17,18 +18,23 @@ struct HistoryView: View {
 
     var body: some View {
         Screen(title: "Historique", showsAlert: store.error != nil) {
-            SegmentPicker($period, options: Period.allCases)
+            ControlBar { SegmentPicker($period, options: Period.allCases) }
             if let e = curves.error { ErrorNote(error: e) }
             if selected.isEmpty { EmptyCard(icon: "chart.xyaxis.line", title: "Aucune mesure choisie", text: "Touchez « Mesures » pour en ajouter.") }
             // un graphique par unité : jamais deux échelles sur un même axe
-            ForEach(units, id: \.self) { unit in
-                let series = shown.filter { ($0.unit ?? "") == unit }
-                LineChartCard(
-                    unit.isEmpty ? "Mesures" : "Mesures en \(unit)", unit: unit, lines: lines(series), domain: curves.value?.range,
-                    gaps: curves.value.map { series.mergedGaps(from: $0.range.start, to: $0.range.end) } ?? [], height: 260, isLoading: curves.isLoading
-                )
+            Columns(weights: [2.6, 1], stacked: size != .wide, equalHeights: units.count < 2) {
+                VStack(spacing: 16) {
+                    ForEach(units, id: \.self) { unit in
+                        let series = shown.filter { ($0.unit ?? "") == unit }
+                        LineChartCard(
+                            unit.isEmpty ? "Mesures" : "Mesures en \(unit)", unit: unit, lines: lines(series), domain: curves.value?.range,
+                            gaps: curves.value.map { series.mergedGaps(from: $0.range.start, to: $0.range.end) } ?? [],
+                            height: size == .compact || units.count > 1 ? 260 : 460, isLoading: curves.isLoading
+                        )
+                    }
+                }
+                gapsCard
             }
-            gapsCard
         }
         .toolbar { Button("Mesures", systemImage: "checklist") { picking = true }.labelStyle(.titleAndIcon) }
         .sheet(isPresented: $picking) { picker }
@@ -83,10 +89,10 @@ struct HistoryView: View {
                     Section(e.label) { ForEach(e.metrics.filter(\.isPlottable), id: \.key) { m in row(e, m) } }
                 }
             }
-            .navigationTitle("Mesures")
-            .navigationBarTitleDisplayMode(.inline)
+            .pageTitle("Mesures")
             .toolbar { Button("Terminé", systemImage: "checkmark") { picking = false } }
         }
+        .sheetSize(height: 600)
     }
 
     private func row(_ e: Equipment, _ m: MetricMeta) -> some View {

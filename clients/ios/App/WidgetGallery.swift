@@ -10,6 +10,11 @@ struct WidgetGallery: View {
 
     @Environment(HouseStore.self) private var store
     @State private var heating: HeatingWidget?
+    #if os(macOS)
+    private static let accessories: [WidgetFamily] = []
+    #else
+    private static let accessories: [WidgetFamily] = [.accessoryCircular, .accessoryRectangular, .accessoryInline]
+    #endif
     @State private var weather: WeatherWidget?
 
     var body: some View {
@@ -57,7 +62,7 @@ struct WidgetGallery: View {
                 tile(w, .air, .systemLarge)
                 failure(.systemMedium)
             default:
-                ForEach([WidgetFamily.accessoryCircular, .accessoryRectangular, .accessoryInline], id: \.self) { f in
+                ForEach(Self.accessories, id: \.self) { f in
                     ForEach(HeatingFocus.allCases, id: \.self) { HeatingWidgetView(data: h, focus: $0, family: f).modifier(Frame(family: f, background: .night)) }
                     ForEach([WeatherFocus.automatic, .air], id: \.self) {
                         WeatherWidgetView(data: w, place: WidgetPlace(), focus: $0, family: f).modifier(Frame(family: f, background: .night))
@@ -88,13 +93,13 @@ struct WidgetGallery: View {
         let background: WidgetBackground
 
         private var size: CGSize {
-            switch family {
-            case .systemSmall: CGSize(width: 170, height: 170)
-            case .systemMedium: CGSize(width: 364, height: 170)
-            case .systemLarge: CGSize(width: 364, height: 382)
-            case .accessoryCircular: CGSize(width: 72, height: 72)
-            case .accessoryRectangular: CGSize(width: 172, height: 76)
-            default: CGSize(width: 250, height: 22)
+            switch (family, family.accessory) {
+            case (_, .circular): CGSize(width: 72, height: 72)
+            case (_, .rectangular): CGSize(width: 172, height: 76)
+            case (_, .inline): CGSize(width: 250, height: 22)
+            case (.systemSmall, _): CGSize(width: 170, height: 170)
+            case (.systemMedium, _): CGSize(width: 364, height: 170)
+            default: CGSize(width: 364, height: 382)
             }
         }
 

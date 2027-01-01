@@ -2,14 +2,21 @@ import Charts
 import MaisonKit
 import SwiftUI
 
+private enum PacMode: String, CaseIterable { case overview = "Vue d'ensemble", analysis = "Analyse" }
+
 struct EnergyView: View {
     private enum Scope: String, CaseIterable { case pac = "PAC", plugs = "Prises", all = "Tout" }
 
+    @Environment(\.pageSize) private var size
     @AppStorage("energyScope") private var scope = Scope.pac
+    @AppStorage("energyMode") private var mode = PacMode.overview
 
     var body: some View {
         Screen(title: "Énergie", showsAlert: false) {
-            SegmentPicker(label: "Périmètre", options: Scope.allCases, selection: $scope) { $0.rawValue }
+            ControlBar {
+                SegmentPicker(label: "Périmètre", options: Scope.allCases, selection: $scope) { $0.rawValue }
+                if size != .compact, scope == .pac { SegmentPicker(label: "Vue", options: PacMode.allCases, selection: $mode) { $0.rawValue } }
+            }
             switch scope {
             case .pac: HeatPumpEnergy()
             case .plugs: PlugsEnergy()
@@ -32,7 +39,7 @@ private struct DailyCard: View {
 
     var body: some View {
         Card(title, aside: { if !columns.isEmpty { TableButton { ColumnChart.table(title, columns, unit: "kWh") } } }) {
-            SegmentPicker(label: "Période", options: options, selection: $period) { $0.label }
+            ControlBar { SegmentPicker(label: "Période", options: options, selection: $period) { $0.label } }
             if columns.isEmpty {
                 Placeholder(isLoading: isLoading, text: "Aucune consommation sur la période")
             } else {
@@ -47,18 +54,18 @@ private struct Placeholder: View {
     let text: String
 
     var body: some View {
-        ZStack { if isLoading { ProgressView() } else { Text(text).font(.subheadline).foregroundStyle(Theme.text3) } }.frame(maxWidth: .infinity, minHeight: 200)
+        ZStack { if isLoading { ProgressView() } else { Text(text).font(.subheadline).foregroundStyle(Theme.text3) } }.frame(maxWidth: .infinity).chartHeight(200)
     }
 }
 
 // MARK: - Pompe à chaleur
 
 private struct HeatPumpEnergy: View {
-    private enum Mode: String, CaseIterable { case overview = "Vue d'ensemble", analysis = "Analyse" }
     private enum Split: String, CaseIterable { case usage = "Par usage", tariff = "Par tarif" }
 
     @Environment(HouseStore.self) private var store
-    @AppStorage("energyMode") private var mode = Mode.overview
+    @Environment(\.pageSize) private var size
+    @AppStorage("energyMode") private var mode = PacMode.overview
     @AppStorage("energySplit") private var split = Split.usage
     @State private var period = EnergyPeriod.month
     @State private var energy = Query<[EnergyDay]>()
@@ -74,19 +81,32 @@ private struct HeatPumpEnergy: View {
                 let totals = DayTotals.group(energy.value ?? [])
                 let degreeDays = DegreeDays.of(outdoor.value?.points ?? [])
                 hero(totals, degreeDays)
-                SegmentPicker(label: "Vue", options: Mode.allCases, selection: $mode) { $0.rawValue }
+                if size == .compact { SegmentPicker(label: "Vue", options: PacMode.allCases, selection: $mode) { $0.rawValue } }
                 if mode == .overview {
-                    Card("Consommation journalière", aside: { if !columns.isEmpty { TableButton { ColumnChart.table("Consommation journalière", columns, unit: "kWh") } } }) {
-                        SegmentPicker(label: "Période", options: EnergyPeriod.allCases, selection: $period) { $0.label }
-                        if columns.isEmpty { Placeholder(isLoading: energy.isLoading, text: "Aucune consommation sur la période") } else { ColumnChart(columns: columns, unit: "kWh") }
-                        SegmentPicker(label: "Ventilation", options: Split.allCases, selection: $split) { $0.rawValue }
+                    let periods = SegmentPicker(label: "Période", options: EnergyPeriod.allCases, selection: $period) { $0.label }
+                    let splits = SegmentPicker(label: "Ventilation", options: Split.allCases, selection: $split) { $0.rawValue }
+                    Columns(weights: [2, 1], stacked: size != .wide) {
+                        Card("Consommation journalière", aside: { if !columns.isEmpty { TableButton { ColumnChart.table("Consommation journalière", columns, unit: "kWh") } } }) {
+                            if size == .compact { periods } else { ControlBar { periods; splits } }
+                            if columns.isEmpty { Placeholder(isLoading: energy.isLoading, text: "Aucune consommation sur la période") } else { ColumnChart(columns: columns, unit: "kWh", height: size == .compact ? 210 : 290) }
+                            if size == .compact { splits }
+                        }
+                        MonthsCard(months: MonthTotal.group(totals))
                     }
-                    MonthsCard(months: MonthTotal.group(totals))
                     Note("Atlantic fournit environ 32 jours glissants ; le dashboard les conserve au-delà.")
                 } else {
-                    PowerCard()
-                    TariffCard()
-                    ScatterCard(points: ScatterPoint.all(totals, degreeDays, DayRange(store.day(daysAgo: 89), store.today)))
+                    let scatter = ScatterCard(points: ScatterPoint.all(totals, degreeDays, DayRange(store.day(daysAgo: 89), store.today)))
+                    if size == .wide {
+                        Columns {
+                            PowerCard()
+                            scatter
+                        }
+                        TariffCard()
+                    } else {
+                        PowerCard()
+                        TariffCard()
+                        scatter
+                    }
                 }
             }
         }
@@ -176,19 +196,20 @@ private struct MonthsCard: View {
 
 private struct PowerCard: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var daysAgo = 0
     @State private var power = Query<PowerDay>()
 
     var body: some View {
         let p = power.value
         VStack(spacing: 10) {
-            DayStepper(daysAgo: $daysAgo)
+            if size == .compact { DayStepper(daysAgo: $daysAgo) }
             LineChartCard(
                 "Puissance sur la journée", subtitle: peaks(p) ?? "Puissance moyenne entre deux relevés", unit: "kW",
                 lines: (p?.series ?? []).map { ChartLine(id: $0.key, label: $0.label, color: $0.key == "dhw" ? Theme.orange : Theme.blue, runs: $0.runs) },
-                domain: p.map { Interval($0.from, $0.to) }, step: true, fromZero: true, isLoading: power.isLoading, error: power.error
-            )
-            Note("Moyenne entre deux relevés des compteurs (environ 10 min). Un intervalle de plus d'une heure n'est pas réparti : la courbe reste vide.")
+                domain: p.map { Interval($0.from, $0.to) }, step: true, fromZero: true, isLoading: power.isLoading, error: power.error,
+                footnote: "Moyenne entre deux relevés des compteurs (environ 10 min). Un intervalle de plus d'une heure n'est pas réparti : la courbe reste vide."
+            ) { if size != .compact { DayStepper(daysAgo: $daysAgo).frame(width: 220) } }
         }
         .load(power, store.day(daysAgo: daysAgo)) { store, day in try await store.api.power(day: day) }
     }
@@ -203,6 +224,7 @@ private struct TariffCard: View {
     private enum Mode: String, CaseIterable { case day = "Par jour", hour = "Profil horaire" }
 
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = EnergyPeriod.month
     @State private var mode = Mode.day
     @State private var split = Query<TariffSplit?>()
@@ -217,7 +239,11 @@ private struct TariffCard: View {
                     "Chauffage : creuses et pleines", subtitle: s.map { "Heures creuses \($0.offPeakHours.map(OffPeak.label).joined(separator: " et "))" },
                     aside: { if !columns.isEmpty { TableButton { ColumnChart.table("Heures creuses et pleines", columns, unit: "kWh", head: mode == .day ? "Jour" : "Heure", newestFirst: mode == .day) } } }
                 ) {
-                    SegmentPicker(label: "Période", options: EnergyPeriod.allCases, selection: $period) { $0.label }
+                    let modes = SegmentPicker(label: "Vue", options: Mode.allCases, selection: $mode) { $0.rawValue }
+                    ControlBar {
+                        SegmentPicker(label: "Période", options: EnergyPeriod.allCases, selection: $period) { $0.label }
+                        if size != .compact { modes }
+                    }
                     if let e = split.error { ErrorNote(error: e) }
                     if let s, s.offPeakShare != nil {
                         let t = s.totals
@@ -227,7 +253,7 @@ private struct TariffCard: View {
                         ])
                         if t.unassigned > 0.05 { Note("\(Format.kwh(t.unassigned)) kWh non répartis (relevés trop espacés).") }
                         ColumnChart(columns: columns, unit: "kWh")
-                        SegmentPicker(label: "Vue", options: Mode.allCases, selection: $mode) { $0.rawValue }
+                        if size == .compact { modes }
                     } else {
                         Placeholder(isLoading: split.isLoading, text: "Aucun relevé du compteur sur la période")
                     }
@@ -277,7 +303,7 @@ private struct ScatterCard: View {
                 .chartYAxisLabel("kWh", position: .topLeading)
                 .chartXAxis { AxisMarks { AxisGridLine().foregroundStyle(Theme.border); AxisValueLabel() } }
                 .chartYAxis { AxisMarks(position: .leading) { AxisGridLine().foregroundStyle(Theme.border); AxisValueLabel() } }
-                .frame(height: 230)
+                .chartHeight(230)
                 FlowLayout(spacing: 14) {
                     LegendItem(color: Theme.orange, label: "7 derniers jours")
                     LegendItem(color: Theme.blue.opacity(0.6), label: "Avant")
@@ -338,6 +364,7 @@ private struct NoPlugs: View {
 
 private struct PlugsEnergy: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = EnergyPeriod.month
     @State private var query = Query<PlugData>()
 
@@ -350,8 +377,10 @@ private struct PlugsEnergy: View {
             if let e = query.error { ErrorNote(error: e) }
             if data != nil, plugs.isEmpty { NoPlugs(detected: !store.plugs.isEmpty) } else {
                 hero(data, plugs, rows, range)
-                HourlyCard(plugs: plugs)
-                DailyCard(title: "Consommation journalière", columns: Set(rows.map(\.day)).sorted().map { column($0, plugSegments(plugs, rows, day: $0)) }, options: [.month, .days31], period: $period, isLoading: query.isLoading)
+                Columns(stacked: size != .wide) {
+                    HourlyCard(plugs: plugs)
+                    DailyCard(title: "Consommation journalière", columns: Set(rows.map(\.day)).sorted().map { column($0, plugSegments(plugs, rows, day: $0)) }, options: [.month, .days31], period: $period, isLoading: query.isLoading)
+                }
                 perPlug(data, plugs, rows)
                 Note("Seule l'énergie des appareils branchés sur une prise est mesurée. Les prix viennent des Réglages.")
             }
@@ -386,7 +415,7 @@ private struct PlugsEnergy: View {
 
     private func perPlug(_ data: PlugData?, _ plugs: [PlugInfo], _ rows: [PlugEnergyDay]) -> some View {
         Card("Par appareil") {
-            ForEach(plugs) { p in
+            BalancedGrid(minimum: 240, spacing: size == .compact ? 12 : 28) { ForEach(plugs) { p in
                 let t = PlugTotals(rows.filter { $0.plugId == p.id }, data?.prices)
                 HStack {
                     Circle().fill(p.color).frame(width: 9, height: 9)
@@ -402,7 +431,7 @@ private struct PlugsEnergy: View {
                     .monospacedDigit()
                 }
                 .accessibilityElement(children: .combine)
-            }
+            } }
         }
     }
 }
@@ -423,7 +452,7 @@ private struct HourlyCard: View {
         let empty = columns.allSatisfy { $0.total == 0 }
         let unassigned = data.reduce(0) { $0 + $1.unassignedKwh }
         Card("Consommation par heure", aside: { if !empty { TableButton { ColumnChart.table("Consommation par heure", columns, unit: "Wh", head: "Heure", newestFirst: false) } } }) {
-            DayStepper(daysAgo: $daysAgo)
+            ControlBar { DayStepper(daysAgo: $daysAgo) }
             if let e = hours.error { ErrorNote(error: e) }
             if empty {
                 Placeholder(isLoading: hours.isLoading, text: unassigned > 0 ? "Consommation impossible à placer dans les heures" : "Aucune consommation ce jour-là")
@@ -444,6 +473,7 @@ private extension Array {
 
 private struct AllEnergy: View {
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = EnergyPeriod.month
     @State private var plugQuery = Query<PlugData>()
     @State private var energy = Query<[EnergyDay]>()
@@ -479,15 +509,17 @@ private struct AllEnergy: View {
                     Figure(label: "Pompe à chaleur", value: pending ? "—" : Format.kwh(pac.kwh), unit: "kWh", meta: "\(share(pac.kwh)) · \(pac.cost.map { "\(Format.euros($0)) (Atlantic)" } ?? "coût inconnu")")
                     Figure(label: "Sur prise", value: pending ? "—" : Format.kwh(plugTotal.kwh), unit: "kWh", meta: "\(share(plugTotal.kwh)) · \(plugTotal.cost.map(Format.euros) ?? "coût non chiffré")")
                 }
-                Card("Répartition mesurée") { SplitBar(parts: parts) }
-                DailyCard(
-                    title: "Consommation journalière", columns: Set(rows.map(\.day) + totals.map(\.day).filter(range.contains)).sorted().map { day in
-                        let t = totals.first { $0.day == day }
-                        return column(day, [
-                            .init(id: "1", label: "Chauffage", color: Theme.blue, value: t?.heating ?? 0), .init(id: "2", label: "Eau chaude", color: Theme.orange, value: t?.dhw ?? 0),
-                        ] + plugSegments(plugs, rows, day: day))
-                    }, options: [.month, .days31], period: $period, isLoading: pending
-                )
+                Columns(weights: [1, 2.2], stacked: size != .wide) {
+                    Card("Répartition mesurée") { SplitBar(parts: parts, listed: size == .wide) }
+                    DailyCard(
+                        title: "Consommation journalière", columns: Set(rows.map(\.day) + totals.map(\.day).filter(range.contains)).sorted().map { day in
+                            let t = totals.first { $0.day == day }
+                            return column(day, [
+                                .init(id: "1", label: "Chauffage", color: Theme.blue, value: t?.heating ?? 0), .init(id: "2", label: "Eau chaude", color: Theme.orange, value: t?.dhw ?? 0),
+                            ] + plugSegments(plugs, rows, day: day))
+                        }, options: [.month, .days31], period: $period, isLoading: pending
+                    )
+                }
                 Note("Ce n'est pas la consommation totale de la maison : seuls la pompe à chaleur (Atlantic) et les appareils branchés sur une prise sont mesurés. Les jours s'arrêtent à la dernière publication d'Atlantic.")
             }
         }

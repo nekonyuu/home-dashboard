@@ -16,6 +16,7 @@ struct AirView: View {
     }
 
     @Environment(HouseStore.self) private var store
+    @Environment(\.pageSize) private var size
     @State private var period = Period.day
     @State private var curves = Query<SeriesData>()
 
@@ -31,8 +32,8 @@ struct AirView: View {
             } else {
                 hero(modules)
                 CardGrid { ForEach(modules.sorted { !$0.outdoor && $1.outdoor }) { card($0) } }
-                SegmentPicker($period)
-                ForEach(Self.charts, id: \.metric) { c in chart(c, modules) }
+                ControlBar { SegmentPicker($period) }
+                BalancedGrid(minimum: size == .compact ? 300 : 360, columns: size == .compact ? nil : 2) { ForEach(Self.charts, id: \.metric) { c in chart(c, modules) } }
             }
         }
         .load(curves, Key(period: period, modules: modules.map(\.id))) { store, key in
@@ -53,9 +54,11 @@ struct AirView: View {
         let rain = store.forecast?.rain
         return Hero(modules.airSentence, tint: Theme.blue) {
             if let worst = modules.worstAir {
-                StatusPill(worst.tone, worst.label)
-                if worst != .good, let rain, rain.state == "dry" {
-                    Text("Sec jusqu'à \(Paris.clock(rain.coveredUntil)) : bon moment pour ouvrir.").font(.subheadline).foregroundStyle(Theme.text2)
+                VStack(alignment: size == .compact ? .leading : .trailing, spacing: 8) {
+                    StatusPill(worst.tone, worst.label)
+                    if worst != .good, let rain, rain.state == "dry" {
+                        Text("Sec jusqu'à \(Paris.clock(rain.coveredUntil)) : bon moment pour ouvrir.").font(.subheadline).foregroundStyle(Theme.text2)
+                    }
                 }
             }
         } figures: {

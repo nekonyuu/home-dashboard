@@ -1,10 +1,11 @@
-# Widgets iPhone et iPad
+# Widgets iPhone, iPad et Mac
 
 Fournis par l'app Maison (`clients/ios`, extension WidgetKit `MaisonWidgets`). Deux widgets, en **petit**, **moyen**, **grand** et sur
 l'**écran verrouillé** (rond, rectangle, ligne au-dessus de l'heure ; iOS y impose sa teinte). Style « plein cadre » : pas de cartes, un
 dégradé qui dit la situation, texte blanc, grands chiffres fins. Ils remplacent les anciens scripts Scriptable, avec le même rendu.
 
 Ajouter : écran d'accueil, appui long, *Modifier › Ajouter un widget*, **Maison**. Choisir la vue : appui long sur le widget, *Modifier le widget*.
+Sur Mac : clic droit sur le bureau, *Modifier les widgets*, **Maison** (l'app doit avoir été ouverte une fois) ; pas de format d'écran verrouillé.
 
 ## Chauffage
 | Vue | Contenu |
@@ -42,7 +43,7 @@ la température du jardin. L'air intérieur reste celui de la maison. Hors de Fr
 
 ## Fonctionnement
 - Adresses et identifiants du serveur : ceux de l'app (Réglages › Serveur), partagés par l'App Group `group.com.nekonyuu.maison` (réglages et
-  trousseau). L'adresse de la maison est essayée d'abord, puis l'adresse HTTPS si elle est renseignée.
+  trousseau ; sur Mac, groupe de trousseau `com.nekonyuu.maison`). L'adresse de la maison est essayée d'abord, puis l'adresse HTTPS si elle est renseignée.
 - Rafraîchissement demandé toutes les 5 min (cadence de l'API) ; iOS espace souvent plus. L'app relance aussi les widgets quand on la quitte.
 - Une donnée absente s'affiche « — » ; le dashboard injoignable affiche un message d'erreur, jamais de valeur ancienne.
 - Code : calculs et textes dans `Kit/Sources/MaisonKit/Widgets.swift` (testés par `WidgetTests`), dessin dans `Shared/`, lecture et réglages dans

@@ -5,20 +5,22 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import { makeQueryClient } from "../api/queryClient";
-import { useCycles, useEnergy, useEquipment, useLatest } from "../api/hooks";
+import { useCycles, useEquipment, useLatest } from "../api/hooks";
 import type { Latest } from "../api/types";
 import { ApplianceIcon, metricsOf, summaryOf } from "../components/home";
 import { IconOutdoor } from "../components/icons";
 import { useNextChange } from "../components/ScheduleCard";
 import { useSystemState } from "../components/StatusBanner";
 import { ErrorState } from "../components/ui";
+import { useDayConsumption } from "../components/useDayConsumption";
 import { useDayTimeline } from "../components/useDayTimeline";
 import { BigValue, DayTimeline, Gauge, ProgressRing, SplitBar, Status, Surface } from "../ds";
-import { formatClock, formatDay, formatDuration, formatLatest, formatNumber, formatNumberOnly } from "../lib/format";
+import { formatSmallKwh } from "../lib/consumption";
+import { formatClock, formatDuration, formatLatest, formatNumberOnly } from "../lib/format";
 import { homeAppliances } from "../lib/home";
 import { findMetric, indexLatest } from "../lib/latest";
-import { isoDay } from "../lib/range";
-import { latestEnergyDay } from "../lib/tablet";
+import { consumptionParts } from "../lib/tablet";
+import { parisDay } from "../lib/timeline";
 
 const clockFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" });
 const dateFmt = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" });
@@ -67,7 +69,7 @@ function TabletScreen() {
   const now = useNow();
   const latest = useLatest();
   const equipment = useEquipment();
-  const energy = useEnergy(isoDay(now.getTime() - 31 * 86_400_000), isoDay(now.getTime()));
+  const consumption = useDayConsumption(parisDay(now.getTime()));
   const to = Math.floor(Date.now() / 600_000) * 600;
   const cycles = useCycles(to - WEEK, to);
   const next = useNextChange();
@@ -84,7 +86,6 @@ function TabletScreen() {
   const dhwTemp = findMetric(index, "dhw_temperature");
   const dhwSetpoint = findMetric(index, "dhw_setpoint");
   const errors = num(findMetric(index, "active_errors")) ?? 0;
-  const day = latestEnergyDay(energy.data);
   const last = cycles.data?.at(-1);
   const heatingOn = heating?.value === true;
 
@@ -179,22 +180,16 @@ function TabletScreen() {
 
           <Surface to="/energie" className="kiosk2-small" label="Énergie, voir le détail">
             <div className="kiosk2-card-head">
-              <span className="kiosk2-card-title">Énergie</span>
-              <span className="kiosk2-muted">{day ? formatDay(day.day) : "—"}</span>
+              <span className="kiosk2-card-title">Électricité</span>
+              <span className="kiosk2-muted">{consumption.partial ? "aujourd'hui, au moins" : "aujourd'hui"}</span>
             </div>
-            {day ? (
+            {consumption.lanes.length > 0 ? (
               <>
-                <BigValue value={formatNumberOnly(day.total, "kWh")} unit="kWh" size="m" />
-                <SplitBar
-                  label="Dernier jour publié"
-                  parts={[
-                    { key: "heating", label: "Chauffage", value: day.heating, color: "--series-1", display: formatNumber(day.heating, "kWh") },
-                    { key: "dhw", label: "Eau chaude", value: day.dhw, color: "--series-2", display: formatNumber(day.dhw, "kWh") },
-                  ]}
-                />
+                <BigValue value={formatNumberOnly(consumption.kwh, "kWh")} unit="kWh" size="m" />
+                <SplitBar label="Électricité mesurée aujourd'hui" parts={consumptionParts(consumption.lanes).map((p) => ({ ...p, display: formatSmallKwh(p.value) }))} />
               </>
             ) : (
-              <span className="kiosk2-muted">Aucune consommation publiée</span>
+              <span className="kiosk2-muted">{consumption.pending ? "Lecture…" : "Aucune consommation mesurée"}</span>
             )}
           </Surface>
         </div>
